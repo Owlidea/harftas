@@ -52,3 +52,6 @@ app.*.map.json
 *.jks
 *.keystore
 /config/prod.json
+
+# Store screenshots rendered by STORE_SHOTS=1 flutter test test_screens (regenerable)
+docs/magaza-ham/

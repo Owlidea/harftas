@@ -13,7 +13,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 
 > **Ad değişikliği (21 Kasım 2026):** Harftaş → **Harf Kombo**. Uygulama, platform adları ve web sayfaları güncellendi; GitHub Pages'teki gizlilik ve destek sayfaları yeni adı gösteriyor (25 Kasım 2026'da kontrol edildi). ✓ Mağaza adı iki mağazada da **"Harf Kombo: Kelime Bulmaca"** (25 Kasım 2026; Play'de taslak, görseller yüklenince tam kaydolur).
 >
-> **Sizden beklenenler (25 Kasım 2026):** A4 anahtar şifresi · Xcode → Settings → Accounts'a Apple ID (C3) · App Review iletişim bilgisi (C7) · ekran görüntüleri (D2) · dosya yüklemelerinin yolu (sürükle-bırak ya da Claude in Chrome).
+> **Sizden beklenenler (25 Kasım 2026):** A4 anahtar şifresi · Xcode → Settings → Accounts'a Apple ID (C3) · App Review iletişim bilgisi (C7) · ekran görüntüleri (D2, yönergesi `docs/magaza_ekran_goruntuleri.md`) · Chrome'da Claude uzantısının bağlanması (yüklemeleri Claude yapacak).
 
 ## A. Şimdi — birbirini beklemeyen yayın engelleri
 
@@ -60,7 +60,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | # | İş | Kim | Kontrol |
 |---|---|---|---|
 | D1 | ✓ Mağaza metinleri girildi: App Store (kayıtlı) ve Play varsayılan mağaza girişi (yeni ad ve güncel açıklamayla 25 Kasım 2026; **taslak** — Play, simge + öne çıkan görsel + ekran görüntüleri yüklenmeden tam kaydetmiyor; Play kontrol panelinde yalnızca bu madde eksik, içerik beyanları 11/11). Play mağaza ayarları: kategori Kelime, e-posta `support@owlidea.com`, web `owlidea.github.io/harftas/destek.html` | Claude ✓ | [elle] |
-| D2 | Hazır (`docs/magaza-gorselleri-v6/`): Play simgesi `play-simge-512.png` (512×512), öne çıkan görsel `one-cikan-gorsel.png` (1024×500, "HARF KOMBO"), tanıtım videosu. **Ekran görüntüleri** yeni adla ve yeni görünümle yeniden çekilmeli (eski setler "Harftaş" adını taşıyor). Ölçüler: Play telefon 2–8 adet (9:16, en az 1080×1920) · iPhone 6,9″ 1320×2868 (1–10) · iPad 13″ 2064×2752 (1–10; uygulama iPad'i desteklediği için zorunlu) | Sen | [elle] |
+| D2 | Hazır (`docs/magaza-gorselleri-v6/`): Play simgesi `play-simge-512.png` (512×512), öne çıkan görsel `one-cikan-gorsel.png` (1024×500, "HARF KOMBO"), tanıtım videosu. **Ekran görüntüleri** yeni adla ve yeni görünümle yeniden çekilmeli (eski setler "Harftaş" adını taşıyor). Ölçüler: Play telefon 2–8 adet · iPhone 6,9″ 1320×2868 (1–10). iPad gerekmez: 1.0 yalnız iPhone (karar 31). Ham kareler ve hazır istemler: `docs/magaza_ekran_goruntuleri.md` | Sen | [elle] |
 | D3 | ✓ Play **Veri güvenliği** kaydedildi (16 Kasım 2026; önceki sürüm yalnızca taslaktı): 6 veri türünün kullanım soruları dolduruldu, veri silme bağlantısı `gizlilik.html#veri-silme`. Apple App Privacy yayınlandı | Claude ✓ | [elle] |
 | D4 | ✓ Play beyanları tamam: içerik derecelendirmesi (IARC: PEGI 3, ESRB Herkes, IARC 3+; iletişim `support@owlidea.com`), **hedef kitle yalnızca 18+** (13–17 seçilince Google bazı ülkelerde Aile politikasını uyguluyor; uygulamada yaş kontrolü ve çocuklara uygun reklam ayarı olmadığı için), satıcı (tacir) durumu onaylandı | Claude ✓ | [elle] |
 | D5 | **Zemberek** sözlük lisansının (Apache 2.0) hukukçuya teyidi; engel listesinin gözden geçirilmesi (`tool/dict/blocklist_tr.txt`) | Sen | [elle] |

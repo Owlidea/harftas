@@ -61,3 +61,7 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     ekranlar taşmaz; `test/ui/small_screen_test.dart` bunu her test çalışmasında doğrular. Oyun sonu
     paneli sığmadığında kayar; dar ve büyük yazılı ekranda alt tepsi biraz kısalır (parçalar tepsiye
     göre ölçeklenir).
+31. İlk iOS sürümü (1.0) **yalnız iPhone** (25 Kasım 2026, `TARGETED_DEVICE_FAMILY = 1`). Arayüz iPad'de telefon
+    genişliğinde ortalanıp 13″ ekranda küçük kalıyordu; iPad desteği yayından sonra eklenebilir ama
+    kaldırılamaz. iPad kullanıcıları iPhone sürümünü uyumluluk penceresinde kurabilir; iPad ekran görüntüsü
+    gerekmez. Büyük ekran düzeni ileride ayrıca yapılır.

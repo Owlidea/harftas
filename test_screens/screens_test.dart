@@ -41,23 +41,16 @@ import 'package:harfblok/ui/screens/missions_screen.dart';
 import 'package:harfblok/ui/screens/settings_screen.dart';
 import 'package:harfblok/ui/screens/store_screen.dart';
 import 'package:harfblok/ui/screens/wordbook_stats_screens.dart';
+import 'package:harfblok/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 final _now = DateTime.utc(2026, 11, 13, 9, 30);
 const _outDir = 'docs/screenshots';
 
-Future<void> _loadFont() async {
-  // Real glyphs instead of test boxes: a system font with Turkish coverage.
-  for (final path in [
-    '/System/Library/Fonts/Supplemental/Arial.ttf',
-    '/System/Library/Fonts/Supplemental/Arial Bold.ttf',
-  ]) {
-    final f = File(path);
-    if (!f.existsSync()) continue;
-    final loader = FontLoader('AppFont')..addFont(Future.value(ByteData.sublistView(f.readAsBytesSync())));
-    await loader.load();
-  }
-}
+/// Real glyphs instead of test boxes: the app's own font (Nunito, full Turkish
+/// coverage incl. ₺), registered exactly as the app does. Glyphs it lacks
+/// (→ ↓ ✓) show as boxes here; on devices the system font fills them in.
+Future<void> _loadFont() => loadAppFonts();
 
 Future<AppModel> _model(Directory dir, {required bool dark}) async {
   const crash = ConsoleCrashReporter();
@@ -160,8 +153,7 @@ void main() {
     await tester.runAsync(() async {
       await Future.wait([
         for (final element in images)
-          if ((element.widget as Image).image is AssetImage)
-            precacheImage((element.widget as Image).image, element),
+          if ((element.widget as Image).image is AssetImage) precacheImage((element.widget as Image).image, element),
       ]);
     });
     await tester.pump();
@@ -342,7 +334,12 @@ void main() {
     addTearDown(() => GameController.debugNow = clock);
 
     final key = GlobalKey();
-    await tester.pumpWidget(RepaintBoundary(key: key, child: HarfBlokApp(model: m)));
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: key,
+        child: HarfBlokApp(model: m),
+      ),
+    );
     await tester.pump();
     final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
     final (start, move) = _comboMove(m);
@@ -410,6 +407,107 @@ void main() {
     GameController.debugNow = clock;
     m.dispose();
   });
+
+  // Store screenshots at the stores' own sizes, light theme, into
+  // docs/magaza-ham/<device>/. Run on demand:
+  //   STORE_SHOTS=1 flutter test test_screens
+  // iPhone 6.9" 1320x2868, iPad 13" 2064x2752, Play phone 1320x2640 (Play
+  // allows at most 2:1). The owner frames them with captions
+  // (docs/magaza_ekran_goruntuleri.md).
+  final storeShots = Platform.environment['STORE_SHOTS'] == '1';
+  for (final (device, logical, dpr) in const [
+    ('iphone-6.9', Size(440, 956), 3.0),
+    ('ipad-13', Size(1032, 1376), 2.0),
+    ('play-telefon', Size(440, 880), 3.0),
+  ]) {
+    testWidgets('store shots $device', skip: !storeShots, (tester) async {
+      tester.view.physicalSize = logical * dpr;
+      tester.view.devicePixelRatio = dpr;
+      addTearDown(tester.view.reset);
+      final out = Directory('docs/magaza-ham/$device')..createSync(recursive: true);
+      final dir = Directory.systemTemp.createTempSync('hb');
+      final m = (await tester.runAsync(() => _model(dir, dark: false)))!;
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        RepaintBoundary(
+          key: key,
+          child: HarfBlokApp(model: m),
+        ),
+      );
+      await tester.pump();
+      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+
+      Future<void> save(String name, {bool settle = true}) async {
+        if (settle) await tester.pump(const Duration(milliseconds: 1500));
+        final images = find.byType(Image).evaluate();
+        await tester.runAsync(() async {
+          await Future.wait([
+            for (final element in images)
+              if ((element.widget as Image).image is AssetImage)
+                precacheImage((element.widget as Image).image, element),
+          ]);
+        });
+        await tester.pump();
+        await tester.runAsync(() async {
+          final b = key.currentContext!.findRenderObject()! as RenderRepaintBoundary;
+          final img = await b.toImage(pixelRatio: dpr);
+          final bytes = await img.toByteData(format: ui.ImageByteFormat.png);
+          File('${out.path}/$name.png').writeAsBytesSync(bytes!.buffer.asUint8List());
+        });
+      }
+
+      Future<void> open(Widget w, String name) async {
+        nav.push(MaterialPageRoute(builder: (_) => w));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 600));
+        await save(name);
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 600));
+      }
+
+      await save('1_ana_ekran');
+
+      nav.push(GameScreen.route(_midGame(m, 15))); // a fresh hand of three
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await save('2_oyun');
+      nav.pop();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      // A real two-word move, caught mid-explosion on a fake clock.
+      final clock = GameController.debugNow;
+      var now = 9e9;
+      GameController.debugNow = () => now;
+      final (start, move) = _comboMove(m);
+      nav.push(GameScreen.route(start));
+      await tester.pump();
+      now += 2000;
+      await tester.pump(const Duration(seconds: 2));
+      final c = (tester.state(find.byType(GameScreen)) as dynamic).c as GameController;
+      final first = start.hand[move.pieceIndex]!.shape.cells.first;
+      c
+        ..tapPiece(move.pieceIndex)
+        ..tapCell(Grid.indexOf(move.x + first.dx, move.y + first.dy));
+      await tester.pump();
+      // 560 ms in: both words are bursting and the ×2 badge is up.
+      while (now < 9e9 + 2000 + 560) {
+        now += 40;
+        await tester.pump(const Duration(milliseconds: 40));
+      }
+      await save('3_kombo', settle: false);
+      now += 4000;
+      await tester.pump(const Duration(seconds: 4));
+      GameController.debugNow = clock;
+      nav.pop();
+      await tester.pump(const Duration(milliseconds: 600));
+
+      await open(const DailyScreen(), '4_gunluk_bulmaca');
+      await open(const MissionsScreen(), '5_gorevler');
+      await open(const WordbookScreen(), '6_kelime_defteri');
+      await open(const SettingsScreen(), '7_temalar');
+      m.dispose();
+    });
+  }
 }
 
 /// A classic position (reached by a greedy bot) and a placement in it that
