@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Production builds. Usage:
 #   tool/release.sh android   -> build/app/outputs/bundle/release/app-release.aab
-#   tool/release.sh ios       -> build/ios/ipa/*.ipa   (needs full Xcode)
+#   tool/release.sh ios       -> build/ios/archive + build/ios/ipa/*.ipa   (needs full Xcode)
+#   tool/release.sh ios-upload -> signs build/ios/archive with the Xcode account (Settings →
+#                                Accounts) and uploads it to App Store Connect / TestFlight
 #   tool/release.sh web       -> build/web             (static site, no ads/IAP)
 #   tool/release.sh all
 # Needs config/prod.json (copy config/prod.example.json) and, for Android,
@@ -42,11 +44,28 @@ ios() {
   echo "→ build/ios/ipa (Transporter veya Xcode ile App Store Connect'e yükleyin)"
 }
 
+ios_upload() {
+  local archive=build/ios/archive/Runner.xcarchive
+  if [[ ! -d "$archive" ]]; then
+    echo "HATA: $archive yok. Önce: tool/release.sh ios" >&2
+    exit 1
+  fi
+  xcodebuild -exportArchive -archivePath "$archive" \
+    -exportOptionsPlist tool/ios_upload_options.plist \
+    -exportPath build/ios/upload -allowProvisioningUpdates
+  echo "→ App Store Connect'e yüklendi; TestFlight'ta işlenmesi 10-30 dk sürer."
+}
+
 web() {
   # No FAKE_SERVICES: the web build has no ads or purchases.
   flutter build web --release "${defines[@]}"
   echo "→ build/web klasörünü herhangi bir statik barındırmaya yükleyin."
 }
+
+if [[ "$target" == "ios-upload" ]]; then
+  ios_upload # the archive was built (and checked) by: tool/release.sh ios
+  exit 0
+fi
 
 check
 case "$target" in
@@ -54,5 +73,5 @@ case "$target" in
   ios) ios ;;
   web) web ;;
   all) android; web; ios ;;
-  *) echo "Kullanım: tool/release.sh [android|ios|web|all]" >&2; exit 2 ;;
+  *) echo "Kullanım: tool/release.sh [android|ios|ios-upload|web|all]" >&2; exit 2 ;;
 esac
