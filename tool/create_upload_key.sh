@@ -7,7 +7,10 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 store="${1:-$HOME/harftas-upload-keystore.jks}"
 if [[ -f "$store" ]]; then echo "Zaten var: $store" >&2; exit 1; fi
-keytool -genkey -v -keystore "$store" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+# The identity is fixed here so keytool only asks for the password (twice); press Enter if it
+# asks for a separate key password.
+keytool -genkey -v -keystore "$store" -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 -alias upload \
+  -dname "CN=Owlidea, O=Owlidea, L=Ankara, ST=Ankara, C=TR"
 read -r -s -p "Az önce girdiğiniz anahtar deposu parolası: " pw; echo
 cat > android/key.properties <<PROPS
 storePassword=$pw
