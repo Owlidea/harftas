@@ -38,9 +38,9 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 
 | # | İş | Kim | Kontrol |
 |---|---|---|---|
-| B1 | AAB'yi Play Console → Harftaş → **Dahili test** kanalına yükle | Birlikte | [elle] |
-| B2 | Play **tek seferlik ürünler**: `remove_ads`, `powerups_small`, `powerups_large` (şu an Play "önce FATURALANDIRMA izinli sürüm yükleyin" diyor) | Claude (panelde) | [elle] |
-| B3 | RevenueCat → Harftaş (Play Store) → **Check again** (şu an "package name not found") | Claude | [elle] |
+| B1 | ✓ AAB **Dahili test** kanalında yayında (26 Kasım 2026; 1.0.0, test grubu "Ekip") | Birlikte ✓ | [elle] |
+| B2 | ✓ Play **tek seferlik ürünler** etkin (26 Kasım 2026), satın alma seçeneği `buy` (eski sürümlerle uyumlu), iOS ile aynı fiyat: `remove_ads` "Reklamsız Oyun" $3,99 / ₺49,99 · `powerups_small` "Küçük güçlendirici paketi" $1,99 / ₺19,99 · `powerups_large` "Büyük güçlendirici paketi" $3,99 / ₺49,99 (baz ABD, Türkiye elle sabit; 174 ülke) | Claude ✓ | [elle] |
+| B3 | ✓ RevenueCat → Harftaş (Play Store): hizmet hesabı **Valid credentials**; üç Play ürünü **Published** (`remove_ads` Non-consumable → `premium`, paketler Consumable), `default` teklifinde her paket iOS + Play ürününe bağlı. İsteğe bağlı: Google gerçek zamanlı bildirimleri (Connect to Google) | Claude ✓ | [elle] |
 | B4 | Play **lisans testi** hesabıyla satın alma + geri yükleme denemesi | Birlikte | [elle] |
 
 ## C. iOS (A13 gerekli)
@@ -60,7 +60,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | # | İş | Kim | Kontrol |
 |---|---|---|---|
 | D1 | ✓ Mağaza metinleri girildi: App Store (kayıtlı) ve Play varsayılan mağaza girişi (yeni ad ve güncel açıklamayla 25 Kasım 2026; **taslak** — Play, simge + öne çıkan görsel + ekran görüntüleri yüklenmeden tam kaydetmiyor; Play kontrol panelinde yalnızca bu madde eksik, içerik beyanları 11/11). Play mağaza ayarları: kategori Kelime, e-posta `support@owlidea.com`, web `owlidea.github.io/harftas/destek.html` | Claude ✓ | [elle] |
-| D2 | Hazır (`docs/magaza-gorselleri-v6/`): Play simgesi `play-simge-512.png` (512×512), öne çıkan görsel `one-cikan-gorsel.png` (1024×500, "HARF KOMBO"), tanıtım videosu. **Ekran görüntüleri** yeni adla ve yeni görünümle yeniden çekilmeli (eski setler "Harftaş" adını taşıyor). Ölçüler: Play telefon 2–8 adet · iPhone 6,9″ 1320×2868 (1–10). iPad gerekmez: 1.0 yalnız iPhone (karar 31). Ham kareler ve hazır istemler: `docs/magaza_ekran_goruntuleri.md` | Sen | [elle] |
+| D2 | Hazır (`docs/magaza-gorselleri-v6/`): Play simgesi `play-simge-512.png` (512×512), öne çıkan görsel `one-cikan-gorsel.png` (1024×500, "HARF KOMBO"), tanıtım videosu. **Ekran görüntüleri** doğrudan yüklenmeye hazır (26 Kasım 2026; saydamlıksız, önerilen sırayla 01–07): `docs/magaza-ham/yukle-app-store/` (1206×2622, App Store'un zorunlu iPhone ölçüsü) ve `docs/magaza-ham/yukle-google-play/` (1242×2208, 9:16). Ham kareler `STORE_SHOTS=1` ile yeniden üretilince bu kopyalar elle yenilenmeli. Ölçüler: Play telefon 2–8 adet · App Store iPhone 1–10. iPad gerekmez: 1.0 yalnız iPhone (karar 31). Ham kareler ve hazır istemler: `docs/magaza_ekran_goruntuleri.md` | Sen | [elle] |
 | D3 | ✓ Play **Veri güvenliği** kaydedildi (16 Kasım 2026; önceki sürüm yalnızca taslaktı): 6 veri türünün kullanım soruları dolduruldu, veri silme bağlantısı `gizlilik.html#veri-silme`. Apple App Privacy yayınlandı | Claude ✓ | [elle] |
 | D4 | ✓ Play beyanları tamam: içerik derecelendirmesi (IARC: PEGI 3, ESRB Herkes, IARC 3+; iletişim `support@owlidea.com`), **hedef kitle yalnızca 18+** (13–17 seçilince Google bazı ülkelerde Aile politikasını uyguluyor; uygulamada yaş kontrolü ve çocuklara uygun reklam ayarı olmadığı için), satıcı (tacir) durumu onaylandı | Claude ✓ | [elle] |
 | D5 | **Zemberek** sözlük lisansının (Apache 2.0) hukukçuya teyidi; engel listesinin gözden geçirilmesi (`tool/dict/blocklist_tr.txt`) | Sen | [elle] |
