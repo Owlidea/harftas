@@ -224,6 +224,12 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
+		<!-- The game is Turkish-only in 1.0: the App Store lists the app's languages from this key
+		     (without it, it shows the development region, English). -->
+		<key>CFBundleLocalizations</key>
+		<array>
+			<string>tr</string>
+		</array>
 		<key>CFBundleName</key>
 		<string>Harf Kombo</string>
 		<key>CFBundlePackageType</key>

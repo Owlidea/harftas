@@ -65,3 +65,10 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     genişliğinde ortalanıp 13″ ekranda küçük kalıyordu; iPad desteği yayından sonra eklenebilir ama
     kaldırılamaz. iPad kullanıcıları iPhone sürümünü uyumluluk penceresinde kurabilir; iPad ekran görüntüsü
     gerekmez. Büyük ekran düzeni ileride ayrıca yapılır.
+32. Mağaza yerelleştirmesi (26 Kasım 2026): 1.0'da **oyun Türkçe kalır**, mağaza sayfaları Türkçe +
+    İngilizce olur. App Store'da English (U.S.) ve English (U.K.), Play'de en-US; İngilizce sayfa oyunun
+    Türkçe olduğunu açıkça söyler (görsel başlığı "Pop Turkish words", açıklamada "the game is in
+    Turkish"). **Varsayılan/birincil dil Türkçe** kalır: çevirisi olmayan dillerde Türkçe sayfa görünür;
+    oyun Türkçe bilgisi gerektirdiği için doğru kitle bu. iOS derlemesi dil olarak yalnız Türkçe beyan
+    eder (`CFBundleLocalizations = tr`, `developmentRegion = tr`); önceden App Store dil satırında
+    "English" görünecekti. Oyun içi İngilizce (`cok-dilli`, karar 29–30) 1.1'de gelir.
