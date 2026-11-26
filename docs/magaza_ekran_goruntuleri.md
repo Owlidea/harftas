@@ -15,7 +15,7 @@ gerçek oyun durumları). Sizin işiniz yalnızca **çerçeve + başlık + arka 
 |---|---|---|
 | `iphone-6.3/` | **1206 × 2622** | App Store, "iPhone with Dynamic Island (medium display)" — **zorunlu** (App Store Connect, Kasım 2026) |
 | `iphone-6.9/` | 1320 × 2868 | App Store, büyük ekran — isteğe bağlı |
-| `play-telefon/` | 1320 × 2640 | Google Play, telefon (2–8 adet; uzun kenar kısa kenarın en çok 2 katı) |
+| `play-telefon/` | **1242 × 2208** | Google Play, telefon (2–8 adet; **mutlaka 9:16**, kenarlar 320–3840 px, en çok 8 MB). Tanıtım için en az 4 kare |
 | `ipad-13/` | 2064 × 2752 | Gerekmez: 1.0 yalnız iPhone (karar 31); iPad desteği gelirse kullanılır |
 
 ## Kareler ve başlıklar (önerilen sıra)
@@ -34,7 +34,7 @@ App Store en az 1, en çok 10; Play en az 2, en çok 8 kare ister. İlk 3 kare e
 
 ## Ortak tasarım (her karede aynı)
 
-- **Tuval:** ham karenin ölçüsü (App Store 1206 × 2622, Play 1320 × 2640). 1320 × 2868 ile hazırlandıysa 1206 × 2622'ye küçültülebilir (oranlar neredeyse aynı).
+- **Tuval:** ham karenin ölçüsü (App Store 1206 × 2622, Play 1242 × 2208). 1320 × 2868 ile hazırlandıysa 1206 × 2622'ye küçültülebilir (oranlar neredeyse aynı).
 - **Arka plan:** koyu deniz yeşili `#0E6F6B` → `#0A4F4C` yukarıdan aşağıya hafif degrade. Arka planda
   dağınık, hafif bulanık, %12–15 opak 3B harf karoları (fildişi `#FCF8EE`, sağ alt köşede küçük puan
   rakamı) — uygulama simgesi ve öne çıkan görseldeki karolarla aynı tarz.
@@ -76,6 +76,6 @@ Kare kare:
 Bitenleri şu klasörlere aynı sıra numarasıyla koyun; Claude in Chrome ile ben yüklerim:
 
 - `docs/magaza-son/iphone-6.3/1.png … 5.png` (1206 × 2622, PNG ya da JPG, saydamlık yok)
-- `docs/magaza-son/play-telefon/1.png … 5.png` (1320 × 2640)
+- `docs/magaza-son/play-telefon/1.png … 5.png` (1242 × 2208, 9:16)
 
 Ölçü birebir tutmalı; App Store farklı ölçüyü reddeder.
