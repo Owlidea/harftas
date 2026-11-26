@@ -411,11 +411,13 @@ void main() {
   // Store screenshots at the stores' own sizes, light theme, into
   // docs/magaza-ham/<device>/. Run on demand:
   //   STORE_SHOTS=1 flutter test test_screens
-  // iPhone 6.9" 1320x2868, iPad 13" 2064x2752, Play phone 1320x2640 (Play
-  // allows at most 2:1). The owner frames them with captions
+  // iPhone 6.3" 1206x2622 (required by App Store Connect), 6.9" 1320x2868
+  // (optional), iPad 13" 2064x2752, Play phone 1320x2640 (Play allows at most
+  // 2:1). The owner frames them with captions
   // (docs/magaza_ekran_goruntuleri.md).
   final storeShots = Platform.environment['STORE_SHOTS'] == '1';
   for (final (device, logical, dpr) in const [
+    ('iphone-6.3', Size(402, 874), 3.0), // App Store's required size (2026): 1206x2622
     ('iphone-6.9', Size(440, 956), 3.0),
     ('ipad-13', Size(1032, 1376), 2.0),
     ('play-telefon', Size(440, 880), 3.0),
