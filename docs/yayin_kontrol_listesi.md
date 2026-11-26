@@ -95,3 +95,16 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 - [x] `SKAdNetworkItems`: Google'ın güncel 50 kimliği (`ios/Runner/Info.plist`, kaynak: AdMob 3p-skadnetworks, 30 Ocak 2026)
 - [x] `ios/Runner/PrivacyInfo.xcprivacy` eklendi ve Xcode projesine kaydedildi (Xcode olmadığı için derlemeyle doğrulanmadı — ilk iOS arşivinde Privacy Report'a bak)
 - [x] Mağaza belgesi güncellendi: açıklamadaki "kişisel veri yok" kaldırıldı, derecelendirme (4+/PEGI 3) ile hedef kitle (13+) ayrıştırıldı, RevenueCat beyanları ve form yanıtları eklendi
+
+## Durum — 26 Kasım 2026
+
+- ✓ Play mağaza kaydı: simge (512) ve öne çıkan görsel yüklendi, taslak kaydedildi (Claude in Chrome).
+- ✓ Play lisans testi: "Ekip" listesi (bbayram81@gmail.com, mobile@owlidea.com, kguclu1054@gmail.com) zaten seçili.
+- ✓ Play dahili test kullanıcıları: "Ekip" listesi seçildi. **Kalan:** imzalı AAB'yi Dahili test → Yeni sürüm'e yüklemek
+  (73,8 MB; Chrome uzantısı en çok 10 MB yükleyebildiği için elle), ardından Play ürünleri ve RevenueCat "Check again".
+- ✓ App Store: üç satın alma ürününe inceleme görüntüsü ve İngilizce inceleme notu eklendi (ilk ürünler uygulamayla
+  birlikte gönderilir; "Add for Review" son gönderimde).
+- ✓ TestFlight: 1.0.0 (1) işlendi; dahili grup "Ekip" (otomatik dağıtım açık), test kullanıcısı mobile@owlidea.com davet edildi.
+- ✓ App Store 1.0.0 sürümüne derleme 1 bağlandı.
+- **Kalan (sahip):** App Review iletişim bilgisi, ekran görüntüleri (`docs/magaza_ekran_goruntuleri.md`), telefonda test.
+- **Son adım:** iki mağazada incelemeye gönderme — yalnızca sahibin açık onayıyla.
