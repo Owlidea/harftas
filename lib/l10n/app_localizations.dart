@@ -5,6 +5,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/intl.dart' as intl;
 
+import 'app_localizations_de.dart';
+import 'app_localizations_en.dart';
 import 'app_localizations_tr.dart';
 
 // ignore_for_file: type=lint
@@ -89,7 +91,7 @@ abstract class L10n {
   ];
 
   /// A list of this localizations delegate's supported locales.
-  static const List<Locale> supportedLocales = <Locale>[Locale('tr')];
+  static const List<Locale> supportedLocales = <Locale>[Locale('de'), Locale('en'), Locale('tr')];
 
   /// No description provided for @play.
   ///
@@ -595,6 +597,12 @@ abstract class L10n {
   /// **'Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık'**
   String get monthNames;
 
+  /// A date: day number, month name, year.
+  ///
+  /// In tr, this message translates to:
+  /// **'{day} {month} {year}'**
+  String dayMonthYear(int day, String month, int year);
+
   /// No description provided for @shareText.
   ///
   /// In tr, this message translates to:
@@ -1066,7 +1074,7 @@ abstract class L10n {
   /// No description provided for @aboutDictionary.
   ///
   /// In tr, this message translates to:
-  /// **'Sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.'**
+  /// **'Türkçe sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.'**
   String get aboutDictionary;
 
   /// No description provided for @aboutLicenses.
@@ -1156,8 +1164,8 @@ abstract class L10n {
   /// No description provided for @tutorialStep1.
   ///
   /// In tr, this message translates to:
-  /// **'Bloğu sürükle ve boşluğa bırak: “KA” + “R” = KAR'**
-  String get tutorialStep1;
+  /// **'Bloğu sürükle ve boşluğa bırak: “{start}” + “{letter}” = {word}'**
+  String tutorialStep1(String start, String letter, String word);
 
   /// No description provided for @tutorialStep2.
   ///
@@ -1366,8 +1374,26 @@ abstract class L10n {
   /// No description provided for @intro2Body.
   ///
   /// In tr, this message translates to:
-  /// **'Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir. Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.'**
+  /// **'Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir.'**
   String get intro2Body;
+
+  /// No description provided for @dictNoteTr.
+  ///
+  /// In tr, this message translates to:
+  /// **'Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.'**
+  String get dictNoteTr;
+
+  /// No description provided for @dictNoteEn.
+  ///
+  /// In tr, this message translates to:
+  /// **'İngilizce sözlükte çoğul ve çekimli hâller de sayılır: CATS, WALKED gibi.'**
+  String get dictNoteEn;
+
+  /// No description provided for @dictNoteDe.
+  ///
+  /// In tr, this message translates to:
+  /// **'Almanca sözlükte çoğul ve çekimli hâller de sayılır: HÄUSER, GING gibi. ß, SS olarak yazılır.'**
+  String get dictNoteDe;
 
   /// No description provided for @intro3Title.
   ///
@@ -2044,8 +2070,8 @@ abstract class L10n {
   /// No description provided for @achRareDesc.
   ///
   /// In tr, this message translates to:
-  /// **'J veya Ğ içeren bir kelime kur'**
-  String get achRareDesc;
+  /// **'{letters} içeren bir kelime kur'**
+  String achRareDesc(String letters);
 
   /// No description provided for @achDailyDesc.
   ///
@@ -2142,6 +2168,48 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Yarın yeni bir hediye seni bekliyor.'**
   String get giftTomorrow;
+
+  /// No description provided for @wordLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelime dili'**
+  String get wordLanguage;
+
+  /// No description provided for @wordLanguageDesc.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harfler, sözlük, Günlük Bulmaca ve Kelime Defteri bu dilde olur. Süren oyun kendi dilinde biter.'**
+  String get wordLanguageDesc;
+
+  /// No description provided for @introLanguage.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kelimeler hangi dilde olsun?'**
+  String get introLanguage;
+
+  /// No description provided for @orWord.
+  ///
+  /// In tr, this message translates to:
+  /// **'veya'**
+  String get orWord;
+
+  /// No description provided for @aboutDictionaryEn.
+  ///
+  /// In tr, this message translates to:
+  /// **'İngilizce sözlük: SCOWL (© Kevin Atkinson) ve 12dicts (Alan Beale) kelime listelerinden türetildi. Ayrıntılar Lisanslar sayfasında.'**
+  String get aboutDictionaryEn;
+
+  /// No description provided for @aboutDictionaryDe.
+  ///
+  /// In tr, this message translates to:
+  /// **'Almanca sözlük: german-wordlist (enz, CC0) kelime listesinden türetildi; yaygın kelimeler FrequencyWords\'ten (Hermit Dave, CC BY-SA 4.0). Ayrıntılar Lisanslar sayfasında.'**
+  String get aboutDictionaryDe;
+
+  /// No description provided for @unlockStreakDays.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n} gün seri'**
+  String unlockStreakDays(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {
@@ -2153,7 +2221,7 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
   }
 
   @override
-  bool isSupported(Locale locale) => <String>['tr'].contains(locale.languageCode);
+  bool isSupported(Locale locale) => <String>['de', 'en', 'tr'].contains(locale.languageCode);
 
   @override
   bool shouldReload(_L10nDelegate old) => false;
@@ -2162,6 +2230,10 @@ class _L10nDelegate extends LocalizationsDelegate<L10n> {
 L10n lookupL10n(Locale locale) {
   // Lookup logic when only language code is specified.
   switch (locale.languageCode) {
+    case 'de':
+      return L10nDe();
+    case 'en':
+      return L10nEn();
     case 'tr':
       return L10nTr();
   }

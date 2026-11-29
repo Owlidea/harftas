@@ -1,0 +1,18 @@
+German word lists used by Harf Kombo
+
+1. Valid German words
+   Derived from german-wordlist (https://github.com/enz/german-wordlist),
+   the word list of the Tanglet word game, commit 1071d87d9535b57b80ec076c699f2578a28ee9dc.
+   Dedicated to the public domain under CC0 1.0 Universal
+   (https://creativecommons.org/publicdomain/zero/1.0/).
+
+2. Common German words
+   The list of common German words the game uses to deal playable hands is adapted from
+   FrequencyWords by Hermit Dave (https://github.com/hermitdave/FrequencyWords),
+   file content/2018/de/de_50k.txt, commit 525f9b560de45753a5ea01069454e72e9aa541c6,
+   built from OpenSubtitles data (http://www.opensubtitles.org/).
+   FrequencyWords content is licensed under the Creative Commons Attribution-ShareAlike 4.0
+   International License (https://creativecommons.org/licenses/by-sa/4.0/).
+   Changes: kept only the 30,000 most frequent entries that are valid 3-8 letter words, written
+   in upper case with ß as SS, and removed offensive words. The adapted list is available
+   under the same license (CC BY-SA 4.0) at https://owlidea.github.io/harftas/sozluk/de_common.txt.

@@ -55,5 +55,6 @@ app.*.map.json
 
 # Store screenshots rendered by STORE_SHOTS=1 flutter test test_screens (regenerable)
 docs/magaza-ham/
+docs/magaza-video/
 docs/magaza-premium/
 docs/magaza-premium-iphone/

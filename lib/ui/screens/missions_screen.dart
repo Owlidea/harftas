@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_model.dart';
 import '../../config/asset_paths.dart';
+import '../../core/text/word_language.dart';
 import '../../l10n/app_localizations.dart';
 import '../../progress/levels.dart';
 import '../../progress/missions.dart';
@@ -14,10 +15,12 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'settings_screen.dart' show boardStyleName, themeName, tileStyleName;
 
-String missionText(L10n l, Mission m) => switch (m.type) {
+/// [language]: the word language the mission is played in; a letter it
+/// does not have shows as that language's own letter (Ş -> S in English).
+String missionText(L10n l, Mission m, {WordLanguage language = WordLanguage.turkish}) => switch (m.type) {
   MissionType.wordsOfLength => l.missionWordsOfLength(m.length!, m.target),
   MissionType.comboTwo => l.missionCombo(m.target),
-  MissionType.wordWithLetter => l.missionLetter(m.letter!, m.target),
+  MissionType.wordWithLetter => l.missionLetter(language.normalize(m.letter!), m.target),
   MissionType.scoreInGame => l.missionScore(m.target),
   MissionType.reachStreak => l.missionStreak(m.target),
   MissionType.clearBoard => l.missionClear,
@@ -78,7 +81,10 @@ class MissionsScreen extends StatelessWidget {
           // ------------------------------------------------ today's missions
           _SectionTitle(
             title: l.missionsToday,
-            trailing: _Pill(text: l.missionsDoneCount(doneCount, missions.length), strong: doneCount == missions.length),
+            trailing: _Pill(
+              text: l.missionsDoneCount(doneCount, missions.length),
+              strong: doneCount == missions.length,
+            ),
           ),
           const SizedBox(height: Space.s1),
           Text(
@@ -86,9 +92,7 @@ class MissionsScreen extends StatelessWidget {
             style: context.text.bodySmall!.copyWith(color: p.inkMuted),
           ),
           const SizedBox(height: Space.s3),
-          _Group(
-            children: [for (final m in missions) _MissionRow(mission: m)],
-          ),
+          _Group(children: [for (final m in missions) _MissionRow(mission: m)]),
           const SizedBox(height: Space.s8),
 
           // ------------------------------------------------ next rewards
@@ -236,7 +240,9 @@ class _SectionTitle extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Row(
     children: [
-      Expanded(child: Text(title, style: context.text.titleMedium!.copyWith(fontWeight: FontWeight.w800))),
+      Expanded(
+        child: Text(title, style: context.text.titleMedium!.copyWith(fontWeight: FontWeight.w800)),
+      ),
       ?trailing,
     ],
   );
@@ -258,10 +264,7 @@ class _Pill extends StatelessWidget {
       ),
       child: Text(
         text,
-        style: context.text.labelSmall!.copyWith(
-          color: strong ? p.onAccent : p.accent,
-          fontWeight: FontWeight.w800,
-        ),
+        style: context.text.labelSmall!.copyWith(color: strong ? p.onAccent : p.accent, fontWeight: FontWeight.w800),
       ),
     );
   }
@@ -317,7 +320,7 @@ class _MissionRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  missionText(l, m),
+                  missionText(l, m, language: AppScope.of(context).wordLanguage),
                   style: context.text.bodyMedium!.copyWith(
                     fontWeight: FontWeight.w600,
                     height: 1.3,
@@ -389,7 +392,10 @@ class _RewardRow extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
       child: Row(
         children: [
-          SizedBox(width: 40, child: Center(child: AppIcon(_rewardIcon(reward), size: 24, color: c))),
+          SizedBox(
+            width: 40,
+            child: Center(child: AppIcon(_rewardIcon(reward), size: 24, color: c)),
+          ),
           const SizedBox(width: Space.s4),
           Expanded(
             child: Column(
@@ -441,4 +447,3 @@ class _RingPainter extends CustomPainter {
   @override
   bool shouldRepaint(_RingPainter old) => old.value != value || old.fill != fill || old.solid != solid;
 }
-

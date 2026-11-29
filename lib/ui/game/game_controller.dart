@@ -140,7 +140,8 @@ class GameController extends ChangeNotifier {
   final bool tutorial;
   final void Function(GameAction action, List<GameEvent> events)? onResolved;
 
-  GameEngine get engine => app.engine!;
+  /// The engine of the game's own word language (karar 29).
+  GameEngine get engine => app.engineFor(_state.language)!;
 
   GameState _state;
   GameState get state => _state;
@@ -705,7 +706,7 @@ class GameController extends ChangeNotifier {
     // Persist immediately (spec 7.1: save after every move).
     if (!tutorial) {
       unawaited(app.saveGame(_state, dailyDay));
-      final summary = MoveSummary.fromEvents(action, events);
+      final summary = MoveSummary.fromEvents(action, events, language: _state.language);
       _logAnalytics(action, summary);
       if (action is! ContinueAction && action is! EndAction) {
         final rec = app.recordMove(summary);

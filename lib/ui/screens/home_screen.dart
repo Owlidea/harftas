@@ -113,7 +113,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     } else {
       final saved = app.savedClassic;
-      final daily = app.profile.dailyFor(today);
+      final daily = app.profile.dailyFor(today, app.wordLanguage.code);
       actions = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -421,9 +421,14 @@ class _BottomNav extends StatelessWidget {
                       children: [
                         AppIcon(icon, color: p.ink, size: 24),
                         const SizedBox(height: 4),
-                        Text(
-                          label,
-                          style: context.text.bodySmall!.copyWith(color: p.ink, fontWeight: FontWeight.w600),
+                        // One line; long translations (Einstellungen) shrink a little.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            label,
+                            maxLines: 1,
+                            style: context.text.bodySmall!.copyWith(color: p.ink, fontWeight: FontWeight.w600),
+                          ),
                         ),
                       ],
                     ),

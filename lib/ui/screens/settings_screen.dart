@@ -13,10 +13,12 @@ import '../../progress/profile.dart';
 import '../../progress/progression.dart';
 import '../components/app_icon.dart';
 import '../../core/config/balance_config.dart';
-import '../../core/text/turkish_text.dart';
+import '../../core/text/word_language.dart';
 import '../components/overlays.dart';
+import '../components/segmented.dart';
 import '../components/widgets.dart';
 import '../game/board_art.dart';
+import '../game/language_examples.dart';
 import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -60,7 +62,7 @@ String? unlockHint(L10n l, {String? themeId, String? tileStyleId, String? boardS
     }
   }
   for (final e in Progression.streakThemes.entries) {
-    if (e.value == themeId) return '${l.daysUnit(e.key)} ${TurkishText.toLower(l.streakCurrent)}';
+    if (e.value == themeId) return l.unlockStreakDays(e.key);
   }
   return null;
 }
@@ -108,7 +110,7 @@ class SettingsScreen extends StatelessWidget {
               children: [
                 Text(l.appearance, style: context.text.labelLarge),
                 const SizedBox(height: Space.s3),
-                _Segmented<AppThemeMode>(
+                Segmented<AppThemeMode>(
                   values: AppThemeMode.values,
                   current: s.themeMode,
                   label: (m) => switch (m) {
@@ -214,6 +216,24 @@ class SettingsScreen extends StatelessWidget {
             ),
           ),
           SectionHeader(l.sectionPlay),
+          Panel(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l.wordLanguage, style: context.text.labelLarge),
+                const SizedBox(height: Space.s3),
+                Segmented<WordLanguage>(
+                  values: WordLanguage.values,
+                  current: app.wordLanguage,
+                  label: (w) => w.nativeName,
+                  onChanged: (w) => unawaited(app.setWordLanguage(w)),
+                ),
+                const SizedBox(height: Space.s3),
+                Text(l.wordLanguageDesc, style: context.text.bodySmall!.copyWith(color: context.palette.inkMuted)),
+              ],
+            ),
+          ),
+          const SizedBox(height: Space.s3),
           Panel(
             padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: Space.s1),
             child: Column(
@@ -339,68 +359,6 @@ class SettingsScreen extends StatelessWidget {
 }
 
 /// Pill segmented control with a sliding thumb.
-class _Segmented<T> extends StatelessWidget {
-  const _Segmented({required this.values, required this.current, required this.label, required this.onChanged});
-  final List<T> values;
-  final T current;
-  final String Function(T) label;
-  final ValueChanged<T> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final index = values.indexOf(current);
-    return Container(
-      height: 48,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: p.surfaceAlt, borderRadius: BorderRadius.circular(Radii.pill)),
-      child: Stack(
-        children: [
-          AnimatedAlign(
-            duration: context.reduceMotion ? Duration.zero : Motion.settle,
-            curve: Curves.easeOutCubic,
-            alignment: Alignment(values.length == 1 ? 0 : -1 + 2 * index / (values.length - 1), 0),
-            child: FractionallySizedBox(
-              widthFactor: 1 / values.length,
-              heightFactor: 1,
-              child: Container(
-                decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              for (final v in values)
-                Expanded(
-                  child: Semantics(
-                    button: true,
-                    selected: v == current,
-                    label: label(v),
-                    excludeSemantics: true,
-                    child: GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: () {
-                        tapFeedback(context);
-                        onChanged(v);
-                      },
-                      child: Center(
-                        child: AnimatedDefaultTextStyle(
-                          duration: Motion.pick,
-                          style: context.text.labelLarge!.copyWith(color: v == current ? p.onAccent : p.inkMuted),
-                          child: Text(label(v)),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 /// Horizontal snap-free slider of option cards. Cards are clipped by the
 /// panel (a half-visible card on the right says "swipe"), and the selected
 /// one is scrolled into view on open.
@@ -604,10 +562,12 @@ class _ThemeSwatch extends StatelessWidget {
   final Palette palette;
   @override
   Widget build(BuildContext context) {
-    final scores = BalanceConfig.defaults.letterScores;
+    final language = AppScope.of(context).wordLanguage;
+    final scores = BalanceConfig.defaultsFor(language).letterScores;
     final style = context.appTheme.tileStyle;
     return CustomPaint(
       painter: _ThemeSwatchPainter(
+        LanguageExamples.of(language).goal,
         palette,
         TileRenderer(palette: palette, style: style, scores: scores),
         TileRenderer(palette: palette.accentTiles, style: style, scores: scores),
@@ -617,7 +577,10 @@ class _ThemeSwatch extends StatelessWidget {
 }
 
 class _ThemeSwatchPainter extends CustomPainter {
-  _ThemeSwatchPainter(this.p, this.tiles, this.accent);
+  _ThemeSwatchPainter(this.word, this.p, this.tiles, this.accent);
+
+  /// A 3-letter word of the word language (KAR, SUN, EIS).
+  final String word;
   final Palette p;
   final TileRenderer tiles;
   final TileRenderer accent;
@@ -632,7 +595,7 @@ class _ThemeSwatchPainter extends CustomPainter {
     final cell = math.min((board.width - gap * 4) / 3, board.height * 0.62);
     final rowW = cell * 3 + gap * 2;
     final top = board.center.dy - cell / 2;
-    const letters = ['K', 'A', 'R'];
+    final letters = word.split('');
     for (var i = 0; i < 3; i++) {
       final r = Rect.fromLTWH(board.center.dx - rowW / 2 + i * (cell + gap), top, cell, cell);
       (i == 2 ? accent : tiles).draw(canvas, r, letter: letters[i]);
@@ -643,7 +606,7 @@ class _ThemeSwatchPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_ThemeSwatchPainter old) => old.p != p || old.tiles != tiles;
+  bool shouldRepaint(_ThemeSwatchPainter old) => old.word != word || old.p != p || old.tiles != tiles;
 }
 
 /// Mini board in the given surface style.
@@ -696,6 +659,13 @@ class _TileSwatch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final language = AppScope.of(context).wordLanguage;
+    // A high-scoring letter of the word language the player plays.
+    final letter = switch (language) {
+      TurkishLanguage() => 'Ş',
+      EnglishLanguage() => 'Q',
+      GermanLanguage() => 'Ä',
+    };
     return ColoredBox(
       color: p.board,
       child: LayoutBuilder(
@@ -704,7 +674,10 @@ class _TileSwatch extends StatelessWidget {
           return Center(
             child: CustomPaint(
               size: Size.square(side),
-              painter: _OneTile(TileRenderer(palette: p, style: style, scores: BalanceConfig.defaults.letterScores)),
+              painter: _OneTile(
+                TileRenderer(palette: p, style: style, scores: BalanceConfig.defaultsFor(language).letterScores),
+                letter,
+              ),
             ),
           );
         },
@@ -714,10 +687,11 @@ class _TileSwatch extends StatelessWidget {
 }
 
 class _OneTile extends CustomPainter {
-  _OneTile(this.r);
+  _OneTile(this.r, this.letter);
   final TileRenderer r;
+  final String letter;
   @override
-  void paint(Canvas canvas, Size size) => r.draw(canvas, Offset.zero & size, letter: 'Ş');
+  void paint(Canvas canvas, Size size) => r.draw(canvas, Offset.zero & size, letter: letter);
   @override
-  bool shouldRepaint(_OneTile old) => old.r != r;
+  bool shouldRepaint(_OneTile old) => old.r != r || old.letter != letter;
 }

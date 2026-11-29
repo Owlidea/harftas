@@ -294,6 +294,11 @@ class L10nTr extends L10n {
   String get monthNames => 'Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık';
 
   @override
+  String dayMonthYear(int day, String month, int year) {
+    return '$day $month $year';
+  }
+
+  @override
   String shareText(String app, String date, int score, int words, int longest, int streak, String url) {
     return '$app · $date\nSkor $score · $words kelime · en uzun $longest harf\nSeri: $streak gün\n$url';
   }
@@ -568,7 +573,7 @@ class L10nTr extends L10n {
 
   @override
   String get aboutDictionary =>
-      'Sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.';
+      'Türkçe sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.';
 
   @override
   String get aboutLicenses => 'Açık kaynak lisansları';
@@ -615,7 +620,9 @@ class L10nTr extends L10n {
   String get yourPowerups => 'Güçlendiricilerin';
 
   @override
-  String get tutorialStep1 => 'Bloğu sürükle ve boşluğa bırak: “KA” + “R” = KAR';
+  String tutorialStep1(String start, String letter, String word) {
+    return 'Bloğu sürükle ve boşluğa bırak: “$start” + “$letter” = $word';
+  }
 
   @override
   String get tutorialStep2 => 'Kelimeler yukarıdan aşağıya da okunur.';
@@ -741,7 +748,18 @@ class L10nTr extends L10n {
 
   @override
   String get intro2Body =>
-      'Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir. Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.';
+      'Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir.';
+
+  @override
+  String get dictNoteTr =>
+      'Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.';
+
+  @override
+  String get dictNoteEn => 'İngilizce sözlükte çoğul ve çekimli hâller de sayılır: CATS, WALKED gibi.';
+
+  @override
+  String get dictNoteDe =>
+      'Almanca sözlükte çoğul ve çekimli hâller de sayılır: HÄUSER, GING gibi. ß, SS olarak yazılır.';
 
   @override
   String get intro3Title => 'Puan ve çarpanlar';
@@ -1151,7 +1169,9 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get achRareDesc => 'J veya Ğ içeren bir kelime kur';
+  String achRareDesc(String letters) {
+    return '$letters içeren bir kelime kur';
+  }
 
   @override
   String achDailyDesc(int n) {
@@ -1208,4 +1228,30 @@ class L10nTr extends L10n {
 
   @override
   String get giftTomorrow => 'Yarın yeni bir hediye seni bekliyor.';
+
+  @override
+  String get wordLanguage => 'Kelime dili';
+
+  @override
+  String get wordLanguageDesc =>
+      'Harfler, sözlük, Günlük Bulmaca ve Kelime Defteri bu dilde olur. Süren oyun kendi dilinde biter.';
+
+  @override
+  String get introLanguage => 'Kelimeler hangi dilde olsun?';
+
+  @override
+  String get orWord => 'veya';
+
+  @override
+  String get aboutDictionaryEn =>
+      'İngilizce sözlük: SCOWL (© Kevin Atkinson) ve 12dicts (Alan Beale) kelime listelerinden türetildi. Ayrıntılar Lisanslar sayfasında.';
+
+  @override
+  String get aboutDictionaryDe =>
+      'Almanca sözlük: german-wordlist (enz, CC0) kelime listesinden türetildi; yaygın kelimeler FrequencyWords\'ten (Hermit Dave, CC BY-SA 4.0). Ayrıntılar Lisanslar sayfasında.';
+
+  @override
+  String unlockStreakDays(int n) {
+    return '$n gün seri';
+  }
 }

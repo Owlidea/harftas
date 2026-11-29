@@ -229,6 +229,8 @@
 		<key>CFBundleLocalizations</key>
 		<array>
 			<string>tr</string>
+			<string>en</string>
+			<string>de</string>
 		</array>
 		<key>CFBundleName</key>
 		<string>Harf Kombo</string>

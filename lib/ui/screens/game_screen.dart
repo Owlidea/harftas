@@ -73,7 +73,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     final p = context.palette;
     final style = context.appTheme.tileStyle;
     if (_renderer == null || _rendererPalette != p || _rendererStyle != style.id) {
-      _renderer = TileRenderer(palette: p, style: style, scores: AppScope.read(context).data!.config.letterScores);
+      final config = AppScope.read(context).dataFor(c.state.language)!.config;
+      _renderer = TileRenderer(palette: p, style: style, scores: config.letterScores);
       _rendererPalette = p;
       _rendererStyle = style.id;
     }
@@ -114,7 +115,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     c.toasts.clear();
     for (final t in items) {
       final text = switch (t) {
-        MissionToast(:final mission) => '${l.missionCompleted}: ${missionText(l, mission)}',
+        MissionToast(:final mission) =>
+          '${l.missionCompleted}: ${missionText(l, mission, language: WordLanguage.byCode(c.state.language)!)}',
         LevelToast(:final reward) => levelUpText(l, reward.level, reward.reward),
         WeeklyToast() => l.weeklyDone,
         TextToast(kind: TextToastKind.dailyNoPowerups) => l.dailyNoPowerups,
@@ -205,7 +207,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                 runSpacing: Space.s2,
                 alignment: WrapAlignment.center,
                 children: [
-                  for (final letter in TrAlphabet.all)
+                  for (final letter in WordLanguage.byCode(c.state.language)!.letters)
                     Semantics(
                       button: true,
                       label: letter,
@@ -401,14 +403,17 @@ class _Hud extends StatelessWidget {
     final side = s.mode == GameMode.daily
         ? InfoChip(
             icon: AppIconName.calendar,
-            text: l.handOf(math.min(s.handCounter, app.data!.config.dailyHandLimit), app.data!.config.dailyHandLimit),
+            text: l.handOf(
+              math.min(s.handCounter, app.dataFor(s.language)!.config.dailyHandLimit),
+              app.dataFor(s.language)!.config.dailyHandLimit,
+            ),
           )
         : AnimatedOpacity(
             duration: Motion.pick,
             opacity: s.streak >= 2 ? 1 : 0,
             child: InfoChip(
               icon: AppIconName.streak,
-              text: l.streakMultiplier((streak10 / 10).toStringAsFixed(1).replaceAll('.', ',')),
+              text: l.streakMultiplier(decimal1(context, streak10 / 10)),
               highlight: s.streak >= 5,
             ),
           );
@@ -708,7 +713,8 @@ class _GameOverPanel extends StatelessWidget {
           LevelUpReward(:final level, :final reward) => levelUpText(l, level, reward),
           AchievementReward(:final achievement) => l.achievementUnlocked(achievementName(l, achievement)),
           WeeklyReward() => l.weeklyDone,
-          MissionReward(:final mission) => '${l.missionCompleted}: ${missionText(l, mission)}',
+          MissionReward(:final mission) =>
+            '${l.missionCompleted}: ${missionText(l, mission, language: AppScope.read(context).wordLanguage)}',
           StreakBadgeReward(:final days) => l.streakBadge(days),
         },
       if (r != null && r.newWords > 0) l.newWordsAdded(r.newWords),
@@ -723,7 +729,7 @@ class _GameOverPanel extends StatelessWidget {
         children: [
           if (badge != null) ...[Center(child: _BadgeReveal(days: badge.days)), const SizedBox(height: Space.s2)],
           Text(
-            TurkishText.toUpper(title),
+            upperUi(context, title),
             textAlign: TextAlign.center,
             style: context.text.bodySmall!.copyWith(
               letterSpacing: 1.6,
@@ -915,7 +921,10 @@ class _NextGoalRow extends StatelessWidget {
     final p = context.palette;
     final (icon, text) = switch (goal) {
       RecordGoal(:final pointsLeft) => (AppIconName.crown, l.nextGoalRecord(pointsLeft)),
-      MissionGoal(:final mission) => (AppIconName.missions, l.nextGoalMission(missionText(l, mission))),
+      MissionGoal(:final mission) => (
+        AppIconName.missions,
+        l.nextGoalMission(missionText(l, mission, language: AppScope.read(context).wordLanguage)),
+      ),
       LevelGoal(:final nextLevel, :final xpLeft) => (AppIconName.star, l.nextGoalLevel(nextLevel, xpLeft)),
     };
     return Semantics(

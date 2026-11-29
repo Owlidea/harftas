@@ -5,7 +5,6 @@ import '../../app/app_model.dart';
 import '../../config/app_info.dart';
 import '../../l10n/app_localizations.dart';
 import '../../config/asset_paths.dart';
-import '../../core/text/turkish_text.dart';
 import '../components/app_icon.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
@@ -28,6 +27,10 @@ class AboutScreen extends StatelessWidget {
           Text(l.aboutVersion(AppInfo.version), textAlign: TextAlign.center, style: context.text.bodySmall),
           const SizedBox(height: Space.s6),
           Panel(child: Text(l.aboutDictionary, style: context.text.bodyLarge)),
+          const SizedBox(height: Space.s3),
+          Panel(child: Text(l.aboutDictionaryEn, style: context.text.bodyLarge)),
+          const SizedBox(height: Space.s3),
+          Panel(child: Text(l.aboutDictionaryDe, style: context.text.bodyLarge)),
           const SizedBox(height: Space.s4),
           SecondaryButton(
             label: l.aboutLicenses,
@@ -76,11 +79,7 @@ class PrivacyScreen extends StatelessWidget {
           const SizedBox(height: Space.s8),
           _InfoGroup(
             children: [
-              _FactRow(
-                icon: AppIconName.lock,
-                title: l.privacyFactAccountTitle,
-                body: l.privacyFactAccountBody,
-              ),
+              _FactRow(icon: AppIconName.lock, title: l.privacyFactAccountTitle, body: l.privacyFactAccountBody),
               _FactRow(icon: AppIconName.tiles, title: l.privacyFactLocalTitle, body: l.privacyFactLocalBody),
               _FactRow(icon: AppIconName.info, title: l.privacyFactAdsTitle, body: l.privacyFactAdsBody),
               _FactRow(icon: AppIconName.store, title: l.privacyFactPurchasesTitle, body: l.privacyFactPurchasesBody),
@@ -90,7 +89,7 @@ class PrivacyScreen extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(left: Space.s1, bottom: Space.s2),
             child: Text(
-              TurkishText.toUpper(l.privacyManage),
+              upperUi(context, l.privacyManage),
               style: context.text.labelSmall!.copyWith(color: p.inkMuted, letterSpacing: 1.2),
             ),
           ),
@@ -133,7 +132,8 @@ class _ShieldBadge extends StatelessWidget {
   const _ShieldBadge();
 
   @override
-  Widget build(BuildContext context) => ArtIcon(AppIconName.lock, size: 56, artScale: 1.2, color: context.palette.accent);
+  Widget build(BuildContext context) =>
+      ArtIcon(AppIconName.lock, size: 56, artScale: 1.2, color: context.palette.accent);
 }
 
 /// One surface, rows split by inset hairlines.

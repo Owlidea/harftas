@@ -105,6 +105,8 @@
   "calendarEmpty": "Henüz günlük bulmaca çözmedin. İlk sonucun burada görünecek.",
   "weekdaysShort": "Pzt,Sal,Çar,Per,Cum,Cmt,Paz",
   "monthNames": "Ocak,Şubat,Mart,Nisan,Mayıs,Haziran,Temmuz,Ağustos,Eylül,Ekim,Kasım,Aralık",
+  "dayMonthYear": "{day} {month} {year}",
+  "@dayMonthYear": {"description": "A date: day number, month name, year.", "placeholders": {"day": {"type": "int"}, "month": {"type": "String"}, "year": {"type": "int"}}},
   "shareText": "{app} · {date}\nSkor {score} · {words} kelime · en uzun {longest} harf\nSeri: {streak} gün\n{url}",
   "@shareText": {"placeholders": {"app": {"type": "String"}, "date": {"type": "String"}, "score": {"type": "int"}, "words": {"type": "int"}, "longest": {"type": "int"}, "streak": {"type": "int"}, "url": {"type": "String"}}},
   "shareCardLongest": "En uzun kelime",
@@ -207,7 +209,7 @@
   "aboutTitle": "Hakkında",
   "aboutVersion": "Sürüm {v}",
   "@aboutVersion": {"placeholders": {"v": {"type": "String"}}},
-  "aboutDictionary": "Sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.",
+  "aboutDictionary": "Türkçe sözlük: Zemberek-NLP sözlük verisinden türetildi (Apache License 2.0, © Ahmet A. Akın, Mehmet D. Akın). Yaygın kelime listesi Zemberek-NLP frekans listesinden alındı.",
   "aboutLicenses": "Açık kaynak lisansları",
 
 
@@ -226,7 +228,8 @@
   "purchaseThanks": "Teşekkürler!",
   "yourPowerups": "Güçlendiricilerin",
 
-  "tutorialStep1": "Bloğu sürükle ve boşluğa bırak: “KA” + “R” = KAR",
+  "tutorialStep1": "Bloğu sürükle ve boşluğa bırak: “{start}” + “{letter}” = {word}",
+  "@tutorialStep1": {"placeholders": {"start": {"type": "String"}, "letter": {"type": "String"}, "word": {"type": "String"}}},
   "tutorialStep2": "Kelimeler yukarıdan aşağıya da okunur.",
   "tutorialStep3": "Tek hamlede iki kelime kur — kombo!",
   "tutorialStep4": "Takıldığında güçlendiriciler yardım eder. Çekiç ile işaretli hücreyi sil.",
@@ -274,7 +277,10 @@
   "intro1Title": "Amaç: kelime kur, patlat",
   "intro1Body": "Alttan gelen harfli blokları 8×8 ızgaraya yerleştir. Bir kelime oluştuğu anda harfleri patlar ve puan kazanırsın. Izgarada yer açık tuttukça oyun sürer — hedefin en yüksek skoru yapmak.",
   "intro2Title": "Kelimeler nasıl okunur?",
-  "intro2Body": "Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir. Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.",
+  "intro2Body": "Harfler yalnızca soldan sağa ve yukarıdan aşağıya okunur; en az 3 harf gerekir. Yatay ve dikey iki kelime aynı harfi paylaşabilir.",
+  "dictNoteTr": "Sözlükte temel biçimler var: KALEM, ARABA, GELMEK gibi — EVLER ya da GELDİ gibi çekimli hâller sayılmaz.",
+  "dictNoteEn": "İngilizce sözlükte çoğul ve çekimli hâller de sayılır: CATS, WALKED gibi.",
+  "dictNoteDe": "Almanca sözlükte çoğul ve çekimli hâller de sayılır: HÄUSER, GING gibi. ß, SS olarak yazılır.",
   "intro3Title": "Puan ve çarpanlar",
   "intro3Body": "Her harfin puanı karonun köşesinde yazar. Uzun kelimeler katlanır: 4 harf ×2, 5 harf ×3, 6 harf ×4… 8 harf ×6. Tek hamlede birden çok kelime kombo yapar; art arda kelime kurarsan seri çarpanın büyür. Izgarayı tamamen boşaltırsan +100.",
   "intro4Title": "Oyun ne zaman biter?",
@@ -423,7 +429,8 @@
   "@achClearsDesc": {"placeholders": {"n": {"type": "int"}}},
   "achGamesDesc": "{n} oyun bitir",
   "@achGamesDesc": {"placeholders": {"n": {"type": "int"}}},
-  "achRareDesc": "J veya Ğ içeren bir kelime kur",
+  "achRareDesc": "{letters} içeren bir kelime kur",
+  "@achRareDesc": {"placeholders": {"letters": {"type": "String"}}},
   "achDailyDesc": "{n} günlük bulmaca tamamla",
   "@achDailyDesc": {"placeholders": {"n": {"type": "int"}}},
 
@@ -444,5 +451,14 @@
   "@giftGot": {"placeholders": {"n": {"type": "int"}, "name": {"type": "String"}}},
   "giftDoubleAd": "Reklam izle, bir tane daha al",
   "giftDoubleFree": "Bir tane daha al",
-  "giftTomorrow": "Yarın yeni bir hediye seni bekliyor."
+  "giftTomorrow": "Yarın yeni bir hediye seni bekliyor.",
+
+  "wordLanguage": "Kelime dili",
+  "wordLanguageDesc": "Harfler, sözlük, Günlük Bulmaca ve Kelime Defteri bu dilde olur. Süren oyun kendi dilinde biter.",
+  "introLanguage": "Kelimeler hangi dilde olsun?",
+  "orWord": "veya",
+  "aboutDictionaryEn": "İngilizce sözlük: SCOWL (© Kevin Atkinson) ve 12dicts (Alan Beale) kelime listelerinden türetildi. Ayrıntılar Lisanslar sayfasında.",
+  "aboutDictionaryDe": "Almanca sözlük: german-wordlist (enz, CC0) kelime listesinden türetildi; yaygın kelimeler FrequencyWords'ten (Hermit Dave, CC BY-SA 4.0). Ayrıntılar Lisanslar sayfasında.",
+  "unlockStreakDays": "{n} gün seri",
+  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}}
 }

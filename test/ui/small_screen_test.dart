@@ -11,6 +11,7 @@ import 'package:harfblok/core/core.dart';
 import 'package:harfblok/data/repositories.dart';
 import 'package:harfblok/data/storage/json_store.dart';
 import 'package:harfblok/data/storage/storage_backend.dart';
+import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/ads_service.dart';
 import 'package:harfblok/services/analytics.dart';
@@ -100,63 +101,67 @@ void main() {
   });
   tearDownAll(() => GameController.debugNow = null);
 
-  for (final size in const [Size(360, 640), Size(375, 667)]) {
-    testWidgets('no overflow at ${size.width.round()}x${size.height.round()} with the largest text', (tester) async {
-      tester.view.physicalSize = size;
-      tester.view.devicePixelRatio = 1;
-      tester.platformDispatcher.textScaleFactorTestValue = 2; // the app clamps this to 1.35
-      addTearDown(tester.view.reset);
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  for (final lang in const ['tr', 'en', 'de']) {
+    for (final size in const [Size(360, 640), Size(375, 667)]) {
+      testWidgets('$lang: no overflow at ${size.width.round()}x${size.height.round()} with the largest text', (
+        tester,
+      ) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1;
+        tester.platformDispatcher.textScaleFactorTestValue = 2; // the app clamps this to 1.35
+        addTearDown(tester.view.reset);
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      final m = (await tester.runAsync(_model))!;
-      await tester.pumpWidget(HarfBlokApp(model: m));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1500));
-      expect(tester.takeException(), isNull, reason: 'home');
-
-      final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-      Future<void> open(Widget w, String name) async {
-        nav.push(MaterialPageRoute<void>(builder: (_) => w));
+        final m = (await tester.runAsync(_model))!;
+        await tester.pumpWidget(HarfBlokApp(model: m, locale: Locale(lang)));
         await tester.pump();
-        await tester.pump(const Duration(milliseconds: 700));
-        expect(tester.takeException(), isNull, reason: name);
+        await tester.pump(const Duration(milliseconds: 1500));
+        expect(tester.takeException(), isNull, reason: 'home');
+
+        final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+        Future<void> open(Widget w, String name) async {
+          nav.push(MaterialPageRoute<void>(builder: (_) => w));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: name);
+          nav.pop();
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+
+        // Daily gift sheet from the home chip.
+        await tester.tap(find.text(lookupL10n(Locale(lang)).giftChip));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 1500));
+        expect(tester.takeException(), isNull, reason: 'gift sheet');
         nav.pop();
         await tester.pump(const Duration(milliseconds: 700));
-      }
 
-      // Daily gift sheet from the home chip.
-      await tester.tap(find.text('Hediye'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 1500));
-      expect(tester.takeException(), isNull, reason: 'gift sheet');
-      nav.pop();
-      await tester.pump(const Duration(milliseconds: 700));
+        // Game over with a record, rewards, the 2x XP pill, next goal and "Devam Et".
+        nav.push(GameScreen.route(_finishedGame(m)));
+        await tester.pump();
+        for (var i = 0; i < 4; i++) {
+          await tester.pump(const Duration(milliseconds: 300));
+        }
+        expect(find.text('2× XP'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'game over');
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        tester.takeException(); // leaving a finished game may show the fake interstitial path; not layout
 
-      // Game over with a record, rewards, the 2x XP pill, next goal and "Devam Et".
-      nav.push(GameScreen.route(_finishedGame(m)));
-      await tester.pump();
-      for (var i = 0; i < 4; i++) {
-        await tester.pump(const Duration(milliseconds: 300));
-      }
-      expect(find.text('2× XP'), findsOneWidget);
-      expect(tester.takeException(), isNull, reason: 'game over');
-      nav.pop();
-      await tester.pump(const Duration(milliseconds: 700));
-      tester.takeException(); // leaving a finished game may show the fake interstitial path; not layout
-
-      // A broken streak: the rewarded repair banner on the daily screen.
-      m.profile.streak = DailyStreak(
-        current: 9,
-        best: 9,
-        lastPlayed: m.today.addDays(-3),
-        shieldMonthUsed: m.today.monthKey,
-      );
-      await open(const DailyScreen(), 'daily with streak repair');
-      await open(const MissionsScreen(), 'missions');
-      await open(const StatsScreen(), 'stats');
-      await open(const SettingsScreen(), 'settings');
-      await open(const StoreScreen(), 'store');
-      m.dispose();
-    });
+        // A broken streak: the rewarded repair banner on the daily screen.
+        m.profile.streak = DailyStreak(
+          current: 9,
+          best: 9,
+          lastPlayed: m.today.addDays(-3),
+          shieldMonthUsed: m.today.monthKey,
+        );
+        await open(const DailyScreen(), 'daily with streak repair');
+        await open(const MissionsScreen(), 'missions');
+        await open(const StatsScreen(), 'stats');
+        await open(const SettingsScreen(), 'settings');
+        await open(const StoreScreen(), 'store');
+        m.dispose();
+      });
+    }
   }
 }

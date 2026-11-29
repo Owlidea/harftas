@@ -1,7 +1,11 @@
-/// Every balance value lives here. Loaded from `assets/config/balance.json`
-/// at runtime (Aşama 1e); [BalanceConfig.defaults] mirrors the spec.
+import '../text/word_language.dart';
+
+/// Every balance value lives here. One config per word language, loaded from
+/// `assets/config/balance_<code>.json` at runtime (Aşama 1e);
+/// [BalanceConfig.defaults] mirrors the spec (Turkish).
 class BalanceConfig {
   const BalanceConfig({
+    this.language = WordLanguage.turkish,
     required this.minWordLength,
     required this.maxWordLength,
     required this.letterScores,
@@ -23,6 +27,10 @@ class BalanceConfig {
     required this.dailyHandLimit,
     required this.initialPowerups,
   });
+
+  /// Language of the letter tables below (and of the dictionary the config
+  /// is used with).
+  final WordLanguage language;
 
   /// MIN_WORD_LEN (spec 2.5). Default 3.
   final int minWordLength;
@@ -171,17 +179,125 @@ class BalanceConfig {
     initialPowerups: 1,
   );
 
+  /// English (karar 29, 30). Scores are the classic English tile values;
+  /// weights follow letter frequency in the English word list. English hands
+  /// spell words far more easily than Turkish ones, so they get fewer vowels
+  /// (30-45 %) and no easing retries; with that the simulator's common-word
+  /// bot plays as long as in Turkish (docs/denge_raporu.md). Everything else
+  /// is shared with [defaults].
+  static final BalanceConfig english = defaults.copyWith(
+    language: WordLanguage.english,
+    vowelMinRatio: 0.3,
+    vowelMaxRatio: 0.45,
+    easingMaxAttempts: 1,
+    letterScores: const {
+      'A': 1,
+      'E': 1,
+      'I': 1,
+      'O': 1,
+      'U': 1,
+      'L': 1,
+      'N': 1,
+      'S': 1,
+      'T': 1,
+      'R': 1,
+      'D': 2,
+      'G': 2,
+      'B': 3,
+      'C': 3,
+      'M': 3,
+      'P': 3,
+      'F': 4,
+      'H': 4,
+      'V': 4,
+      'W': 4,
+      'Y': 4,
+      'K': 5,
+      'J': 8,
+      'X': 8,
+      'Q': 10,
+      'Z': 10,
+    },
+    letterWeights: const {
+      'E': 110,
+      'A': 85,
+      'I': 80,
+      'O': 70,
+      'U': 35,
+      'S': 75,
+      'R': 70,
+      'N': 70,
+      'T': 70,
+      'L': 55,
+      'C': 40,
+      'D': 40,
+      'G': 30,
+      'P': 30,
+      'M': 30,
+      'H': 25,
+      'B': 22,
+      'Y': 20,
+      'F': 16,
+      'K': 12,
+      'V': 12,
+      'W': 12,
+      'Z': 5,
+      'X': 4,
+      'J': 3,
+      'Q': 3,
+    },
+    rareLetters: const {'F', 'H', 'V', 'W', 'Y', 'K', 'J', 'X', 'Q', 'Z'},
+  );
+
+  /// German (karar 33). Scores are the classic German tile values; weights
+  /// follow letter frequency in the German common words. Ä, Ö and Ü are
+  /// letters of their own; ß is played as SS. Vowel quota and easing are
+  /// tuned with the simulator like English (docs/denge_raporu.md).
+  static final BalanceConfig german = defaults.copyWith(
+    language: WordLanguage.german,
+    vowelMinRatio: 0.3,
+    vowelMaxRatio: 0.45,
+    easingMaxAttempts: 1,
+    letterScores: const {
+      'E': 1, 'N': 1, 'S': 1, 'I': 1, 'R': 1, 'T': 1, 'U': 1, 'A': 1, 'D': 1,
+      'H': 2, 'G': 2, 'L': 2, 'O': 2,
+      'M': 3, 'B': 3, 'W': 3, 'Z': 3,
+      'C': 4, 'F': 4, 'K': 4, 'P': 4,
+      'Ä': 6, 'J': 6, 'Ü': 6, 'V': 6,
+      'Ö': 8, 'X': 8,
+      'Q': 10, 'Y': 10,
+    },
+    letterWeights: const {
+      'E': 150, 'N': 90, 'T': 85, 'R': 85, 'S': 70, 'A': 67, 'I': 61, 'L': 55, 'H': 46, 'G': 41,
+      'U': 36, 'O': 33, 'B': 30, 'M': 28, 'C': 26, 'K': 27, 'F': 25, 'D': 26, 'P': 20, 'W': 13,
+      'Z': 12, 'Ä': 9, 'Ü': 9, 'V': 8, 'Ö': 5, 'Y': 3, 'J': 3, 'X': 2, 'Q': 2,
+    },    rareLetters: const {'P', 'V', 'J', 'Ä', 'Ö', 'Ü', 'X', 'Y', 'Q', 'Z'},
+  );
+
+  /// Built-in config of [language] (the fallback for missing JSON values).
+  static BalanceConfig defaultsFor(WordLanguage language) => switch (language) {
+    TurkishLanguage() => defaults,
+    EnglishLanguage() => english,
+    GermanLanguage() => german,
+  };
+
   BalanceConfig copyWith({
+    WordLanguage? language,
     int? minWordLength,
     int? easingMaxAttempts,
     int? dailyHandLimit,
     List<SizeTier>? sizeTiers,
+    Map<String, int>? letterScores,
     Map<String, int>? letterWeights,
+    Set<String>? rareLetters,
     Map<int, int>? lengthMultiplierX10,
+    double? vowelMinRatio,
+    double? vowelMaxRatio,
   }) => BalanceConfig(
+    language: language ?? this.language,
     minWordLength: minWordLength ?? this.minWordLength,
     maxWordLength: maxWordLength,
-    letterScores: letterScores,
+    letterScores: letterScores ?? this.letterScores,
     letterWeights: letterWeights ?? this.letterWeights,
     lengthMultiplierX10: lengthMultiplierX10 ?? this.lengthMultiplierX10,
     streakStepX10: streakStepX10,
@@ -190,22 +306,26 @@ class BalanceConfig {
     clearBoardBonus: clearBoardBonus,
     handSize: handSize,
     sizeTiers: sizeTiers ?? this.sizeTiers,
-    vowelMinRatio: vowelMinRatio,
-    vowelMaxRatio: vowelMaxRatio,
+    vowelMinRatio: vowelMinRatio ?? this.vowelMinRatio,
+    vowelMaxRatio: vowelMaxRatio ?? this.vowelMaxRatio,
     minVowelsPerHand: minVowelsPerHand,
     noDuplicateScoreThreshold: noDuplicateScoreThreshold,
-    rareLetters: rareLetters,
+    rareLetters: rareLetters ?? this.rareLetters,
     maxRarePerHand: maxRarePerHand,
     easingMaxAttempts: easingMaxAttempts ?? this.easingMaxAttempts,
     dailyHandLimit: dailyHandLimit ?? this.dailyHandLimit,
     initialPowerups: initialPowerups,
   );
 
+  /// Missing values fall back to the built-in config of the JSON's
+  /// `language` (Turkish when absent, as in files older than karar 29).
   factory BalanceConfig.fromJson(Map<String, dynamic> j) {
-    const d = BalanceConfig.defaults;
+    final language = WordLanguage.byCode(j['language'] as String?) ?? WordLanguage.turkish;
+    final d = BalanceConfig.defaultsFor(language);
     Map<String, int> strIntMap(Object? o, Map<String, int> fallback) =>
         o == null ? fallback : (o as Map).map((k, v) => MapEntry(k as String, (v as num).toInt()));
     return BalanceConfig(
+      language: language,
       minWordLength: (j['minWordLength'] as num?)?.toInt() ?? d.minWordLength,
       maxWordLength: (j['maxWordLength'] as num?)?.toInt() ?? d.maxWordLength,
       letterScores: strIntMap(j['letterScores'], d.letterScores),
@@ -234,6 +354,7 @@ class BalanceConfig {
   }
 
   Map<String, dynamic> toJson() => {
+    'language': language.code,
     'minWordLength': minWordLength,
     'maxWordLength': maxWordLength,
     'letterScores': letterScores,

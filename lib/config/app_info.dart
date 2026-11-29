@@ -24,7 +24,7 @@ abstract final class AppInfo {
     defaultValue: 'https://owlidea.github.io/harftas/gizlilik.html',
   );
   static const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'support@owlidea.com');
-  static const String version = '1.0.0';
+  static const String version = '1.1.0';
 
   // In-app purchase product ids (create the same ids in App Store Connect /
   // Play Console).

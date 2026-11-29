@@ -287,6 +287,25 @@ class Panel extends StatelessWidget {
   }
 }
 
+/// Upper case by the rules of the UI language: Turkish maps i -> İ, English
+/// i -> I (karar 29). Board letters do not go through this.
+String upperUi(BuildContext context, String text) =>
+    Localizations.localeOf(context).languageCode == 'tr' ? TurkishText.toUpper(text) : text.toUpperCase();
+
+/// One decimal in the UI language's style: 1,5 in Turkish, 1.5 in English.
+String decimal1(BuildContext context, double v) {
+  final s = v.toStringAsFixed(1);
+  return Localizations.localeOf(context).languageCode == 'tr' ? s.replaceAll('.', ',') : s;
+}
+
+/// "A, B veya C" / "A, B or C".
+String orList(L10n l, List<String> items) =>
+    items.length < 2 ? items.join() : '${items.sublist(0, items.length - 1).join(', ')} ${l.orWord} ${items.last}';
+
+/// Lower case by the rules of the UI language (see [upperUi]).
+String lowerUi(BuildContext context, String text) =>
+    Localizations.localeOf(context).languageCode == 'tr' ? TurkishText.toLower(text) : text.toLowerCase();
+
 class SectionHeader extends StatelessWidget {
   const SectionHeader(this.text, {super.key});
   final String text;
@@ -296,7 +315,7 @@ class SectionHeader extends StatelessWidget {
     child: Semantics(
       header: true,
       child: Text(
-        TurkishText.toUpper(text),
+        upperUi(context, text),
         style: context.text.bodySmall!.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700),
       ),
     ),
@@ -349,9 +368,15 @@ class InfoChip extends StatelessWidget {
         children: [
           AppIcon(icon, size: 16, color: fg),
           const SizedBox(width: Space.s1),
-          Text(
-            text,
-            style: context.text.bodySmall!.copyWith(color: fg, fontWeight: FontWeight.w700),
+          // Shrinks instead of overflowing where a translation is longer than the slot.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                text,
+                style: context.text.bodySmall!.copyWith(color: fg, fontWeight: FontWeight.w700),
+              ),
+            ),
           ),
         ],
       ),

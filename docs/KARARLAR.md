@@ -61,6 +61,25 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     ekranlar taşmaz; `test/ui/small_screen_test.dart` bunu her test çalışmasında doğrular. Oyun sonu
     paneli sığmadığında kayar; dar ve büyük yazılı ekranda alt tepsi biraz kısalır (parçalar tepsiye
     göre ölçeklenir).
+29. Çok dilli kelime desteği, çekirdek (25 Kasım 2026; tasarım `docs/cok_dilli_tasarim.md`). Kelime dili
+    (`WordLanguage`: Türkçe, İngilizce) denge ayarına bağlıdır (`BalanceConfig.language`); her dilin kendi
+    sözlüğü (`assets/dict/{words,common}_<kod>.bin`) ve denge dosyası (`assets/config/balance_<kod>.json`)
+    vardır. Harf kodları bütün diller için ortaktır (`Letters`): ilk 29 kod Türk alfabesidir ve eskisiyle
+    aynıdır, başka dillerin harfleri yalnızca sona eklenir (şimdilik Q, W, X). Kelime anahtarı harf başına
+    6 bit (en çok 63 harf; sözlük biçimi HBD3). Türkçe davranış değişmedi: aynı tohumlarla simülatörün
+    klasik, günlük ve yaygın-kelime botu çıktıları değişiklikten önce ve sonra birebir aynı. Kayıtlı oyun
+    dilini taşır (`lang`; yoksa `tr`), motor başka dildeki oyunu reddeder. İngilizcede aksanlar katlanır
+    (CAFÉ → CAFE), harf puanları klasik İngilizce karo değerleridir; ağırlıklar ilk tahmindir ve
+    simülatörle ayarlanacaktır.
+30. İngilizce kelime dili (25 Kasım 2026). Sözlük SCOWL 2020.12.07 boyut ≤ 60 (Amerikan ve İngiliz
+    yazımları birlikte; özel adlar, kısaltmalar, kesme işaretli biçimler yok), 3–8 harf: 40.814 kelime.
+    Çoğul ve çekimli biçimler geçerlidir (Türkçedeki yalın kök kuralı İngilizcede yok). Yaygın kelimeler
+    12dicts `2+2+3frq` sınıf 1–12 kökleri ve çekimleri: 10.207. Engel listesi küfür, cinsel terim ve
+    aşağılayıcı sözleri (masum anlamı olsa da) dışarıda tutar. Harf puanları klasik İngilizce karo
+    değerleri; sesli oranı %30–45 ve kolaylaştırma denemesi 1, böylece yaygın-kelime botu Türkçedeki
+    kadar sürer (`docs/denge_raporu.md`). Görevler dillerden bağımsızdır; harf görevi oynanan dilde
+    olmayan harfi o dilin harfine katlar (Ş → S). Rekor, günlük sonuç ve Kelime Defteri dil başına; seri,
+    XP, seviye, görev ve başarımlar ortak. Arayüz dili kelime dilinden bağımsız, cihazdan seçilir.
 31. İlk iOS sürümü (1.0) **yalnız iPhone** (25 Kasım 2026, `TARGETED_DEVICE_FAMILY = 1`). Arayüz iPad'de telefon
     genişliğinde ortalanıp 13″ ekranda küçük kalıyordu; iPad desteği yayından sonra eklenebilir ama
     kaldırılamaz. iPad kullanıcıları iPhone sürümünü uyumluluk penceresinde kurabilir; iPad ekran görüntüsü
@@ -72,3 +91,13 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     oyun Türkçe bilgisi gerektirdiği için doğru kitle bu. iOS derlemesi dil olarak yalnız Türkçe beyan
     eder (`CFBundleLocalizations = tr`, `developmentRegion = tr`); önceden App Store dil satırında
     "English" görünecekti. Oyun içi İngilizce (`cok-dilli`, karar 29–30) 1.1'de gelir.
+33. Almanca kelime dili ve 1.1 çok dilli sürüm (29 Kasım 2026, sahibinin onayıyla: kelime dilleri Türkçe +
+    İngilizce + Almanca, arayüz dilleri de aynı üçü; başka cihaz dillerinde arayüz İngilizce). Almanca sözlük
+    enz/german-wordlist (CC0), 3–8 harf: 127.598 kelime, çekimli biçimler geçerli; Ä Ö Ü ayrı harf (Ä yeni
+    harf kodu 33, Ö Ü Türkçe kodlarını paylaşır), ß → SS, öteki aksanlar katlanır. Yaygın kelimeler
+    FrequencyWords `de_50k` ilk 30.000 sıradan geçerli olanlar: 13.293 (CC BY-SA 4.0; uyarlanan liste
+    `sozluk/de_common.txt` olarak GitHub Pages'te yayımlanır ve Lisanslar sayfasında anılır). Engel listesi
+    `tool/dict/de/blocklist_de.txt` (anadili konuşanın gözden geçirmesi önerilir). Harf puanları klasik Almanca
+    karo değerleri, ağırlıklar yaygın kelimelerdeki harf sıklığı; sesli %30–45, kolaylaştırma 1 (denge raporu).
+    iOS dil beyanı tr + en + de. Mağaza: 20 App Store dili (`tool/store/translations.py`), her açıklama oyunun
+    üç dilini söyler; ekran görüntüleri ve önizleme videosu dil başına (`docs/store/README.md`).
