@@ -56,6 +56,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | C6 | ✓ Fiyat **Ücretsiz**; erişim **174 ülke** — Çin anakarası hariç (orada Güvenlik Değerlendirmesi + AIGC beyanı isteniyor). Ücretli Uygulamalar ve Ücretsiz Uygulamalar sözleşmeleri, banka hesabı, vergi formları ve AB DSA tacir kaydı **Active** (25 Kasım 2026) | Claude ✓ | [elle] |
 | C7 | App Review bilgileri: "Oturum açma gerekli" kaldırıldı, İngilizce inceleme notu yazıldı (satın almalar, reklam kuralları, UMP → ATT sırası), yayın **elle** (onaydan sonra "Release This Version" ile), inceleme iletişim kişisi girildi (Kaan Güçlü) | Claude ✓ | [elle] |
 | C8 | ✓ **App Store incelemesine gönderildi** (26 Kasım 2026, 23:34): sürüm 1.0.0 (2) + üç uygulama içi satın alma tek gönderimde → **Waiting for Review** (Apple: en çok 48 saat, sonuç e-postayla gelir). Onaylanınca App Store Connect → sürüm sayfası → **Release This Version** ile elle yayınlanır | Claude ✓ / Sen (yayınla) | [elle] |
+| C9 | ✓ **1.1.0 (3) App Store incelemesine gönderildi** (29 Kasım 2026): kelime dilleri Türkçe + İngilizce + Almanca (karar 33); 20 dilde metin ve sürüm notu, dil başına 7 ekran görüntüsü (6,3″), önizleme videosu, ürün sayfası başlığı ve arama sonucu görseli (`docs/magaza-son/`, `docs/store/`). Yayın **elle**: onaydan sonra Release This Version. Play tarafı henüz güncellenmedi | Claude ✓ / Sen (yayınla) | [elle] |
 
 ## D. Mağaza kayıtları (paralel yürür)
 

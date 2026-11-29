@@ -485,6 +485,28 @@ Harf Kombo مجانية مع إعلانات بين الجولات. مشتريا�
     ),
 }
 
+# "What's New" for 1.1.0 (limit 4000; kept short).
+WHATS_NEW_EN = "Now you can play in English and German too! Each word language has its own dictionary and letter mix, its own Daily Puzzle and Word Book. Choose your word language in Settings. Plus small layout improvements."
+WHATS_NEW = {
+    "en-US": WHATS_NEW_EN, "en-GB": WHATS_NEW_EN, "en-CA": WHATS_NEW_EN, "en-AU": WHATS_NEW_EN,
+    "tr": "Artık İngilizce ve Almanca da oynayabilirsin! Her kelime dilinin kendi sözlüğü, harf dağılımı, Günlük Bulmacası ve Kelime Defteri var. Kelime dilini Ayarlar'dan seç. Ayrıca küçük görünüm iyileştirmeleri.",
+    "de-DE": "Jetzt auch auf Deutsch und Englisch! Jede Wortsprache hat ihr eigenes Wörterbuch, ihre eigene Buchstabenverteilung, ihr eigenes Tagesrätsel und ihre eigene Wortsammlung. Wähle die Wortsprache in den Einstellungen. Dazu kleine Verbesserungen am Layout.",
+    "fr-FR": "Tu peux maintenant jouer aussi en anglais et en allemand ! Chaque langue de jeu a son propre dictionnaire, sa répartition de lettres, son défi du jour et son carnet de mots. Choisis la langue dans les Réglages. Et de petites améliorations d'affichage.",
+    "es-ES": "¡Ahora también puedes jugar en inglés y en alemán! Cada idioma de juego tiene su propio diccionario, reparto de letras, puzle diario y libro de palabras. Elige el idioma en Ajustes. Además, pequeñas mejoras de diseño.",
+    "es-MX": "¡Ahora también puedes jugar en inglés y en alemán! Cada idioma de juego tiene su propio diccionario, reparto de letras, desafío diario y libro de palabras. Elige el idioma en Configuración. Además, pequeñas mejoras de diseño.",
+    "it": "Ora puoi giocare anche in inglese e in tedesco! Ogni lingua di gioco ha il suo dizionario, la sua distribuzione di lettere, il suo puzzle del giorno e il suo libro delle parole. Scegli la lingua nelle Impostazioni. In più, piccoli miglioramenti grafici.",
+    "pt-BR": "Agora você também pode jogar em inglês e alemão! Cada idioma de jogo tem seu próprio dicionário, distribuição de letras, desafio diário e livro de palavras. Escolha o idioma nos Ajustes. E pequenas melhorias de layout.",
+    "nl-NL": "Je kunt nu ook in het Engels en Duits spelen! Elke speltaal heeft een eigen woordenboek, letterverdeling, dagpuzzel en woordboek. Kies de taal in Instellingen. Plus kleine verbeteringen in de weergave.",
+    "ja": "英語とドイツ語でも遊べるようになりました！言語ごとに辞書、文字の出やすさ、デイリーパズル、単語帳があります。言語は設定で選べます。表示の細かな改善も行いました。",
+    "ko": "이제 영어와 독일어로도 플레이할 수 있어요! 언어마다 사전, 글자 분포, 데일리 퍼즐, 단어장이 따로 있습니다. 설정에서 단어 언어를 고르세요. 화면 표시도 조금 개선했습니다.",
+    "id": "Sekarang kamu juga bisa bermain dalam bahasa Inggris dan Jerman! Setiap bahasa punya kamus, sebaran huruf, teka-teki harian, dan buku kata sendiri. Pilih bahasa di Pengaturan. Ditambah perbaikan tampilan kecil.",
+    "th": "ตอนนี้เล่นเป็นภาษาอังกฤษและภาษาเยอรมันได้แล้ว! แต่ละภาษามีพจนานุกรม การกระจายตัวอักษร ปริศนาประจำวัน และสมุดคำศัพท์ของตัวเอง เลือกภาษาได้ในการตั้งค่า พร้อมปรับปรุงการแสดงผลเล็กน้อย",
+    "vi": "Giờ bạn có thể chơi cả bằng tiếng Anh và tiếng Đức! Mỗi ngôn ngữ có từ điển, cách phân bố chữ cái, câu đố hằng ngày và sổ từ riêng. Chọn ngôn ngữ trong Cài đặt. Kèm một số cải thiện giao diện nhỏ.",
+    "ru": "Теперь можно играть и на английском, и на немецком! У каждого языка свой словарь, набор букв, ежедневная головоломка и книга слов. Выбери язык в настройках. А ещё небольшие улучшения интерфейса.",
+    "uk": "Тепер можна грати й англійською та німецькою! Кожна мова має власний словник, набір літер, щоденну головоломку та книгу слів. Обери мову в налаштуваннях. А також невеликі покращення інтерфейсу.",
+    "ar-SA": "يمكنك الآن اللعب بالإنجليزية والألمانية أيضًا! لكل لغة قاموسها وتوزيع حروفها ولغز يومي وكتاب كلمات خاص بها. اختر لغة الكلمات من الإعدادات. بالإضافة إلى تحسينات صغيرة في العرض.",
+}
+
 LIMITS = dict(name=30, subtitle=30, promotionalText=170, keywords=100, description=4000)
 LANGUAGES_NOTE = {  # a line every description must contain (the word languages)
     "en": "English, German and Turkish",
@@ -532,7 +554,7 @@ def main():
     for loc, v in T.items():
         errors += check(loc, v)
         shots = "tr" if loc == "tr" else "de" if loc.startswith("de") else "en"
-        listing["locales"][loc] = dict(v, screenshots=f"docs/magaza-ham/{shots}/iphone-6.9 (+ iphone-6.3)")
+        listing["locales"][loc] = dict(v, whatsNew=WHATS_NEW[loc], screenshots=f"docs/magaza-ham/{shots}/iphone-6.9 (+ iphone-6.3)")
     for loc in T:
         lang = loc[:2]
         if LANGUAGES_NOTE[lang] not in T[loc]["description"]:
