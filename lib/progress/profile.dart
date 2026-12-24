@@ -52,7 +52,10 @@ class PlayerProfile {
     this.giftDay,
     this.freePowerupDay,
     this.freePowerupsUsed = 0,
+    this.packLedgerSince,
+    Map<String, int>? packsGranted,
   }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
+       packsGranted = packsGranted ?? {},
        bestScores = bestScores ?? {},
        daily = daily ?? {},
        badges = badges ?? {},
@@ -102,6 +105,13 @@ class PlayerProfile {
       giftDay: j['giftDay'] as String?,
       freePowerupDay: j['freePuDay'] as String?,
       freePowerupsUsed: j['freePuUsed'] as int? ?? 0,
+      packLedgerSince: switch (j['packSince']) {
+        final String s => DateTime.tryParse(s)?.toUtc(),
+        _ => null,
+      },
+      packsGranted: {
+        for (final e in ((j['packsGranted'] as Map<String, dynamic>?) ?? const {}).entries) e.key: e.value as int,
+      },
     );
   }
 
@@ -164,6 +174,16 @@ class PlayerProfile {
   String? freePowerupDay;
   int freePowerupsUsed;
 
+  /// When this install's pack ledger began (UTC): its first launch of 1.2
+  /// or later. Pack purchases the store dates before it, less a short grace
+  /// (`AppInfo.packLedgerGrace`), were granted by an older version or belong
+  /// to an earlier install, and are never granted again (karar 35).
+  DateTime? packLedgerSince;
+
+  /// Purchases of each pack (by product id) granted since [packLedgerSince]:
+  /// whatever the store's history lists beyond this is owed. Never lowered.
+  final Map<String, int> packsGranted;
+
   double get averageWordLength => totalWords == 0 ? 0 : totalLetters / totalWords;
 
   int bestScoreFor(String language) => language == 'tr' ? bestScore : (bestScores[language] ?? 0);
@@ -222,6 +242,8 @@ class PlayerProfile {
     'giftDay': giftDay,
     'freePuDay': freePowerupDay,
     'freePuUsed': freePowerupsUsed,
+    'packSince': packLedgerSince?.toUtc().toIso8601String(),
+    'packsGranted': packsGranted,
   };
 }
 

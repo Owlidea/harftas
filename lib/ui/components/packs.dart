@@ -458,7 +458,7 @@ Future<PurchaseOutcome> buyWithFeedback(BuildContext context, String id, {requir
       if (each == null) {
         showGameToast(context, l.purchaseThanks, icon: AppIconName.crown);
       } else {
-        _openGift(context);
+        openGiftFx(context);
         showGameToast(context, l.packGranted(each), icon: AppIconName.gift);
       }
     case PurchaseOutcome.pending:
@@ -490,9 +490,10 @@ Future<RestoreOutcome> restoreWithFeedback(BuildContext context) async {
   return outcome;
 }
 
-/// The gift box opens once over the screen, under the toast; nothing with
-/// reduce motion or without the animation.
-void _openGift(BuildContext context) {
+/// The gift box opens once over the screen, under a toast that says what
+/// came (a pack bought here or arriving later); nothing with reduce motion
+/// or without the animation.
+void openGiftFx(BuildContext context) {
   if (context.reduceMotion || !SpriteAnim.available(AssetPaths.fxGiftOpen)) return;
   final overlay = Overlay.maybeOf(context, rootOverlay: true);
   if (overlay == null) return;

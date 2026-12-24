@@ -1611,6 +1611,12 @@ abstract class L10n {
   /// **'Ödeme onay bekliyor; onaylanınca eklenecek.'**
   String get purchasePending;
 
+  /// Toast, shown once, when a power-up pack the player paid for earlier arrives with no purchase running in the app: a payment approved later (iOS Ask to Buy, a slow Google Play card) or a purchase the app was closed during. Its power-ups have just been added.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekleyen satın alman eklendi.'**
+  String get purchaseRecovered;
+
   /// No description provided for @packsTitle.
   ///
   /// In tr, this message translates to:

@@ -189,7 +189,7 @@ void main() {
     });
 
     test('a pack the store delivers while the game is open reaches it', () async {
-      final purchases = FakePurchaseService();
+      final purchases = FakePurchaseService(clock: () => _now);
       final m = await buildTestApp(purchases: purchases, clock: () => _now);
       final c = GameController(app: m, state: m.newClassicGame());
       addTearDown(c.dispose);
@@ -360,7 +360,10 @@ void main() {
       final m = await buildTestApp(
         store: store,
         crash: crashes,
-        purchases: FakePurchaseService(grantOnInit: [AppInfo.productPowerupsSmall]),
+        // The store's history at launch lists a pack bought since the ledger
+        // began (on the first launch): a payment approved while the app was
+        // closed.
+        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
         clock: () => _now,
       );
       final s = m.savedClassic!;
@@ -383,7 +386,7 @@ void main() {
     test('while the dictionaries load: Premium at once; the gift and a pack reach the saved game', () async {
       final store = _store();
       final left = await _leaveGameInProgress(store);
-      final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds]);
+      final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
       final bundle = _HeldBundle();
       final m = newTestModel(store: store, purchases: purchases, clock: () => _now);
       final starting = m.init(bundle);
@@ -449,7 +452,7 @@ void main() {
       final m = newTestModel(
         store: store,
         crash: crashes,
-        purchases: FakePurchaseService(grantOnInit: [AppInfo.productPowerupsSmall]),
+        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
         clock: () => _now,
       );
       await m.init(_BrokenBundle());
@@ -481,7 +484,7 @@ void main() {
       final without = await buildTestApp(store: _store(copy), clock: () => _now);
       final m = await buildTestApp(
         store: _store(backend),
-        purchases: FakePurchaseService(grantOnInit: [AppInfo.productPowerupsLarge]),
+        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsLarge, _now)]),
         clock: () => _now,
       );
       expect(m.recoveredResult, isNotNull, reason: 'recorded on launch');
@@ -495,9 +498,10 @@ void main() {
       without.dispose();
       m.dispose();
 
-      // And with no saved game at all.
+      // And with no saved game at all: a new install whose first launch the
+      // store answers with a pack bought just then.
       final fresh = await buildTestApp(
-        purchases: FakePurchaseService(grantOnInit: [AppInfo.productPowerupsSmall]),
+        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
         clock: () => _now,
       );
       final starter = PlayerProfile.starterPowerups + AppInfo.powerupsSmallAmount;

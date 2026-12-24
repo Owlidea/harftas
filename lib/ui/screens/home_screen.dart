@@ -10,6 +10,8 @@ import '../../core/config/balance_config.dart';
 import '../../progress/calendar.dart';
 import '../../progress/levels.dart';
 import '../components/hero.dart';
+import '../components/overlays.dart';
+import '../components/packs.dart';
 import '../components/widgets.dart';
 import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
@@ -61,6 +63,26 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     }
+    // A pack paid for earlier has just arrived (a payment approved later, a
+    // purchase the app was closed during): said once, over whatever screen
+    // is open, since Home stays under every other one.
+    if (app.recoveredPacks > 0) {
+      app.takeRecoveredPacks();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _packArrived();
+      });
+    }
+  }
+
+  void _packArrived() {
+    final l = L10n.of(context);
+    // On Home the gift box opens and chimes, as for a pack bought here; over
+    // a game or a sheet only the toast, so nothing large moves over a board.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      AppScope.read(context).services.audio.play(SoundId.missionDone);
+      openGiftFx(context);
+    }
+    showGameToast(context, l.purchaseRecovered, icon: AppIconName.gift);
   }
 
   Future<void> _push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));

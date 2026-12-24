@@ -21,7 +21,8 @@ import 'package:harfblok/services/purchase_service.dart';
 /// dictionaries of its word language are loaded.
 ///
 /// Every service is a fake unless given: [FakeAdsService] (an ad is always
-/// ready and pays at once), [FakePurchaseService], [MemoryAnalytics], no
+/// ready and pays at once), [FakePurchaseService] (its purchases dated by
+/// [clock], as the model's pack ledger is), [MemoryAnalytics], no
 /// consent prompt, no notifications, silent audio, no haptics, the console
 /// [crash] reporter, and a [JsonStore] over a fresh [MemoryBackend]. Pass the
 /// ones a test inspects or scripts, and a [store] to start from saved data.
@@ -85,7 +86,7 @@ AppModel newTestModel({
       analytics: analytics ?? MemoryAnalytics(),
       crash: reporter,
       ads: ads ?? FakeAdsService(),
-      purchases: purchases ?? FakePurchaseService(),
+      purchases: purchases ?? FakePurchaseService(clock: clock),
       notifications: notifications ?? NoopNotifications(),
       consent: consent ?? NoConsentNeeded(),
     ),

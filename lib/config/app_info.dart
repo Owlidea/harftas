@@ -43,6 +43,16 @@ abstract final class AppInfo {
     productPowerupsLarge => powerupsLargeAmount,
     _ => null,
   };
+
+  /// How long a bought pack may take to show up in the store's purchase
+  /// history before the app asks for the history again and, should it still
+  /// be missing, grants the pack itself (AppModel.buy, karar 35).
+  static const Duration packHistoryWait = Duration(seconds: 3);
+
+  /// A pack purchase the store dates up to this long before the pack ledger
+  /// began still counts: a device clock a little ahead of the store's must
+  /// not lose a pack bought right after the first launch (karar 35).
+  static const Duration packLedgerGrace = Duration(minutes: 10);
 }
 
 /// RevenueCat public SDK keys (Project settings -> API keys). They are meant

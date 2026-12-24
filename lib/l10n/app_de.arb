@@ -334,6 +334,8 @@
   "@packGranted": {"description": "Toast after a power-up pack was bought: {n} of each of the three power-ups were added.", "placeholders": {"n": {"type": "int"}}},
   "purchasePending": "Zahlung ausstehend. Kommt, sobald sie freigegeben ist.",
   "@purchasePending": {"description": "Toast after a purchase whose payment waits for approval (iOS Ask to Buy, a pending Google Play payment); what was bought is added once the payment is approved."},
+  "purchaseRecovered": "Dein ausstehender Kauf ist da.",
+  "@purchaseRecovered": {"description": "Toast, shown once, when a power-up pack the player paid for earlier arrives with no purchase running in the app: a payment approved later (iOS Ask to Buy, a slow Google Play card) or a purchase the app was closed during. Its power-ups have just been added."},
   "packsTitle": "Power-up-Pakete",
   "freeTitle": "Gratis-Power-up",
   "storeFootnote": "Zahlungen laufen über dein App-Store- bzw. Google-Play-Konto. Es gibt keine Abos; alle Käufe sind einmalig.",

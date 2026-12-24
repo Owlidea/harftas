@@ -29,6 +29,8 @@ abstract final class AnalyticsEvent {
   static const streakRepaired = 'streak_repaired';
   static const dailyGift = 'daily_gift';
   static const freePowerup = 'free_powerup'; // one of today's free power-ups was granted
+  static const packRecovered = 'pack_recovered'; // a pack arrived from the store's history, no purchase running
+  static const packHistoryMissing = 'pack_history_missing'; // a bought pack the history never listed, granted anyway
 }
 
 class ConsoleAnalytics implements Analytics {

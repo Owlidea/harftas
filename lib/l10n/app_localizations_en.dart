@@ -931,6 +931,9 @@ class L10nEn extends L10n {
   String get purchasePending => 'Payment pending. It will arrive once approved.';
 
   @override
+  String get purchaseRecovered => 'Your pending purchase has arrived.';
+
+  @override
   String get packsTitle => 'Power-up packs';
 
   @override

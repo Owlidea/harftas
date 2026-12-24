@@ -897,6 +897,9 @@ class L10nTr extends L10n {
   String get purchasePending => 'Ödeme onay bekliyor; onaylanınca eklenecek.';
 
   @override
+  String get purchaseRecovered => 'Bekleyen satın alman eklendi.';
+
+  @override
   String get packsTitle => 'Güçlendirici paketleri';
 
   @override

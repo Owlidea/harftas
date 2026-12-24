@@ -936,6 +936,9 @@ class L10nDe extends L10n {
   String get purchasePending => 'Zahlung ausstehend. Kommt, sobald sie freigegeben ist.';
 
   @override
+  String get purchaseRecovered => 'Dein ausstehender Kauf ist da.';
+
+  @override
   String get packsTitle => 'Power-up-Pakete';
 
   @override

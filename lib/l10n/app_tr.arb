@@ -335,6 +335,8 @@
   "@packGranted": {"description": "Toast after a power-up pack was bought: {n} of each of the three power-ups were added.", "placeholders": {"n": {"type": "int"}}},
   "purchasePending": "Ödeme onay bekliyor; onaylanınca eklenecek.",
   "@purchasePending": {"description": "Toast after a purchase whose payment waits for approval (iOS Ask to Buy, a pending Google Play payment); what was bought is added once the payment is approved."},
+  "purchaseRecovered": "Bekleyen satın alman eklendi.",
+  "@purchaseRecovered": {"description": "Toast, shown once, when a power-up pack the player paid for earlier arrives with no purchase running in the app: a payment approved later (iOS Ask to Buy, a slow Google Play card) or a purchase the app was closed during. Its power-ups have just been added."},
   "packsTitle": "Güçlendirici paketleri",
   "freeTitle": "Ücretsiz güçlendirici",
   "storeFootnote": "Ödemeler App Store / Google Play hesabın üzerinden alınır. Abonelik yoktur; tüm satın almalar tek seferliktir.",

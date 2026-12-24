@@ -4,7 +4,9 @@
 // card) is pending, and anything else fails without granting. Premium owned
 // already (another device, a reinstall) comes back through restore. Prices
 // carry the store's amount and currency so the Shop can say what one
-// power-up costs.
+// power-up costs. Packs are never granted by the purchase itself: every
+// customer info (at launch, a purchase's, a restore's, a refresh's, each
+// update the store sends) passes on the whole pack history (karar 35).
 //
 // The plugin's method channel is scripted; no store is reached.
 import 'package:flutter/services.dart';
@@ -36,7 +38,14 @@ Map<String, Object?> _entitlement() => {
   'isSandbox': true,
 };
 
-Map<String, Object?> _customerInfo({bool premium = false}) => {
+/// One non-subscription purchase as RevenueCat lists it.
+Map<String, Object?> _transaction(String storeId, String date, [String id = 't']) => {
+  'transactionIdentifier': id,
+  'productIdentifier': storeId,
+  'purchaseDate': date,
+};
+
+Map<String, Object?> _customerInfo({bool premium = false, List<Map<String, Object?>> transactions = const []}) => {
   'entitlements': {
     'all': {if (premium) RevenueCatConfig.premiumEntitlement: _entitlement()},
     'active': {if (premium) RevenueCatConfig.premiumEntitlement: _entitlement()},
@@ -45,7 +54,7 @@ Map<String, Object?> _customerInfo({bool premium = false}) => {
   'allPurchaseDates': <String, Object?>{},
   'activeSubscriptions': <Object?>[],
   'allPurchasedProductIdentifiers': <Object?>[],
-  'nonSubscriptionTransactions': <Object?>[],
+  'nonSubscriptionTransactions': transactions,
   'firstSeen': _date,
   'originalAppUserId': 'test-user',
   'allExpirationDates': <String, Object?>{},
@@ -81,6 +90,15 @@ Map<String, Object?> _offerings(List<Map<String, Object?>> packages) {
 
 PlatformException _error(rc.PurchasesErrorCode code) => PlatformException(code: '${code.index}', message: code.name);
 
+/// RevenueCat telling the app of a new customer info (its update listener),
+/// as after a payment approved later.
+Future<void> _customerInfoUpdated(Map<String, Object?> info) =>
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.handlePlatformMessage(
+      _channel.name,
+      const StandardMethodCodec().encodeMethodCall(MethodCall('Purchases-CustomerInfoUpdated', info)),
+      (_) {},
+    );
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
@@ -92,6 +110,7 @@ void main() {
   /// or not, or throws.
   late Object? Function(String package) onPurchase;
   late Object? Function() onRestore;
+  late Object? Function() onCustomerInfo;
   late List<Map<String, Object?>> packages;
 
   setUp(() {
@@ -107,11 +126,14 @@ void main() {
       'transaction': {'transactionIdentifier': 't1', 'productIdentifier': id, 'purchaseDate': _date},
     };
     onRestore = _customerInfo;
+    onCustomerInfo = _customerInfo;
     messenger.setMockMethodCallHandler(_channel, (call) async {
       calls.add(call.method);
       switch (call.method) {
         case 'getCustomerInfo':
-          return _customerInfo();
+          final r = onCustomerInfo();
+          if (r is PlatformException) throw r;
+          return r;
         case 'getOfferings':
           return _offerings(packages);
         case 'purchasePackage':
@@ -149,13 +171,47 @@ void main() {
     ]);
   });
 
-  test('a bought pack is purchased and delivered once', () async {
+  test('a bought pack is purchased and comes in the history its purchase brings, never as a grant', () async {
+    // RevenueCat answers a purchase with the customer info that lists it.
+    onPurchase = (id) => {
+      'customerInfo': _customerInfo(premium: true, transactions: [_transaction('harftas.$id', _date)]),
+      'transaction': {'transactionIdentifier': 't1', 'productIdentifier': 'harftas.$id', 'purchaseDate': _date},
+    };
     final s = await started();
     final grants = <PurchaseGrant>[];
+    final history = <List<PackRecord>>[];
     s.grants.listen(grants.add);
+    s.packHistory.listen(history.add);
     expect(await s.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
     await Future<void>.delayed(Duration.zero);
-    expect(grants.map((g) => (g.productId, g.restored)), [(AppInfo.productPowerupsSmall, false)]);
+    expect(history, [
+      [PackRecord(AppInfo.productPowerupsSmall, DateTime.utc(2026, 12, 1, 10))],
+    ]);
+    expect(grants.map((g) => (g.productId, g.restored)), [
+      (AppInfo.productRemoveAds, true),
+    ], reason: 'no pack grant; Premium owned already is only found again');
+  });
+
+  test('the history lists our packs under either store id, with readable dates only', () async {
+    onCustomerInfo = () => _customerInfo(
+      transactions: [
+        _transaction('harftas.powerups_small', '2026-12-01T10:00:00Z'), // App Store
+        _transaction('powerups_large', '2026-12-02T11:30:00.000Z'), // Play
+        _transaction('harftas.remove_ads', '2026-12-03T09:00:00Z'), // not a pack
+        _transaction('another_game_coins', '2026-12-03T09:00:00Z'), // not ours
+        _transaction('powerups_small', 'yesterday'), // unreadable: left out
+      ],
+    );
+    final s = RevenueCatPurchaseService(apiKey: 'test_key', crash: log);
+    final history = <List<PackRecord>>[];
+    s.packHistory.listen(history.add);
+    await s.init();
+    await Future<void>.delayed(Duration.zero);
+    expect(history.last, [
+      PackRecord(AppInfo.productPowerupsSmall, DateTime.utc(2026, 12, 1, 10)),
+      PackRecord(AppInfo.productPowerupsLarge, DateTime.utc(2026, 12, 2, 11, 30)),
+    ]);
+    expect(log.lines, contains(contains('unreadable purchase date "yesterday" of powerups_small')));
   });
 
   test('Premium is purchased only once its entitlement is active', () async {
@@ -164,7 +220,7 @@ void main() {
     s.grants.listen(grants.add);
     expect(await s.buy(AppInfo.productRemoveAds), PurchaseOutcome.purchased);
     await Future<void>.delayed(Duration.zero);
-    expect(grants.map((g) => g.productId), contains(AppInfo.productRemoveAds));
+    expect(grants.map((g) => (g.productId, g.restored)), [(AppInfo.productRemoveAds, false)]);
 
     grants.clear();
     onPurchase = (id) => {
@@ -180,7 +236,9 @@ void main() {
   test("the player's cancel, a pending payment and an error each end their own way, granting nothing", () async {
     final s = await started();
     final grants = <PurchaseGrant>[];
+    final history = <List<PackRecord>>[];
     s.grants.listen(grants.add);
+    s.packHistory.listen(history.add);
     for (final (code, outcome) in [
       (rc.PurchasesErrorCode.purchaseCancelledError, PurchaseOutcome.cancelled),
       (rc.PurchasesErrorCode.paymentPendingError, PurchaseOutcome.pending),
@@ -193,6 +251,7 @@ void main() {
     }
     await Future<void>.delayed(Duration.zero);
     expect(grants, isEmpty);
+    expect(history, isEmpty, reason: 'no customer info came back');
   });
 
   test('Premium owned already comes back through restore', () async {
@@ -216,6 +275,9 @@ void main() {
     expect(await never.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.failed);
     expect(await never.restore(), RestoreOutcome.failed);
     expect(await never.products(), isEmpty);
+    calls.clear();
+    await never.refreshHistory();
+    expect(calls, isEmpty, reason: 'nothing is asked of a store that never started');
   });
 
   test('restore says whether Premium is active, or that the store was not reached', () async {
@@ -229,5 +291,43 @@ void main() {
     expect(grants.map((g) => (g.productId, g.restored)), [(AppInfo.productRemoveAds, true)]);
     onRestore = () => _error(rc.PurchasesErrorCode.networkError);
     expect(await s.restore(), RestoreOutcome.failed);
+  });
+
+  // Last: RevenueCat keeps the last update it sent and hands it to every
+  // listener added after it.
+  test('the history comes again with every update the store sends, a restore and a refresh', () async {
+    final s = await started();
+    final history = <List<PackRecord>>[];
+    s.packHistory.listen(history.add);
+    final small = _transaction('powerups_small', '2026-12-01T10:00:00Z', 'a');
+    final large = _transaction('powerups_large', '2026-12-01T11:00:00Z', 'b');
+    final smallAgain = _transaction('powerups_small', '2026-12-01T12:00:00Z', 'c');
+    List<String> ids() => [for (final r in history.last) r.productId];
+
+    // A payment approved later: RevenueCat sends the customer info.
+    await _customerInfoUpdated(_customerInfo(transactions: [small]));
+    await Future<void>.delayed(Duration.zero);
+    expect(ids(), [AppInfo.productPowerupsSmall]);
+
+    onRestore = () => _customerInfo(transactions: [small, large]);
+    expect(await s.restore(), RestoreOutcome.none);
+    await Future<void>.delayed(Duration.zero);
+    expect(ids(), [AppInfo.productPowerupsSmall, AppInfo.productPowerupsLarge]);
+
+    // A refresh asks RevenueCat itself, not the copy cached on the device.
+    calls.clear();
+    onCustomerInfo = () => _customerInfo(transactions: [small, large, smallAgain]);
+    await s.refreshHistory();
+    await Future<void>.delayed(Duration.zero);
+    expect(calls, ['invalidateCustomerInfoCache', 'getCustomerInfo']);
+    expect(ids(), [AppInfo.productPowerupsSmall, AppInfo.productPowerupsLarge, AppInfo.productPowerupsSmall]);
+
+    // Offline: logged, and no history is made up.
+    final heard = history.length;
+    onCustomerInfo = () => _error(rc.PurchasesErrorCode.networkError);
+    await s.refreshHistory();
+    await Future<void>.delayed(Duration.zero);
+    expect(history, hasLength(heard));
+    expect(log.lines.last, contains('revenuecat history failed'));
   });
 }

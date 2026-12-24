@@ -62,6 +62,15 @@ class ReminderTexts {
   final String Function(int days) streakBody;
 }
 
+/// What the pack ledger knew of one pack's purchases as a purchase of it
+/// began: [known] purchases granted or about to be, [listed] in the history.
+typedef _PackMark = ({int known, int listed});
+
+/// How a bought pack showed up in the store's history: [owed], so the
+/// ledger grants it, or listed but [unowed]: a refund left the history
+/// shorter than what was granted.
+enum _PackSeen { owed, unowed }
+
 /// App-wide state: settings, profile, wordbook, dictionary, saved games.
 class AppModel extends ChangeNotifier {
   AppModel(this.services, {DateTime Function()? clock}) : clock = clock ?? DateTime.now;
@@ -74,6 +83,7 @@ class AppModel extends ChangeNotifier {
   GameState? savedClassic;
   Object? loadError;
   StreamSubscription<PurchaseGrant>? _purchaseSub;
+  StreamSubscription<List<PackRecord>>? _historySub;
 
   /// Bumped whenever power-ups are added to the inventory (a purchase, a
   /// gift, a reward), with or without a classic game in progress. A game
@@ -128,6 +138,10 @@ class AppModel extends ChangeNotifier {
   Future<void> init(AssetBundle bundle) async {
     settings = await services.profiles.loadSettings();
     profile = await services.profiles.loadProfile();
+    // The pack ledger begins with this install's first launch of 1.2, saved
+    // below before the store starts: packs its history shows from before
+    // were granted by an older version or belong to an earlier install.
+    profile.packLedgerSince ??= clock().toUtc();
     Progression.syncLevelUnlocks(profile);
     _wordbooks[wordLanguage.code] = await services.profiles.loadWordbook(wordLanguage.code);
     profile.sessions++;
@@ -139,6 +153,7 @@ class AppModel extends ChangeNotifier {
     services.analytics.log(AnalyticsEvent.appOpen, {'session': profile.sessions});
 
     _purchaseSub = services.purchases.grants.listen(_onPurchase);
+    _historySub = services.purchases.packHistory.listen(_onPackHistory);
     // Not awaited: prices are fetched once the store has started, so an
     // in-game offer can show them at once.
     _purchasesInit = _startStore();
@@ -370,17 +385,21 @@ class AppModel extends ChangeNotifier {
   /// time: every buy button waits meanwhile.
   String? get purchasing => _purchasing;
 
-  /// Buys [id] ([PurchaseService.buy]); whatever it delivers comes through
-  /// the store's grants. Logged with [entry], the place the offer was
+  /// Buys [id] ([PurchaseService.buy]). Premium comes through the store's
+  /// grants, a pack through its history ([_onPackHistory]); a pack's
+  /// purchase ends only once the history has listed it, or it was granted
+  /// without ([_receivePack]). Logged with [entry], the place the offer was
   /// opened from ('store', ...) and how it ended. While another purchase
   /// runs nothing is asked of the store: cancelled.
   Future<PurchaseOutcome> buy(String id, {required String entry}) async {
     if (_purchasing != null) return PurchaseOutcome.cancelled;
     _purchasing = id;
     if (!_disposed) notifyListeners();
+    final before = (known: _packsKnown(id), listed: _packsListed[id] ?? 0);
     var outcome = PurchaseOutcome.failed;
     try {
       outcome = await services.purchases.buy(id);
+      if (outcome == PurchaseOutcome.purchased && AppInfo.packEach(id) != null) await _receivePack(id, before);
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'purchase $id');
     } finally {
@@ -404,22 +423,170 @@ class AppModel extends ChangeNotifier {
     }
   }
 
+  /// Premium, bought or found again. Packs come through the history instead
+  /// ([_onPackHistory]).
   void _onPurchase(PurchaseGrant g) {
-    switch (g.productId) {
-      case AppInfo.productRemoveAds:
-        profile.adsRemoved = true;
-        unawaited(saveProfile());
-      case AppInfo.productPowerupsSmall:
-        _grantPack(AppInfo.powerupsSmallAmount);
-      case AppInfo.productPowerupsLarge:
-        _grantPack(AppInfo.powerupsLargeAmount);
+    if (g.productId != AppInfo.productRemoveAds) return;
+    profile.adsRemoved = true;
+    unawaited(saveProfile());
+  }
+
+  // ---------------------------------------------------------- pack ledger
+  //
+  // A paid pack is never lost and never granted twice (karar 35). Every pack
+  // purchase the store's history lists since [PlayerProfile.packLedgerSince]
+  // is owed once: what the history holds beyond [PlayerProfile.packsGranted]
+  // is granted, however often the same purchase is listed (by the purchase,
+  // the store's listener, the next launch). So a payment approved later or
+  // a purchase the app was closed during arrives by itself, and history
+  // from before 1.2 or before a reinstall never does.
+
+  /// Each pack's purchases in the latest history, counted as the ledger
+  /// does ([_ledgerCounts]); granted once the saved game is restored.
+  final Map<String, int> _packsListed = {};
+
+  /// Purchases waiting for the history to list them ([_packSeen]).
+  final List<VoidCallback> _historyWaiters = [];
+
+  int _recoveredPacks = 0;
+
+  /// Packs the history delivered while no purchase of them ran here: a
+  /// payment approved later (Ask to Buy, a slow card), a purchase the app
+  /// was closed during. Home tells the player once ([takeRecoveredPacks]).
+  int get recoveredPacks => _recoveredPacks;
+
+  /// Returns [recoveredPacks] and starts counting from 0 again: the caller
+  /// tells the player.
+  int takeRecoveredPacks() {
+    final n = _recoveredPacks;
+    _recoveredPacks = 0;
+    return n;
+  }
+
+  /// How long a bought pack may take to show up in the history before it is
+  /// asked for again ([AppInfo.packHistoryWait]); a test shortens it.
+  @visibleForTesting
+  Duration packHistoryWait = AppInfo.packHistoryWait;
+
+  /// The store's history ([PurchaseService.packHistory]): what it lists
+  /// beyond what was granted is granted, like every pack once the saved game
+  /// is back ([_whenGamesRestored]).
+  void _onPackHistory(List<PackRecord> history) {
+    final counts = _ledgerCounts(history);
+    // A history that comes while a pack is being bought brings that purchase
+    // (asked now: the grant may wait for the saved game, the purchase not).
+    final buying = _purchasing;
+    _packsListed
+      ..clear()
+      ..addAll(counts);
+    _whenGamesRestored(() => _settlePacks(counts, buying: buying));
+    for (final waiter in List.of(_historyWaiters)) {
+      waiter();
     }
   }
 
-  void _grantPack(int each) => _whenGamesRestored(() {
+  /// Purchases of each pack in [history] dated from the ledger's start (less
+  /// [AppInfo.packLedgerGrace]) on.
+  Map<String, int> _ledgerCounts(List<PackRecord> history) {
+    final from = (profile.packLedgerSince ?? clock().toUtc()).subtract(AppInfo.packLedgerGrace);
+    final counts = <String, int>{};
+    for (final r in history) {
+      if (AppInfo.packEach(r.productId) == null || r.purchasedAt.isBefore(from)) continue;
+      counts[r.productId] = (counts[r.productId] ?? 0) + 1;
+    }
+    return counts;
+  }
+
+  /// Grants what [counts] holds beyond [PlayerProfile.packsGranted], and
+  /// saves the ledger with the power-ups. A shorter history (a refund) takes
+  /// nothing back: the count is never lowered. Every pack granted is
+  /// [recoveredPacks] but one of [buying], which its purchase announces.
+  void _settlePacks(Map<String, int> counts, {String? buying}) {
+    var each = 0;
+    for (final MapEntry(key: id, value: count) in counts.entries) {
+      final owed = count - (profile.packsGranted[id] ?? 0);
+      if (owed <= 0) continue;
+      profile.packsGranted[id] = count;
+      each += AppInfo.packEach(id)! * owed;
+      final recovered = id == buying ? owed - 1 : owed;
+      if (recovered > 0) {
+        _recoveredPacks += recovered;
+        services.analytics.log(AnalyticsEvent.packRecovered, {'product': id, 'count': recovered});
+      }
+    }
+    if (each == 0) return;
     _addAllPowerups(each);
     unawaited(saveProfile());
-  });
+  }
+
+  /// Purchases of pack [id] the ledger knows of: granted, or listed by the
+  /// latest history and granted once the saved game is restored.
+  int _packsKnown(String id) {
+    final listed = _packsListed[id] ?? 0;
+    final granted = profile.packsGranted[id] ?? 0;
+    return listed > granted ? listed : granted;
+  }
+
+  /// Pack [id] was bought ([buy]); [before] is what the ledger knew of it as
+  /// the purchase began. It comes in the history the purchase brings. A
+  /// store slow to list it gets [packHistoryWait] and is asked once more;
+  /// should its history still not list it (one that leaves consumables out),
+  /// the pack is granted here, once, and counted as granted: when the
+  /// history catches up, it owes nothing. So is one the history lists but
+  /// the ledger does not owe: a refund left the history shorter than what
+  /// was granted.
+  Future<void> _receivePack(String id, _PackMark before) async {
+    var seen = await _packSeen(id, before, packHistoryWait);
+    if (seen == null && !_disposed) {
+      try {
+        await services.purchases.refreshHistory();
+      } on Object catch (e, st) {
+        services.crash.record(e, st, reason: 'pack history');
+      }
+      // What the refresh found comes through the history stream: let it in.
+      seen = await _packSeen(id, before, Duration.zero);
+    }
+    if (_disposed || seen == _PackSeen.owed) return;
+    if (seen == null) {
+      services.crash.log('pack history missing: $id');
+      services.analytics.log(AnalyticsEvent.packHistoryMissing, {'product': id});
+    }
+    _whenGamesRestored(() {
+      profile.packsGranted[id] = (profile.packsGranted[id] ?? 0) + 1;
+      _addAllPowerups(AppInfo.packEach(id)!);
+      unawaited(saveProfile());
+    });
+  }
+
+  /// How a history after [before] shows pack [id]'s purchase, as soon as one
+  /// does: owed (the ledger grants it), or listed but [_PackSeen.unowed];
+  /// null if none did within [wait] (zero still lets in a history already
+  /// on its way). Decided as the history comes, as its grant is.
+  Future<_PackSeen?> _packSeen(String id, _PackMark before, Duration wait) async {
+    _PackSeen? seen() => _packsKnown(id) > before.known
+        ? _PackSeen.owed
+        : (_packsListed[id] ?? 0) > before.listed
+        ? _PackSeen.unowed
+        : null;
+    final now = seen();
+    if (now != null) return now;
+    final done = Completer<_PackSeen?>();
+    void check() {
+      final s = seen();
+      if (s != null && !done.isCompleted) done.complete(s);
+    }
+
+    _historyWaiters.add(check);
+    final timer = Timer(wait, () {
+      if (!done.isCompleted) done.complete(null);
+    });
+    try {
+      return await done.future;
+    } finally {
+      timer.cancel();
+      _historyWaiters.remove(check);
+    }
+  }
 
   void _addAllPowerups(int n) => _inventory(() {
     for (final t in PowerupType.values) {
@@ -790,6 +957,8 @@ class AppModel extends ChangeNotifier {
   void dispose() {
     _disposed = true;
     _purchaseSub?.cancel();
+    _historySub?.cancel();
+    _historyWaiters.clear();
     services.audio.dispose();
     inventoryVersion.dispose();
     super.dispose();
