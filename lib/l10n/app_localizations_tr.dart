@@ -1202,6 +1202,9 @@ class L10nTr extends L10n {
   String get premiumA11y => 'Premium ile anında';
 
   @override
+  String get rewardNotReady => 'Şu an hazır değil. Birazdan tekrar dene.';
+
+  @override
   String get wordLanguage => 'Kelime dili';
 
   @override

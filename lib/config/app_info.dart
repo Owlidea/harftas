@@ -66,4 +66,18 @@ abstract final class AdConfig {
   /// True while any unit id is still one of Google's test ids.
   static bool get usingTestIds => [androidRewarded, iosRewarded].any((id) => id.startsWith(_testPublisher));
   static const String _testPublisher = 'ca-app-pub-3940256099942544/';
+
+  /// Highest ad content rating requested, set before the SDK starts: 'G'
+  /// (general audiences, google_mobile_ads' MaxAdContentRating.g) fits the
+  /// 4+ / PEGI 3 store rating (Apple 2.5.18). 'PG' is the fallback should
+  /// fill drop too far.
+  static const String maxAdContentRating = 'G';
+
+  /// How long a tap on a reward waits for an ad that is still loading
+  /// before saying it is not ready yet.
+  static const Duration rewardedWait = Duration(seconds: 4);
+
+  /// A loaded ad older than this is replaced: AdMob ads expire after an
+  /// hour.
+  static const Duration rewardedMaxAge = Duration(minutes: 50);
 }

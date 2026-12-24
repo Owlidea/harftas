@@ -22,6 +22,7 @@ abstract final class AnalyticsEvent {
   static const levelUp = 'level_up';
   static const adShown = 'ad_shown';
   static const adRewarded = 'ad_rewarded';
+  static const adUnavailable = 'ad_unavailable'; // a reward was tapped, no ad could open
   static const purchase = 'purchase';
   static const settingsChanged = 'settings_changed';
   static const xpDoubled = 'xp_doubled';

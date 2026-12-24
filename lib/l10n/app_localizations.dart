@@ -2115,6 +2115,12 @@ abstract class L10n {
   /// **'Premium ile anında'**
   String get premiumA11y;
 
+  /// Toast after a player taps an optional reward and no ad could open within a few seconds (offline, or none loaded yet). No ad was shown and nothing was lost.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu an hazır değil. Birazdan tekrar dene.'**
+  String get rewardNotReady;
+
   /// No description provided for @wordLanguage.
   ///
   /// In tr, this message translates to:

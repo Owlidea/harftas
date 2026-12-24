@@ -69,5 +69,14 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Oyun sonu ekranındayken uygulamayı öldür → yeniden açınca sonuç istatistiklere işlenmiş.
 - [ ] Günlük bulmacayı yarıda bırak → "Kaldığın yerden devam et".
 - [ ] Saat dilimi: cihaz saatini 23:59 → 00:01 (İstanbul) ilerlet → yeni günlük bulmaca, görevler yenilenir.
-- [ ] Uçak modu: oyun tamamen çalışır; reklam yoksa "Devam Et" sessizce başarısız olur.
+- [ ] Uçak modu: oyun tamamen çalışır. Ödüllü düğmelerin (Devam Et, 2× XP, "Bir tane daha al", "Seriyi kurtar",
+      Mağaza "Al") REKLAM rozetinde simge yerine küçük dönen bir gösterge durur, yazı kalır. Dokununca düğme
+      soluklaşır, en çok 4 sn beklenir, sonra "Şu an hazır değil. Birazdan tekrar dene." uyarısı çıkar; ödül
+      verilmez, teklif yerinde kalır, oyun oynanmaya devam eder (sessiz başarısızlık yok).
+- [ ] Uçak modunu kapat, hiçbir şeye dokunma: en geç ~1 dakikada reklam yüklenir, rozette simge geri gelir
+      (test sürümünde Google'ın test birimleri). Sonra dokununca reklam hemen açılır.
+- [ ] Dönen göstergeli bir düğmeye dokun ve beklerken çık (Ana menü / Tekrar Oyna / sayfayı kapat / bugünün
+      bulmacasını başlat): reklam sonradan başka bir ekranın üstünde **açılmaz**.
+- [ ] Reklamı ödülden önce kapat: ödül gelmez, uyarı da çıkmaz; teklif yeniden denenebilir.
+- [ ] Gizlilik izni (UMP) reddedilince ödüllü teklifler hiç görünmez; Premium'da görünür ve reklamsız çalışır.
 - [ ] Kayıt dosyasını boz (`profile.json`) → uygulama çökmeden sıfırlanır.

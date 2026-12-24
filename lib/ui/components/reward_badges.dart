@@ -36,10 +36,15 @@ abstract final class PremiumColors {
 }
 
 /// The badge of a rewarded control: [PremiumBadge] for Premium owners, who
-/// get the reward at once, otherwise [AdBadge]. [onAccent]: the control is
-/// accent-filled.
-Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false}) =>
-    app.profile.adsRemoved ? PremiumBadge(compact: compact) : AdBadge(onAccent: onAccent, compact: compact);
+/// get the reward at once, otherwise [AdBadge], whose glyph turns into a
+/// spinner while no ad is loaded ([AppModel.rewardedReady]). [onAccent]:
+/// the control is accent-filled.
+Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false}) => app.profile.adsRemoved
+    ? PremiumBadge(compact: compact)
+    : ValueListenableBuilder<bool>(
+        valueListenable: app.rewardedReady,
+        builder: (_, ready, _) => AdBadge(onAccent: onAccent, compact: compact, loading: !ready),
+      );
 
 /// What a screen reader says for a rewarded control: its [label] plus how
 /// it is paid for, e.g. 'Devam Et, reklam gösterilir' or 'Devam Et, Premium
@@ -52,13 +57,18 @@ String rewardSemantics(L10n l, AppModel app, String label) =>
 /// contrast is the palette's own inkMuted/surface or onAccent/accent pair
 /// (test/ui/contrast_test.dart). The glyph never appears without the noun.
 class AdBadge extends StatelessWidget {
-  const AdBadge({super.key, this.onAccent = false, this.compact = false});
+  const AdBadge({super.key, this.onAccent = false, this.compact = false, this.loading = false});
 
   /// On an accent-filled control instead of a surface.
   final bool onAccent;
 
   /// 16 pt tall instead of 18.
   final bool compact;
+
+  /// No ad is loaded yet: a 9 pt spinner in the glyph's place, same ink,
+  /// while the noun stays (a still, open ring with reduce motion: offline
+  /// it may stay for long). A tap then waits a few seconds for the ad.
+  final bool loading;
 
   @override
   Widget build(BuildContext context) {
@@ -67,7 +77,14 @@ class AdBadge extends StatelessWidget {
     return _Capsule(
       compact: compact,
       border: ink.withValues(alpha: onAccent ? 0.6 : 0.5),
-      mark: CustomPaint(size: const Size(9, 7), painter: _AdGlyph(ink)),
+      // Both marks are 9 pt wide: the capsule keeps its size as one becomes
+      // the other.
+      mark: loading
+          ? SizedBox.square(
+              dimension: 9,
+              child: CircularProgressIndicator(value: context.reduceMotion ? 0.75 : null, strokeWidth: 1.4, color: ink),
+            )
+          : CustomPaint(size: const Size(9, 7), painter: _AdGlyph(ink)),
       text: upperUi(context, L10n.of(context).adTag),
       color: ink,
     );

@@ -447,6 +447,8 @@
   "@premiumTag": {"description": "Badge on rewarded controls for Premium owners, who get the reward at once with no ad; shown in capitals."},
   "premiumA11y": "Premium ile anında",
   "@premiumA11y": {"description": "Read by screen readers after a rewarded control's label for Premium owners, e.g. 'Continue, instantly with Premium'."},
+  "rewardNotReady": "Şu an hazır değil. Birazdan tekrar dene.",
+  "@rewardNotReady": {"description": "Toast after a player taps an optional reward and no ad could open within a few seconds (offline, or none loaded yet). No ad was shown and nothing was lost."},
 
   "wordLanguage": "Kelime dili",
   "wordLanguageDesc": "Harfler, sözlük, Günlük Bulmaca ve Kelime Defteri bu dilde olur. Süren oyun kendi dilinde biter.",

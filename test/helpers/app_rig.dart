@@ -20,11 +20,13 @@ import 'package:harfblok/services/purchase_service.dart';
 /// An [AppModel] after `init(rootBundle)`: settings, profile and the
 /// dictionaries of its word language are loaded.
 ///
-/// Every service is a fake unless given: [FakeAdsService] (rewards granted
-/// at once), [FakePurchaseService], [MemoryAnalytics], no consent prompt, no
-/// notifications, silent audio, no haptics, and a [JsonStore] over a fresh
-/// [MemoryBackend]. Pass the ones a test inspects or scripts, and a [store]
-/// to start from saved data. [clock] defaults to the wall clock.
+/// Every service is a fake unless given: [FakeAdsService] (an ad is always
+/// ready and pays at once), [FakePurchaseService], [MemoryAnalytics], no
+/// consent prompt, no notifications, silent audio, no haptics, and a
+/// [JsonStore] over a fresh [MemoryBackend]. Pass the ones a test inspects or
+/// scripts, and a [store] to start from saved data. [clock] defaults to the
+/// wall clock. Consent has been asked and the ad SDK started
+/// ([AppModel.adsStarted]), so rewarded offers show as they would in play.
 Future<AppModel> buildTestApp({
   AdsService? ads,
   PurchaseService? purchases,
@@ -55,6 +57,7 @@ Future<AppModel> buildTestApp({
     clock: clock,
   );
   await m.init(rootBundle);
+  await m.adsStarted;
   return m;
 }
 

@@ -1238,6 +1238,9 @@ class L10nEn extends L10n {
   String get premiumA11y => 'instantly with Premium';
 
   @override
+  String get rewardNotReady => 'Not ready yet. Try again in a moment.';
+
+  @override
   String get wordLanguage => 'Word language';
 
   @override

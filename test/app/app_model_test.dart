@@ -11,8 +11,11 @@ import 'package:harfblok/progress/missions.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/progress/summaries.dart';
 import 'package:harfblok/services/ads_service.dart';
+import 'package:harfblok/services/analytics.dart';
+import 'package:harfblok/services/consent_service.dart';
 import 'package:harfblok/services/crash_reporter.dart';
 import 'package:harfblok/services/purchase_service.dart';
+import 'package:harfblok/ui/game/game_controller.dart';
 
 import '../helpers/app_rig.dart';
 
@@ -20,22 +23,60 @@ import '../helpers/app_rig.dart';
 final _start = DateTime.utc(2026, 11, 24, 9);
 var _now = _start;
 
+/// Long enough for a test, short enough not to sit through the real 4 s.
+const _shortWait = Duration(milliseconds: 30);
+
 class _Rig {
-  _Rig(this.model, this.ads, this.purchases, this.store);
+  _Rig(this.model, this.ads, this.purchases, this.store, this.analytics);
   final AppModel model;
   final FakeAdsService ads;
   final FakePurchaseService purchases;
   final JsonStore store;
+  final MemoryAnalytics analytics;
+
+  /// Names of the ad events logged so far.
+  List<String> get adEvents => [
+    for (final (name, _) in analytics.events)
+      if (name.startsWith('ad_')) name,
+  ];
 }
 
-Future<_Rig> _rig() async {
+Future<_Rig> _rig({FakeAdsService? ads, ConsentService? consent}) async {
   _now = _start;
   final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
-  final ads = FakeAdsService();
+  final a = ads ?? FakeAdsService();
   final purchases = FakePurchaseService();
-  final m = await buildTestApp(ads: ads, purchases: purchases, store: store, clock: () => _now);
-  return _Rig(m, ads, purchases, store);
+  final analytics = MemoryAnalytics();
+  final m = await buildTestApp(
+    ads: a,
+    purchases: purchases,
+    store: store,
+    analytics: analytics,
+    consent: consent,
+    clock: () => _now,
+  );
+  return _Rig(m, a, purchases, store, analytics);
 }
+
+/// The player says no in the consent form: ads may not be requested.
+class _NoConsent implements ConsentService {
+  int asked = 0;
+  @override
+  Future<bool> gather() async {
+    asked++;
+    return false;
+  }
+
+  @override
+  Future<bool> get privacyOptionsRequired async => true;
+  @override
+  Future<void> showPrivacyOptions() async {}
+}
+
+/// A streak of 9 that broke three days ago, with this month's shield spent:
+/// repairable today.
+DailyStreak _brokenStreak(DayKey today) =>
+    DailyStreak(current: 9, best: 9, lastPlayed: today.addDays(-3), shieldMonthUsed: today.monthKey);
 
 /// Plays the first legal placement and saves, like the game screen does.
 Future<GameState> _playOneMove(AppModel m) async {
@@ -141,9 +182,10 @@ void main() {
       expect(m.profile.powerups[t], before + 1);
       expect(m.dailyGiftAvailable, isFalse);
       expect(m.openDailyGift(), isNull);
-      expect(await m.doubleDailyGift(t), isTrue);
+      expect(await m.doubleDailyGift(t), RewardOutcome.rewarded);
       expect(r.ads.rewardedShown, 1);
       expect(m.profile.powerups[t], before + 2);
+      expect(r.adEvents, [AnalyticsEvent.adShown, AnalyticsEvent.adRewarded]);
     });
 
     test('the gift comes back the next day and rotates through the powerups', () async {
@@ -167,7 +209,7 @@ void main() {
       );
       expect(m.profile.streak.displayed(today), 0);
       expect(m.repairableStreak, 9);
-      expect(await m.repairStreak(), isTrue);
+      expect(await m.repairStreak(), RewardOutcome.rewarded);
       expect(r.ads.rewardedShown, 1);
       expect(m.profile.streak.displayed(today), 9);
       expect(m.repairableStreak, 0);
@@ -212,6 +254,188 @@ void main() {
       final t = ups.single.reward.powerup!;
       expect(m.profile.powerups[t], before[t]! + 1);
       expect(m.savedClassic!.powerup(t), before[t]! + 1);
+    });
+  });
+
+  group('rewarded ads never fail silently', () {
+    test('no ad within the wait: the gift double and streak repair grant nothing', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false, maxWait: _shortWait));
+      final m = r.model;
+      final t = m.openDailyGift()!;
+      final gifts = m.profile.powerups[t]!;
+      expect(await m.doubleDailyGift(t), RewardOutcome.unavailable);
+      expect(m.profile.powerups[t], gifts);
+
+      m.profile.streak = _brokenStreak(m.today);
+      expect(await m.repairStreak(), RewardOutcome.unavailable);
+      expect(m.profile.streak.displayed(m.today), 0);
+      expect(m.repairableStreak, 9, reason: 'still on offer');
+
+      expect(r.ads.rewardedShown, 0);
+      expect(r.adEvents, [AnalyticsEvent.adUnavailable, AnalyticsEvent.adUnavailable], reason: 'no ad_shown');
+      expect(r.analytics.events.where((e) => e.$1 == AnalyticsEvent.adUnavailable).map((e) => e.$2['placement']), [
+        RewardPlacement.dailyGift.name,
+        RewardPlacement.streakRepair.name,
+      ]);
+    });
+
+    test('an ad that finishes loading within the wait still opens', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false));
+      final m = r.model;
+      final t = m.openDailyGift()!;
+      final gifts = m.profile.powerups[t]!;
+      final pending = m.doubleDailyGift(t);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+      expect(r.ads.rewardedShown, 0, reason: 'still loading');
+      r.ads.readyNotifier.value = true;
+      expect(await pending, RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 1);
+      expect(m.profile.powerups[t], gifts + 1);
+    });
+
+    test('an ad closed early grants nothing; ad_shown is still logged, ad_rewarded is not', () async {
+      final r = await _rig();
+      final m = r.model;
+      r.ads.earn = false;
+      final t = m.openDailyGift()!;
+      final gifts = m.profile.powerups[t]!;
+      expect(await m.doubleDailyGift(t), RewardOutcome.closedEarly);
+      expect(m.profile.powerups[t], gifts);
+      m.profile.streak = _brokenStreak(m.today);
+      expect(await m.repairStreak(), RewardOutcome.closedEarly);
+      expect(m.profile.streak.displayed(m.today), 0);
+      expect(r.ads.rewardedShown, 2);
+      expect(r.adEvents, [AnalyticsEvent.adShown, AnalyticsEvent.adShown]);
+    });
+
+    test('an ad that loads after the player left stays unshown', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false));
+      final m = r.model;
+      var onScreen = true;
+      final pending = m.watchRewarded(RewardPlacement.earnPowerup, stillWanted: () => onScreen);
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      onScreen = false; // e.g. back out of the Shop
+      r.ads.readyNotifier.value = true;
+      expect(await pending, RewardOutcome.unavailable);
+      expect(r.ads.rewardedShown, 0);
+    });
+
+    test('Premium owners get every reward at once, with no ad, even when none is ready', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false, maxWait: _shortWait));
+      final m = r.model;
+      m.profile.adsRemoved = true;
+      for (final p in RewardPlacement.values) {
+        expect(await m.watchRewarded(p), RewardOutcome.rewarded, reason: p.name);
+      }
+      final t = m.openDailyGift()!;
+      final gifts = m.profile.powerups[t]!;
+      expect(await m.doubleDailyGift(t), RewardOutcome.rewarded);
+      expect(m.profile.powerups[t], gifts + 1);
+      m.profile.streak = _brokenStreak(m.today);
+      expect(await m.repairStreak(), RewardOutcome.rewarded);
+      expect(m.profile.streak.displayed(m.today), 9);
+      expect(r.ads.rewardedShown, 0);
+      expect(r.adEvents, isEmpty);
+    });
+
+    test('nothing to repair: no ad is asked for', () async {
+      final r = await _rig();
+      expect(r.model.repairableStreak, 0);
+      expect(await r.model.repairStreak(), isNull);
+      expect(r.ads.rewardedShown, 0);
+      expect(r.adEvents, isEmpty);
+    });
+  });
+
+  group('offers follow consent', () {
+    test('with consent the ad SDK starts once and the offers show', () async {
+      final r = await _rig();
+      expect(r.ads.initCalls, 1);
+      expect(r.model.rewardOffersVisible, isTrue);
+      expect(r.model.rewardedReady.value, isTrue);
+    });
+
+    test('without consent no ad SDK starts and no offer shows, except for Premium owners', () async {
+      final consent = _NoConsent();
+      final r = await _rig(consent: consent);
+      expect(consent.asked, 1);
+      expect(r.ads.initCalls, 0, reason: 'nothing is requested before consent');
+      expect(r.model.rewardOffersVisible, isFalse);
+      r.model.profile.adsRemoved = true;
+      expect(r.model.rewardOffersVisible, isTrue, reason: 'Premium rewards need no ad');
+    });
+
+    test('where there are no ads (web) only Premium owners see the offers', () async {
+      final m = await buildTestApp(ads: NoAdsService(), clock: () => _start);
+      expect(m.rewardOffersVisible, isFalse);
+      expect(m.rewardedReady.value, isFalse);
+      m.profile.adsRemoved = true;
+      expect(m.rewardOffersVisible, isTrue);
+    });
+  });
+
+  group('game over rewards', () {
+    test('two quick taps on 2× XP play one ad and pay once', () async {
+      final r = await _rig();
+      final m = r.model;
+      final c = GameController(app: m, state: finishedClassicGame(m));
+      addTearDown(c.dispose);
+      expect(c.canDoubleXp, isTrue);
+      final xp = c.endResult!.xpGained;
+      final total = m.profile.totalXp;
+
+      final first = c.doubleXp();
+      expect(c.rewardBusy, isTrue);
+      final second = c.doubleXp();
+      expect(await second, isNull, reason: 'ignored while the first runs');
+      expect(await first, RewardOutcome.rewarded);
+
+      expect(r.ads.rewardedShown, 1);
+      expect(c.rewardBusy, isFalse);
+      expect(c.xpBonus, xp);
+      expect(m.profile.totalXp, total + xp);
+      expect(c.canDoubleXp, isFalse, reason: 'once a game');
+      expect(await c.doubleXp(), isNull);
+      expect(r.ads.rewardedShown, 1);
+    });
+
+    test('no ad ready: Devam Et grants nothing, says so, and stays on offer', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false, maxWait: _shortWait));
+      final c = GameController(app: r.model, state: finishedClassicGame(r.model));
+      addTearDown(c.dispose);
+      expect(c.canContinue, isTrue);
+
+      expect(await c.continueGame(), RewardOutcome.unavailable);
+      expect([for (final t in c.toasts.whereType<TextToast>()) t.kind], [TextToastKind.rewardNotReady]);
+      expect(c.state.continueUsed, isFalse);
+      expect(c.phase, UiPhase.over);
+      expect(c.canContinue, isTrue, reason: 'the player may try again');
+      expect(c.rewardBusy, isFalse);
+      expect(r.ads.rewardedShown, 0);
+    });
+
+    test('closing the ad early is silent and keeps Devam Et on offer', () async {
+      final r = await _rig();
+      r.ads.earn = false;
+      final c = GameController(app: r.model, state: finishedClassicGame(r.model));
+      addTearDown(c.dispose);
+      expect(await c.continueGame(), RewardOutcome.closedEarly);
+      expect(c.toasts, isEmpty);
+      expect(c.state.continueUsed, isFalse);
+      expect(c.canContinue, isTrue);
+    });
+
+    test('an ad that loads after the player left the game over stays unshown', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false));
+      final c = GameController(app: r.model, state: finishedClassicGame(r.model));
+      final pending = c.continueGame();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      await c.leaveFinishedGame(); // Ana menü
+      c.dispose();
+      r.ads.readyNotifier.value = true;
+      expect(await pending, RewardOutcome.unavailable);
+      expect(r.ads.rewardedShown, 0);
+      expect(c.toasts, isEmpty, reason: 'nobody left to tell');
     });
   });
 }

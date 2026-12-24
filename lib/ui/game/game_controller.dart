@@ -47,7 +47,13 @@ class TextToast extends GameToast {
   final TextToastKind kind;
 }
 
-enum TextToastKind { dailyNoPowerups, noPowerupLeft }
+enum TextToastKind {
+  dailyNoPowerups,
+  noPowerupLeft,
+
+  /// A reward was tapped but no ad could open in time (l10n rewardNotReady).
+  rewardNotReady,
+}
 
 /// Floating label (word score, combo, board clear).
 class ScorePopup {
@@ -422,17 +428,34 @@ class GameController extends ChangeNotifier {
   /// Bonus XP the rewarded "2x XP" already paid for this game.
   int xpBonus = 0;
 
+  /// True while a rewarded call ("2x XP" or Devam Et) runs: its ad is
+  /// loading or showing. Both reward controls are disabled meanwhile, and
+  /// further taps are ignored.
+  bool get rewardBusy => _rewardBusy;
+  bool _rewardBusy = false;
+  bool _disposed = false;
+
+  /// Set by the screen: false as soon as it is being left (Ana menü, back)
+  /// or covered. A reward still loading then opens no ad and shows no toast.
+  bool Function()? onScreen;
+
   /// Offered once per game, and only when there is something worth doubling.
   bool get canDoubleXp => !tutorial && phase == UiPhase.over && xpBonus == 0 && (endResult?.xpGained ?? 0) >= 10;
 
-  /// Rewarded "2x XP": pays this game's XP a second time, right away.
-  Future<void> doubleXp() async {
-    if (!canDoubleXp) return;
+  /// Rewarded "2x XP": pays this game's XP a second time, right away. Null
+  /// when it is not offered or another reward is running (nothing happens);
+  /// the XP comes only with [RewardOutcome.rewarded].
+  Future<RewardOutcome?> doubleXp() async {
+    if (!canDoubleXp || _rewardBusy) return null;
+    final game = _state;
     final xp = endResult!.xpGained;
-    if (!await app.watchRewarded(RewardPlacement.doubleXp)) return;
+    bool here() => identical(_state, game) && canDoubleXp;
+    final outcome = await _reward(RewardPlacement.doubleXp, here);
+    if (outcome != RewardOutcome.rewarded || !here()) return outcome;
     xpBonus = xp;
     app.services.analytics.log(AnalyticsEvent.xpDoubled, {'xp': xp});
     final ups = app.grantBonusXp(xp);
+    if (_disposed) return outcome;
     for (final l in ups) {
       toasts.add(LevelToast(l));
       if (!reduceMotion) effects.add(const OverlayFx(AssetPaths.fxLevelUp));
@@ -442,6 +465,7 @@ class GameController extends ChangeNotifier {
     // the "next goal" line counts the bonus.
     if (!endRecorded) endResult = app.previewGameEnd(state);
     notifyListeners();
+    return outcome;
   }
 
   bool get canContinue =>
@@ -452,13 +476,41 @@ class GameController extends ChangeNotifier {
       !state.continueUsed &&
       !endRecorded;
 
-  Future<void> continueGame() async {
-    if (!canContinue) return;
-    final ok = await app.watchRewarded(RewardPlacement.continueGame);
-    if (!ok) return;
+  /// Rewarded Devam Et: clears the two fullest rows and plays on. Null when
+  /// it is not offered or another reward is running; the game goes on only
+  /// with [RewardOutcome.rewarded].
+  Future<RewardOutcome?> continueGame() async {
+    if (!canContinue || _rewardBusy) return null;
+    final game = _state;
+    bool here() => identical(_state, game) && canContinue;
+    final outcome = await _reward(RewardPlacement.continueGame, here);
+    if (outcome != RewardOutcome.rewarded || _disposed || !here()) return outcome;
     app.services.analytics.log(AnalyticsEvent.continueUsed);
     endResult = null;
     _apply(const ContinueAction());
+    return outcome;
+  }
+
+  /// Runs one rewarded call. [here] is whether this game over still offers
+  /// the reward. An ad that finishes loading once the player has moved on
+  /// (Tekrar Oyna, Ana menü, back, [onScreen] false) is dropped unshown, and
+  /// only a player still here is told that no ad was ready. Closing an ad
+  /// early is silent.
+  Future<RewardOutcome> _reward(RewardPlacement placement, bool Function() here) async {
+    bool wanted() => !_disposed && (onScreen?.call() ?? true) && here();
+    _rewardBusy = true;
+    notifyListeners();
+    final RewardOutcome outcome;
+    try {
+      outcome = await app.watchRewarded(placement, stillWanted: wanted);
+    } finally {
+      _rewardBusy = false;
+    }
+    if (!_disposed) {
+      if (outcome == RewardOutcome.unavailable && wanted()) toasts.add(const TextToast(TextToastKind.rewardNotReady));
+      notifyListeners();
+    }
+    return outcome;
   }
 
   /// Records an unrecorded classic result; safe to call again (Ana menü
@@ -817,6 +869,7 @@ class GameController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     for (final t in _timers) {
       t.cancel();
     }

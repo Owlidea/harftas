@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 
 import '../config/app_info.dart';
@@ -131,14 +132,25 @@ class AppModel extends ChangeNotifier {
     unawaited(services.purchases.init());
     unawaited(services.audio.init().then((_) => _applySettings()));
     unawaited(services.notifications.init());
-    unawaited(_initAds());
+    _adsInit = _initAds();
     await loadData(bundle);
   }
+
+  Future<void>? _adsInit;
+  bool _adsAllowed = false;
+  bool _disposed = false;
+
+  /// Completes once consent was asked and, if it allows ads, the ad SDK has
+  /// started. The app never waits for it; tests do.
+  Future<void> get adsStarted => _adsInit ?? Future<void>.value();
 
   Future<void> _initAds() async {
     try {
       final allowed = await services.consent.gather();
-      if (allowed) await services.ads.init();
+      if (!allowed) return;
+      await services.ads.init();
+      _adsAllowed = true;
+      if (!_disposed) notifyListeners();
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'consent/ads');
     }
@@ -280,18 +292,31 @@ class AppModel extends ChangeNotifier {
 
   // ------------------------------------------------------ rewarded extras
 
+  /// Whether rewarded offers (Devam Et, 2× XP, the gift double, streak
+  /// repair, the Shop's free power-up) are shown at all: always for Premium
+  /// owners, who get them without an ad, otherwise only where ads exist and
+  /// consent allowed them. A hidden offer is never a failing button.
+  bool get rewardOffersVisible => profile.adsRemoved || (services.ads.supported && _adsAllowed);
+
+  /// True while a rewarded ad is loaded; reward badges show a spinner while
+  /// it is false (karar 34).
+  ValueListenable<bool> get rewardedReady => services.ads.rewardedReady;
+
   /// The daily streak that was just lost and can still be repaired, or 0.
   int get repairableStreak => profileLoaded ? profile.streak.repairable(today) : 0;
 
   /// Rewarded "seri kurtarma": brings a just-broken daily streak back so
-  /// today's puzzle continues it.
-  Future<bool> repairStreak() async {
-    if (repairableStreak == 0) return false;
-    if (!await watchRewarded(RewardPlacement.streakRepair)) return false;
+  /// today's puzzle continues it. Null when there is nothing to repair;
+  /// otherwise the streak comes back only when the outcome is rewarded.
+  /// [stillWanted]: see [AdsService.showRewarded].
+  Future<RewardOutcome?> repairStreak({bool Function()? stillWanted}) async {
+    if (repairableStreak == 0) return null;
+    final outcome = await watchRewarded(RewardPlacement.streakRepair, stillWanted: stillWanted);
+    if (outcome != RewardOutcome.rewarded) return outcome;
     profile.streak = profile.streak.repair(today);
     services.analytics.log(AnalyticsEvent.streakRepaired, {'streak': profile.streak.current});
     await saveProfile();
-    return true;
+    return outcome;
   }
 
   bool get dailyGiftAvailable => profileLoaded && profile.giftDay != today.toString();
@@ -310,20 +335,31 @@ class AppModel extends ChangeNotifier {
     return t;
   }
 
-  /// Rewarded: a second one of today's gift.
-  Future<bool> doubleDailyGift(PowerupType t) async {
-    if (!await watchRewarded(RewardPlacement.dailyGift)) return false;
-    addPowerup(t);
-    return true;
+  /// Rewarded: a second one of today's gift, granted only when the outcome
+  /// is rewarded. [stillWanted]: see [AdsService.showRewarded].
+  Future<RewardOutcome> doubleDailyGift(PowerupType t, {bool Function()? stillWanted}) async {
+    final outcome = await watchRewarded(RewardPlacement.dailyGift, stillWanted: stillWanted);
+    if (outcome == RewardOutcome.rewarded) addPowerup(t);
+    return outcome;
   }
 
-  /// Rewarded ad (or free when ads are removed). Returns true on reward.
-  Future<bool> watchRewarded(RewardPlacement placement) async {
-    if (profile.adsRemoved) return true;
-    final ok = await services.ads.showRewarded(placement);
-    services.analytics.log(AnalyticsEvent.adShown, {'type': 'rewarded', 'placement': placement.name});
-    if (ok) services.analytics.log(AnalyticsEvent.adRewarded, {'placement': placement.name});
-    return ok;
+  /// One opt-in rewarded ad for [placement]; Premium owners get
+  /// [RewardOutcome.rewarded] at once, with no ad. The caller grants the
+  /// reward only on rewarded, stays silent on closedEarly, and on
+  /// unavailable says rewardNotReady if the player is still there.
+  /// [stillWanted]: see [AdsService.showRewarded].
+  Future<RewardOutcome> watchRewarded(RewardPlacement placement, {bool Function()? stillWanted}) async {
+    if (profile.adsRemoved) return RewardOutcome.rewarded;
+    final outcome = await services.ads.showRewarded(placement, stillWanted: stillWanted);
+    final where = {'placement': placement.name};
+    // 'ad_shown' only when an ad really opened.
+    if (outcome == RewardOutcome.unavailable) {
+      services.analytics.log(AnalyticsEvent.adUnavailable, where);
+    } else {
+      services.analytics.log(AnalyticsEvent.adShown, {'type': 'rewarded', ...where});
+    }
+    if (outcome == RewardOutcome.rewarded) services.analytics.log(AnalyticsEvent.adRewarded, where);
+    return outcome;
   }
 
   // --------------------------------------------------------------- games
@@ -486,6 +522,7 @@ class AppModel extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _purchaseSub?.cancel();
     services.audio.dispose();
     super.dispose();

@@ -26,6 +26,9 @@ class _StoreScreenState extends State<StoreScreen> {
   late Future<List<StoreProduct>> _products;
   String? _busy;
 
+  /// The free power-up's rewarded call is running.
+  bool _earning = false;
+
   @override
   void initState() {
     super.initState();
@@ -44,15 +47,26 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 
   Future<void> _earn() async {
+    if (_earning) return;
     final app = AppScope.read(context);
     final l = L10n.of(context);
+    final route = ModalRoute.of(context);
+    bool here() => mounted && (route?.isCurrent ?? true);
     // Exactly the type the row named before the tap.
     final t = _scarcest(app.profile.powerups);
-    if (await app.watchRewarded(RewardPlacement.earnPowerup)) {
-      app.addPowerup(t);
-      if (mounted) {
+    setState(() => _earning = true);
+    // An ad that loads after the player left the Shop stays unshown.
+    final outcome = await app.watchRewarded(RewardPlacement.earnPowerup, stillWanted: here);
+    if (outcome == RewardOutcome.rewarded) app.addPowerup(t);
+    if (!mounted) return;
+    setState(() => _earning = false);
+    switch (outcome) {
+      case RewardOutcome.rewarded:
         showGameToast(context, l.earnedPowerup(powerupName(l, t)), icon: AppIconName.gift);
-      }
+      case RewardOutcome.unavailable:
+        if (here()) showGameToast(context, l.rewardNotReady, icon: AppIconName.info);
+      case RewardOutcome.closedEarly:
+        break; // closing the ad early is silent
     }
   }
 
@@ -125,7 +139,12 @@ class _StoreScreenState extends State<StoreScreen> {
                 const SizedBox(height: Space.s3),
 
                 // ---------------------------------------------- free
-                _FreeRow(subtitle: l.earnedPowerup(powerupName(l, _scarcest(app.profile.powerups))), onTap: _earn),
+                // Hidden, never failing, where ads are not allowed.
+                if (app.rewardOffersVisible)
+                  _FreeRow(
+                    subtitle: l.earnedPowerup(powerupName(l, _scarcest(app.profile.powerups))),
+                    onTap: _earning ? null : _earn,
+                  ),
 
                 const SizedBox(height: Space.s6),
                 Center(
@@ -475,75 +494,84 @@ class _PackCard extends StatelessWidget {
 
 /// The opt-in free power-up (karar 34): [subtitle] names what it gives
 /// before the tap, and the CTA carries the ad badge (Premium for owners).
+/// [onTap] null: its rewarded call is running, the row is dimmed.
 class _FreeRow extends StatelessWidget {
   const _FreeRow({required this.subtitle, required this.onTap});
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
     final app = AppScope.of(context);
     final c = powerupColor(context, PowerupType.hammer); // warm amber
+    final tap = onTap;
     return Semantics(
       button: true,
+      enabled: tap != null,
       label: rewardSemantics(l, app, '${l.freeTitle}. $subtitle'),
       excludeSemantics: true,
-      child: Material(
-        color: c.withValues(alpha: 0.10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          side: BorderSide(color: c.withValues(alpha: 0.35)),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          onTap: () {
-            tapFeedback(context);
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s4),
-            child: Row(
-              children: [
-                ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: c),
-                const SizedBox(width: Space.s4),
-                Expanded(
-                  // The CTA moves under the text when the two do not fit on
-                  // one line (small phones, large text, long translations).
-                  child: Wrap(
-                    alignment: WrapAlignment.spaceBetween,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    spacing: Space.s3,
-                    runSpacing: Space.s2,
-                    children: [
-                      Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
-                          const SizedBox(height: 2),
-                          Text(subtitle, style: context.text.bodySmall),
-                        ],
-                      ),
-                      Container(
-                        padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
-                        decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-                        child: Row(
+      child: AnimatedOpacity(
+        duration: Motion.pick,
+        opacity: tap == null ? 0.45 : 1,
+        child: Material(
+          color: c.withValues(alpha: 0.10),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            side: BorderSide(color: c.withValues(alpha: 0.35)),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            onTap: tap == null
+                ? null
+                : () {
+                    tapFeedback(context);
+                    tap();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.all(Space.s4),
+              child: Row(
+                children: [
+                  ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: c),
+                  const SizedBox(width: Space.s4),
+                  Expanded(
+                    // The CTA moves under the text when the two do not fit on
+                    // one line (small phones, large text, long translations).
+                    child: Wrap(
+                      alignment: WrapAlignment.spaceBetween,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      spacing: Space.s3,
+                      runSpacing: Space.s2,
+                      children: [
+                        Column(
                           mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              l.freeCtaNoAds,
-                              style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
-                            ),
-                            const SizedBox(width: Space.s2),
-                            rewardTag(app, onAccent: true),
+                            Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
+                            const SizedBox(height: 2),
+                            Text(subtitle, style: context.text.bodySmall),
                           ],
                         ),
-                      ),
-                    ],
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
+                          decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                l.freeCtaNoAds,
+                                style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
+                              ),
+                              const SizedBox(width: Space.s2),
+                              rewardTag(app, onAccent: true),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -4,6 +4,7 @@ import '../../app/app_model.dart';
 import '../../config/asset_paths.dart';
 import '../../core/core.dart';
 import '../../l10n/app_localizations.dart';
+import '../../services/ads_service.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
 import '../components/reward_badges.dart';
@@ -53,13 +54,22 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
   Future<void> _double() async {
     final gift = _gift;
     if (gift == null || _busy) return;
+    final app = AppScope.read(context);
+    final l = L10n.of(context);
+    final sheet = ModalRoute.of(context);
     setState(() => _busy = true);
-    final ok = await AppScope.read(context).doubleDailyGift(gift);
+    // An ad that loads after the sheet was closed stays unshown.
+    final outcome = await app.doubleDailyGift(gift, stillWanted: () => mounted && (sheet?.isCurrent ?? true));
     if (!mounted) return;
     setState(() {
       _busy = false;
-      if (ok) _count = 2;
+      if (outcome == RewardOutcome.rewarded) _count = 2;
     });
+    // Only to a player still on the sheet (not one closing it). Closing the
+    // ad early is silent; the offer stays for another try.
+    if (outcome == RewardOutcome.unavailable && (sheet?.isCurrent ?? true)) {
+      showGameToast(context, l.rewardNotReady, icon: AppIconName.info);
+    }
   }
 
   @override
@@ -68,7 +78,7 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
     final p = context.palette;
     final app = AppScope.of(context);
     final gift = _gift;
-    final canDouble = gift != null && _count == 1 && (app.services.ads.supported || app.profile.adsRemoved);
+    final canDouble = gift != null && _count == 1 && app.rewardOffersVisible;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -1245,6 +1245,9 @@ class L10nDe extends L10n {
   String get premiumA11y => 'sofort mit Premium';
 
   @override
+  String get rewardNotReady => 'Gerade nicht bereit. Versuch es gleich noch mal.';
+
+  @override
   String get wordLanguage => 'Wortsprache';
 
   @override

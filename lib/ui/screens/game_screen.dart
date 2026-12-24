@@ -79,9 +79,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _rendererPalette = p;
       _rendererStyle = style.id;
     }
+    final route = ModalRoute.of(context);
     c
       ..palette = p
-      ..reduceMotion = context.reduceMotion;
+      ..reduceMotion = context.reduceMotion
+      // Not current once popped (even while it slides away) or covered.
+      ..onScreen = () => mounted && (route?.isCurrent ?? true);
   }
 
   void _onChange() {
@@ -122,6 +125,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         WeeklyToast() => l.weeklyDone,
         TextToast(kind: TextToastKind.dailyNoPowerups) => l.dailyNoPowerups,
         TextToast(kind: TextToastKind.noPowerupLeft) => l.noPowerupLeft,
+        TextToast(kind: TextToastKind.rewardNotReady) => l.rewardNotReady,
       };
       showGameToast(
         context,
@@ -783,8 +787,8 @@ class _GameOverPanel extends StatelessWidget {
                   _Mini(
                     label: controller.xpBonus > 0 ? l.xpDoubledLabel : 'XP',
                     value: '+${(r?.xpGained ?? 0) + controller.xpBonus}',
-                    action: controller.canDoubleXp && (app.services.ads.supported || app.profile.adsRemoved)
-                        ? _XpDoubleButton(onTap: controller.doubleXp)
+                    action: controller.canDoubleXp && app.rewardOffersVisible
+                        ? _XpDoubleButton(onTap: controller.rewardBusy ? null : controller.doubleXp)
                         : null,
                   ),
                 ],
@@ -839,9 +843,13 @@ class _GameOverPanel extends StatelessWidget {
             ),
           ] else ...[
             PrimaryButton(label: l.playAgain, onPressed: onPlayAgain),
-            if (controller.canContinue && (app.services.ads.supported || app.profile.adsRemoved)) ...[
+            if (controller.canContinue && app.rewardOffersVisible) ...[
               const SizedBox(height: Space.s2),
-              _ContinueButton(title: l.continueFree, subtitle: l.continueHint, onTap: controller.continueGame),
+              _ContinueButton(
+                title: l.continueFree,
+                subtitle: l.continueHint,
+                onTap: controller.rewardBusy ? null : controller.continueGame,
+              ),
             ],
             const SizedBox(height: Space.s3),
             Row(
@@ -970,59 +978,68 @@ class _NextGoalRow extends StatelessWidget {
 
 /// Opt-in "2× XP" under the XP figure (karar 34): the accent pill names the
 /// reward and the badge under it says what comes with it. Only this control
-/// starts the ad; the figure above it is plain text.
+/// starts the ad; the figure above it is plain text. [onTap] null: a reward
+/// call is running, the control is dimmed.
 class _XpDoubleButton extends StatelessWidget {
   const _XpDoubleButton({required this.onTap});
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
     final app = AppScope.of(context);
+    final tap = onTap;
     return Semantics(
       button: true,
+      enabled: tap != null,
       label: rewardSemantics(l, app, l.doubleXpA11y),
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
-        onTap: () {
-          tapFeedback(context);
-          onTap();
-        },
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minWidth: Space.touch, minHeight: Space.touch),
-          child: Padding(
-            // Clear of the cell dividers, even for the widest badge (WERBUNG).
-            padding: const EdgeInsets.symmetric(horizontal: Space.s1),
-            // Pill and badge share one width, so they read as one control.
-            child: IntrinsicWidth(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: Space.s1),
-                    child: Container(
-                      alignment: Alignment.center,
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s2 + 2, vertical: 5),
-                      decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Text(
-                        l.doubleXp,
-                        maxLines: 1,
-                        style: context.text.labelSmall!.copyWith(
-                          color: p.onAccent,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 12,
-                          height: 1.1,
+        onTap: tap == null
+            ? null
+            : () {
+                tapFeedback(context);
+                tap();
+              },
+        child: AnimatedOpacity(
+          duration: Motion.pick,
+          opacity: tap == null ? 0.45 : 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: Space.touch, minHeight: Space.touch),
+            child: Padding(
+              // Clear of the cell dividers, even for the widest badge (WERBUNG).
+              padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+              // Pill and badge share one width, so they read as one control.
+              child: IntrinsicWidth(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(top: Space.s1),
+                      child: Container(
+                        alignment: Alignment.center,
+                        padding: const EdgeInsets.symmetric(horizontal: Space.s2 + 2, vertical: 5),
+                        decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
+                        child: Text(
+                          l.doubleXp,
+                          maxLines: 1,
+                          style: context.text.labelSmall!.copyWith(
+                            color: p.onAccent,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  rewardTag(app, compact: true),
-                ],
+                    const SizedBox(height: 2),
+                    rewardTag(app, compact: true),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1060,44 +1077,53 @@ class _Mini extends StatelessWidget {
 }
 
 /// Outlined two-line rewarded button: the reward with its badge, and a small
-/// explanation under it.
+/// explanation under it. [onTap] null: a reward call is running, the button
+/// is dimmed.
 class _ContinueButton extends StatelessWidget {
   const _ContinueButton({required this.title, required this.subtitle, required this.onTap});
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
     final l = L10n.of(context);
     final app = AppScope.of(context);
+    final tap = onTap;
     return Semantics(
       button: true,
+      enabled: tap != null,
       label: '${rewardSemantics(l, app, title)}. $subtitle',
       excludeSemantics: true,
-      child: Material(
-        color: Colors.transparent,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          side: BorderSide(color: p.divider, width: 1.5),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          onTap: () {
-            tapFeedback(context);
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
-            child: Column(
-              children: [
-                LabelWithTag(
-                  label: Text(title, textAlign: TextAlign.center, style: context.text.labelLarge),
-                  tag: rewardTag(app),
-                ),
-                const SizedBox(height: 2),
-                Text(subtitle, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(fontSize: 12)),
-              ],
+      child: AnimatedOpacity(
+        duration: Motion.pick,
+        opacity: tap == null ? 0.45 : 1,
+        child: Material(
+          color: Colors.transparent,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            side: BorderSide(color: p.divider, width: 1.5),
+          ),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.lg),
+            onTap: tap == null
+                ? null
+                : () {
+                    tapFeedback(context);
+                    tap();
+                  },
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
+              child: Column(
+                children: [
+                  LabelWithTag(
+                    label: Text(title, textAlign: TextAlign.center, style: context.text.labelLarge),
+                    tag: rewardTag(app),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(subtitle, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(fontSize: 12)),
+                ],
+              ),
             ),
           ),
         ),
