@@ -78,6 +78,19 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Satın alma penceresini kapat (iptal): hiçbir uyarı çıkmaz, hiçbir şey verilmez.
 - [ ] Bekleyen ödeme (Play'de "Slow test card", iOS'ta Ask to Buy): "Ödeme onay bekliyor; onaylanınca
       eklenecek." Başarısız ödeme ya da uçak modu: "Mağaza şu an kullanılamıyor. Daha sonra tekrar dene."
+- [ ] Paket defteri (karar 35), Play: lisans test hesabıyla "Slow test card, approves after a few minutes"
+      ile küçük paket al, "Ödeme onay bekliyor" yazısından sonra uygulamayı tamamen kapat. Onay gelince aç:
+      Ana ekranda bir kez "Bekleyen satın alman eklendi." ve hediye kutusu, her güçlendirici +3 bir kez.
+      Uygulamayı kapatıp yeniden aç: yazı yok, sayılar değişmez.
+- [ ] Aynısı iOS sandbox'ta Ask to Buy ile (aile grubundaki çocuk hesabı alır, ebeveyn onaylar); bir kez de
+      onay oyun açıkken gelsin: yazı oyunun üstünde çıkar, sayılar oyunun çubuğunda hemen artar, hediye kutusu
+      açılmaz.
+- [ ] 1.1'den 1.2'ye güncelleme: 1.1'de paket almış hesapta 1.2'yi üstüne kur ve aç; eski paketler yeniden
+      verilmez, yazı çıkmaz. Silip yeniden kurunca da paketler geri gelmez (Premium "Satın almaları geri
+      yükle" ile gelir).
+- [ ] RevenueCat panosunda (Customers) test hesabının paket satın almaları her iki mağazada da tüketilebilir
+      işlem olarak listelenir; listelenmezse uygulama paketi 3 saniye bekleyip yine verir ve analitikte
+      `pack_history_missing` görünür.
 - [ ] Bir satın alma sürerken o düğmede dönen gösterge, öbür satın al düğmeleri soluk ve basılmaz.
 - [ ] "Satın almaları geri yükle" (Mağaza ve Ayarlar): Premium'lu hesapta taçlı "Satın almalar kontrol
       edildi."; satın alması olmayan hesapta aynı yazı tik ile; çevrimdışıyken "Mağaza şu an kullanılamıyor…".

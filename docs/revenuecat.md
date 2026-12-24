@@ -132,13 +132,19 @@ Anahtar yoksa mağaza ekranı "şu an kullanılamıyor" durumunu gösterir; oyun
   - **İptal:** Play / App Store penceresini kapat → hiçbir uyarı çıkmaz, hiçbir şey verilmez.
   - **Bekleyen ödeme:** Play test kartlarından "Slow test card, approves after a few minutes"
     (iOS'ta Sandbox'ta Ask to Buy) → "Ödeme onay bekliyor; onaylanınca eklenecek." Onaydan sonra
-    Premium kendiliğinden açılır.
+    Premium kendiliğinden açılır; paket de kendiliğinden gelir ve oyuncuya bir kez "Bekleyen satın
+    alman eklendi." denir; uygulama o sırada kapalıysa bir sonraki açılışta (karar 35). Satın alma
+    sürerken uygulamayı kapatıp açmak da aynı yoldan paketi getirir, iki kez vermez.
   - **Başarısız:** "Test card, always declines" ya da uçak modu → "Mağaza şu an kullanılamıyor.
     Daha sonra tekrar dene."; hiçbir şey verilmez.
   - **Zaten sahip:** Premium'u almış hesapla yeniden "Satın al" → geri yükleme devreye girer,
     Premium açılır.
   - **Geri yükle:** Premium'lu hesapta taçlı "Satın almalar kontrol edildi.", satın alması olmayan
     hesapta aynı yazı tik ile, çevrimdışıyken "Mağaza şu an kullanılamıyor…".
+- Paketler satın alma anında değil, RevenueCat'in satın alma geçmişinden (müşteri bilgisinin
+  `nonSubscriptionTransactions` listesi) verilir. İki sandbox'ta da RevenueCat → Customers'ta test
+  hesabının paket alımlarının tüketilebilir işlem olarak listelendiğini doğrula. Listelenmezse uygulama
+  paketi yine verir ama `pack_history_missing` olayı kaydedilir: bu olay görülürse geçmiş eksik demektir.
 - Fiyatlar: her paketin altındaki "tanesi …" satırı mağazanın para birimiyle yazılır; "En avantajlı"
   etiketi yalnızca büyük paketin tanesi küçüğünkinden en az %10 ucuzsa çıkar. Fiyatları
   değiştirirsen bu oranı yeniden kontrol et.

@@ -115,3 +115,15 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     ödüllü geçiş, uygulama açılışı, banner ve yerel reklam biçimlerinin geri gelmesini
     `test/app/no_forced_ads_test.dart` engeller. Ödüllü yerleşimler, rozet, sınırlar ve Premium ayrıntıları
     1.2 tamamlanınca bu karara eklenir.
+35. Paket defteri (25 Aralık 2026, 1.2): güçlendirici paketleri satın alma anında değil, mağazanın satın alma
+    geçmişinden verilir; böylece parası ödenmiş paket kaybolmaz ve iki kez verilmez. RevenueCat'in her müşteri
+    bilgisi (açılışta, satın almada, geri yüklemede, dinleyicide) tüketilebilir alımların tamamını listeler
+    (`nonSubscriptionTransactions`, uygulamada `PurchaseService.packHistory`). Profil paket başına kaç alım
+    verildiğini tutar (`packsGranted`); geçmişte bundan fazlası varsa fark verilir ve sayı hiç azalmaz (iade
+    edilen paket geri alınmaz). Defter bu kurulumun 1.2'deki ilk açılışında başlar (`packSince`); ondan 10
+    dakikadan eski alımlar (cihaz ile mağaza saati farkına pay) sayılmaz: onları eski sürüm vermişti ya da
+    önceki bir kurulumundandır, paketler yeniden kurulumla geri gelmez (Premium geri yüklenir). Sonradan
+    onaylanan ödeme (Ask to Buy, yavaş kart) ya da satın alma sırasında kapanan uygulama: paket kendiliğinden
+    gelir, oyuncuya bir kez "Bekleyen satın alman eklendi." denir. Satın alınan paket 3 saniye içinde
+    geçmişte görünmezse geçmiş bir kez daha istenir; yine yoksa paket doğrudan verilir, deftere işlenir ve
+    `pack_history_missing` kaydedilir.
