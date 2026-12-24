@@ -71,17 +71,11 @@ Future<void> main(List<String> args) async {
     v('REVENUECAT_APPLE_KEY').startsWith('appl_') && v('REVENUECAT_GOOGLE_KEY').startsWith('goog_'),
     owner: 'Claude',
   );
-  const adKeys = [
-    'ADMOB_APP_ID_ANDROID',
-    'ADMOB_ANDROID_REWARDED',
-    'ADMOB_ANDROID_INTERSTITIAL',
-    'ADMOB_IOS_REWARDED',
-    'ADMOB_IOS_INTERSTITIAL',
-  ];
+  const adKeys = ['ADMOB_APP_ID_ANDROID', 'ADMOB_ANDROID_REWARDED', 'ADMOB_IOS_REWARDED'];
   final missingAds = [for (final k in adKeys) if (!real(v(k))) k];
   check(
     g1,
-    'Gerçek AdMob kimlikleri (Android uygulama + 4 reklam birimi)',
+    'Gerçek AdMob kimlikleri (Android uygulama + 2 ödüllü birim)',
     missingAds.isEmpty,
     detail: missingAds.isEmpty ? '' : 'eksik/test: ${missingAds.join(', ')}',
   );

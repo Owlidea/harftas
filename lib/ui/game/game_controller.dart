@@ -461,14 +461,15 @@ class GameController extends ChangeNotifier {
     _apply(const ContinueAction());
   }
 
-  /// Records an unrecorded classic result and shows an interstitial if due.
+  /// Records an unrecorded classic result; safe to call again (Ana menü
+  /// records, then pops, and the pop calls it once more). Nothing opens on
+  /// the way out: no forced ads (karar 34).
   Future<void> leaveFinishedGame() async {
     if (tutorial || !state.isOver) return;
     if (!endRecorded) {
       endRecorded = true;
       endResult = await app.recordGameEnd(state);
     }
-    await app.maybeInterstitial(state.mode);
   }
 
   /// Animates the current hand in (screen opened / game resumed).

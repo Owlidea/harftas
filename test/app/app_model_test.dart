@@ -1,11 +1,9 @@
 // App-level flows that cross the profile, the saved game and the services:
 // inventory while a classic game is running, and the rewarded extras.
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/core/core.dart';
-import 'package:harfblok/data/repositories.dart';
 import 'package:harfblok/data/storage/json_store.dart';
 import 'package:harfblok/data/storage/storage_backend.dart';
 import 'package:harfblok/progress/calendar.dart';
@@ -13,13 +11,10 @@ import 'package:harfblok/progress/missions.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/progress/summaries.dart';
 import 'package:harfblok/services/ads_service.dart';
-import 'package:harfblok/services/analytics.dart';
-import 'package:harfblok/services/audio_service.dart';
-import 'package:harfblok/services/consent_service.dart';
 import 'package:harfblok/services/crash_reporter.dart';
-import 'package:harfblok/services/haptics_service.dart';
-import 'package:harfblok/services/notification_service.dart';
 import 'package:harfblok/services/purchase_service.dart';
+
+import '../helpers/app_rig.dart';
 
 // Tuesday 24 November 2026, noon in Istanbul. Tests may move the clock.
 final _start = DateTime.utc(2026, 11, 24, 9);
@@ -35,26 +30,10 @@ class _Rig {
 
 Future<_Rig> _rig() async {
   _now = _start;
-  const crash = ConsoleCrashReporter();
-  final store = JsonStore(MemoryBackend(), crash: crash);
+  final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
   final ads = FakeAdsService();
   final purchases = FakePurchaseService();
-  final m = AppModel(
-    AppServices(
-      games: GameRepository(store),
-      profiles: ProfileRepository(store),
-      audio: SilentAudioService(),
-      haptics: NoHaptics(),
-      analytics: MemoryAnalytics(),
-      crash: crash,
-      ads: ads,
-      purchases: purchases,
-      notifications: NoopNotifications(),
-      consent: NoConsentNeeded(),
-    ),
-    clock: () => _now,
-  );
-  await m.init(rootBundle);
+  final m = await buildTestApp(ads: ads, purchases: purchases, store: store, clock: () => _now);
   return _Rig(m, ads, purchases, store);
 }
 
@@ -221,22 +200,6 @@ void main() {
       expect(s(9, DailyStreak.repairMaxGap + 1).repairable(today), 0);
       // With the monthly shield still available a single missed day is covered for free.
       expect(DailyStreak(current: 9, best: 9, lastPlayed: today.addDays(-2)).repairable(today), 0);
-    });
-
-    test('no interstitial right after a rewarded ad; it comes a game later', () async {
-      final r = await _rig();
-      final m = r.model;
-      m.profile
-        ..sessions = 10
-        ..gamesSinceInterstitial = AdConfig.interstitialEveryGames - 1; // due now
-      expect(await m.watchRewarded(RewardPlacement.doubleXp), isTrue);
-      await m.maybeInterstitial(GameMode.classic);
-      expect(r.ads.interstitialsShown, 0, reason: 'the player just chose to watch an ad');
-      expect(m.profile.gamesSinceInterstitial, AdConfig.interstitialEveryGames, reason: 'still owed');
-      _now = _now.add(AdConfig.interstitialAfterRewarded + const Duration(seconds: 1));
-      await m.maybeInterstitial(GameMode.classic);
-      expect(r.ads.interstitialsShown, 1);
-      expect(m.profile.gamesSinceInterstitial, 0);
     });
 
     test('bonus XP levels up and its powerup reaches the running game', () async {

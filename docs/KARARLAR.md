@@ -101,3 +101,9 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     karo değerleri, ağırlıklar yaygın kelimelerdeki harf sıklığı; sesli %30–45, kolaylaştırma 1 (denge raporu).
     iOS dil beyanı tr + en + de. Mağaza: 20 App Store dili (`tool/store/translations.py`), her açıklama oyunun
     üç dilini söyler; ekran görüntüleri ve önizleme videosu dil başına (`docs/store/README.md`).
+34. Zorunlu reklam yok (24 Aralık 2026, 1.2): oyun sonundaki geçiş reklamı, kuralları (spec 12: üçüncü
+    oturumdan sonra her üç klasik oyunda bir), profil sayacı ve iki reklam birimiyle birlikte koddan kaldırıldı;
+    birimler AdMob'da arşivlenir. Reklam yalnızca oyuncu isteğe bağlı bir ödüle dokunduğunda açılır; geçiş,
+    ödüllü geçiş, uygulama açılışı, banner ve yerel reklam biçimlerinin geri gelmesini
+    `test/app/no_forced_ads_test.dart` engeller. Ödüllü yerleşimler, rozet, sınırlar ve Premium ayrıntıları
+    1.2 tamamlanınca bu karara eklenir.

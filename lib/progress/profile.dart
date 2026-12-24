@@ -28,7 +28,6 @@ class PlayerProfile {
     Map<PowerupType, int>? powerups,
     this.adsRemoved = false,
     this.sessions = 0,
-    this.gamesSinceInterstitial = 0,
     this.tutorialDone = false,
     this.introSeen = false,
     this.notificationAsked = false,
@@ -70,7 +69,6 @@ class PlayerProfile {
       powerups: {for (final t in PowerupType.values) t: ((j['powerups'] as Map?)?[t.name] as int?) ?? 1},
       adsRemoved: j['adsRemoved'] as bool? ?? false,
       sessions: j['sessions'] as int? ?? 0,
-      gamesSinceInterstitial: j['gamesSinceAd'] as int? ?? 0,
       tutorialDone: j['tutorialDone'] as bool? ?? false,
       // Older saves: players who finished the tutorial already know the rules.
       introSeen: j['introSeen'] as bool? ?? (j['tutorialDone'] as bool? ?? false),
@@ -102,14 +100,15 @@ class PlayerProfile {
     );
   }
 
-  /// v1: initial. Older files (v0 = no field) are read with defaults.
+  /// v1: initial. Older files (v0 = no field) are read with defaults. Keys no
+  /// longer read (1.1's end-of-game ad counter) are ignored and dropped on
+  /// the next save.
   static const int schemaVersion = 1;
 
   int totalXp;
   final Map<PowerupType, int> powerups;
   bool adsRemoved;
   int sessions;
-  int gamesSinceInterstitial;
   bool tutorialDone;
 
   /// First-run "how to play" intro shown.
@@ -183,7 +182,6 @@ class PlayerProfile {
     'powerups': {for (final e in powerups.entries) e.key.name: e.value},
     'adsRemoved': adsRemoved,
     'sessions': sessions,
-    'gamesSinceAd': gamesSinceInterstitial,
     'tutorialDone': tutorialDone,
     'introSeen': introSeen,
     'notifAsked': notificationAsked,

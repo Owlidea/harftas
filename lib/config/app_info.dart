@@ -50,36 +50,20 @@ abstract final class RevenueCatConfig {
 /// Ad configuration. Real AdMob ids come from config/prod.json
 /// (`--dart-define-from-file`); without it Google's public TEST ids are used,
 /// so a development build can never show live ads by accident.
+///
+/// One rewarded unit per platform and no other format: an ad only plays
+/// after the player taps an optional reward (karar 34).
 abstract final class AdConfig {
   static const String androidRewarded = String.fromEnvironment(
     'ADMOB_ANDROID_REWARDED',
     defaultValue: 'ca-app-pub-3940256099942544/5224354917',
   );
-  static const String androidInterstitial = String.fromEnvironment(
-    'ADMOB_ANDROID_INTERSTITIAL',
-    defaultValue: 'ca-app-pub-3940256099942544/1033173712',
-  );
   static const String iosRewarded = String.fromEnvironment(
     'ADMOB_IOS_REWARDED',
     defaultValue: 'ca-app-pub-3940256099942544/1712485313',
   );
-  static const String iosInterstitial = String.fromEnvironment(
-    'ADMOB_IOS_INTERSTITIAL',
-    defaultValue: 'ca-app-pub-3940256099942544/4411468910',
-  );
 
   /// True while any unit id is still one of Google's test ids.
-  static bool get usingTestIds =>
-      [androidRewarded, androidInterstitial, iosRewarded, iosInterstitial].any((id) => id.startsWith(_testPublisher));
+  static bool get usingTestIds => [androidRewarded, iosRewarded].any((id) => id.startsWith(_testPublisher));
   static const String _testPublisher = 'ca-app-pub-3940256099942544/';
-
-  /// Spec 12: interstitial at most every N games, never in the first N
-  /// sessions, never after the daily puzzle.
-  static const int interstitialEveryGames = 3;
-  static const int interstitialFreeSessions = 3;
-
-  /// No interstitial this soon after the player chose to watch a rewarded ad
-  /// ("2x XP" or "Devam Et" at game over would otherwise be followed by a
-  /// second, forced ad on the way out). The skipped one comes a game later.
-  static const Duration interstitialAfterRewarded = Duration(minutes: 2);
 }
