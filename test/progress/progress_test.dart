@@ -219,10 +219,13 @@ void main() {
         ..totalXp = 1234
         ..adsRemoved = true
         ..badges.add('streak_7')
-        ..unlockedThemes.add('dawn');
+        ..unlockedThemes.add('dawn')
+        ..freePowerupDay = '2026-11-13'
+        ..freePowerupsUsed = 2;
       Progression.ensureMissions(p, const DayKey(2026, 11, 13));
       final p2 = PlayerProfile.fromJson(p.toJson());
       expect(p2.toJson(), p.toJson());
+      expect((p2.freePowerupDay, p2.freePowerupsUsed), ('2026-11-13', 2));
 
       const s = AppSettings(sound: false, themeMode: AppThemeMode.dark, colorBlind: true);
       expect(AppSettings.fromJson(s.toJson()).toJson(), s.toJson());

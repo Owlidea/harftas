@@ -41,8 +41,14 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Seri kurtarma: en az 3 günlük seriyi boz (cihaz tarihini 3 gün ilerlet) → Günlük ekranında
       "serin bozuldu" kartında REKLAM rozetli "Seriyi kurtar"; reklamdan sonra seri geri gelir ve bugünkü
       bulmaca seriyi sürdürür. Aynı hafta ikinci kez sunulmaz.
-- [ ] Mağaza "Ücretsiz güçlendirici": alt satır ne geleceğini yazar ("+1 Joker" gibi, en az olan tür),
-      "Al" düğmesinde REKLAM rozeti; dokununca tam o tür gelir. Web sürümünde bu satır yok.
+- [ ] Mağaza "Ücretsiz güçlendirici": solda gelecek türün 3D resmi; alt satır ne geleceğini ve bugün kalan
+      hakkı yazar ("+1 Joker · bugün 3 hak kaldı" gibi, en az olan tür). "Al" düğmesinde REKLAM rozeti; dokununca
+      tam o tür gelir. Günde 3 hak, herkese: sayı 3 → 2 → 1 iner, sonra satır sadeleşir, "Bugünlük bitti, yarın
+      yenilenir" yazar; rozet ve "Al" kalkar, dokunmak hiçbir şey açmaz. İstanbul gece yarısından sonra (cihaz
+      saatini ilerlet) yine 3 hak. Premium'da aynı sınır; rozet yerine taçlı PREMIUM, reklam yok. Reklam hazır
+      değilken ya da erken kapatılınca hak düşmez. Web sürümünde bu satır yok.
+- [ ] Yeni kurulum her güçlendiriciden 3 ile başlar (Mağaza envanteri ve ilk klasik oyunun çubuğu). Eski
+      sürümden güncelleyen oyuncunun sayıları değişmez.
 - [ ] **Envanter:** oyun sürerken mağazadan paket al / reklamla güçlendirici kazan → oyuna dön, bir hamle
       yap → sayılar düşmemiş olmalı; uygulamayı kapatıp aç → hâlâ doğru.
 - [ ] Oyun sırasında görev tamamla → kazanılan güçlendirici hemen sayaca eklenir ve sonraki hamlede kalır.
@@ -57,6 +63,8 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.
 - [ ] VoiceOver / TalkBack, ödüllü düğmeler: ücretsiz oyuncuda "Devam Et, reklam gösterilir. …" ve
       "XP'yi ikiye katla, reklam gösterilir"; Premium'da "Devam Et, Premium ile anında. …". Rozet ayrıca okunmaz.
+      Mağaza satırı: "Ücretsiz güçlendirici. +1 Joker · bugün 3 hak kaldı, reklam gösterilir"; haklar bitince
+      düğme olarak değil, "Ücretsiz güçlendirici. Bugünlük bitti, yarın yenilenir" diye okunur.
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).

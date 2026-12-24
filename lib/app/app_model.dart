@@ -343,6 +343,66 @@ class AppModel extends ChangeNotifier {
     return outcome;
   }
 
+  /// [AdConfig.rewardedInGame]; a test may turn it off.
+  @visibleForTesting
+  bool rewardedInGame = AdConfig.rewardedInGame;
+
+  /// A [claimFreePowerup] call is running.
+  bool _claimingFree = false;
+
+  /// Free power-ups left today, out of [AdConfig.freePowerupsPerDay]. The
+  /// Shop row and the in-game refill share them, for free players and
+  /// Premium owners alike; the budget is whole again each Istanbul day.
+  int get freePowerupsLeft {
+    if (profile.freePowerupDay != today.toString()) return AdConfig.freePowerupsPerDay;
+    final left = AdConfig.freePowerupsPerDay - profile.freePowerupsUsed;
+    return left > 0 ? left : 0;
+  }
+
+  /// What a free power-up gives when no type is asked for: the kind the
+  /// player has fewest of, ties in enum order (Yenile, Joker, Çekiç). A row
+  /// reads it to name the reward before the tap.
+  PowerupType get scarcestPowerup {
+    int n(PowerupType t) => profile.powerups[t] ?? 0;
+    return PowerupType.values.reduce((a, b) => n(a) <= n(b) ? a : b);
+  }
+
+  /// Whether a free power-up can be had now: rewarded offers are shown
+  /// ([rewardOffersVisible]), today's budget is not spent, and [inGame]
+  /// (inside a running game) also needs [AdConfig.rewardedInGame] for a
+  /// free player's ad; Premium owners need no ad.
+  bool freePowerupOffered({bool inGame = false}) =>
+      rewardOffersVisible && freePowerupsLeft > 0 && (!inGame || profile.adsRemoved || rewardedInGame);
+
+  /// One of today's free power-ups: an opt-in rewarded ad for a free player,
+  /// at once for Premium owners. Only a rewarded outcome grants [type]
+  /// (default [scarcestPowerup], read before the ad), uses one of today's
+  /// [freePowerupsLeft] and reaches a running game at once. Null, with no ad
+  /// asked for, when [freePowerupOffered] says no or another claim is still
+  /// running. [stillWanted]: see [AdsService.showRewarded].
+  Future<RewardOutcome?> claimFreePowerup({
+    PowerupType? type,
+    bool inGame = false,
+    bool Function()? stillWanted,
+  }) async {
+    if (_claimingFree || !freePowerupOffered(inGame: inGame)) return null;
+    final t = type ?? scarcestPowerup;
+    _claimingFree = true;
+    final outcome = await watchRewarded(
+      RewardPlacement.earnPowerup,
+      stillWanted: stillWanted,
+    ).whenComplete(() => _claimingFree = false);
+    if (outcome != RewardOutcome.rewarded) return outcome;
+    // Counted on the day it is granted, should the day turn during the ad.
+    final day = today.toString();
+    profile.freePowerupsUsed = (profile.freePowerupDay == day ? profile.freePowerupsUsed : 0) + 1;
+    profile.freePowerupDay = day;
+    _inventory(() => profile.powerups[t] = (profile.powerups[t] ?? 0) + 1);
+    services.analytics.log(AnalyticsEvent.freePowerup, {'type': t.name, 'inGame': inGame});
+    await saveProfile();
+    return outcome;
+  }
+
   /// One opt-in rewarded ad for [placement]; Premium owners get
   /// [RewardOutcome.rewarded] at once, with no ad. The caller grants the
   /// reward only on rewarded, stays silent on closedEarly, and on

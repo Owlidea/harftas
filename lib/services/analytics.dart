@@ -28,6 +28,7 @@ abstract final class AnalyticsEvent {
   static const xpDoubled = 'xp_doubled';
   static const streakRepaired = 'streak_repaired';
   static const dailyGift = 'daily_gift';
+  static const freePowerup = 'free_powerup'; // one of today's free power-ups was granted
 }
 
 class ConsoleAnalytics implements Analytics {

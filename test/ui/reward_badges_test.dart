@@ -199,16 +199,17 @@ void main() {
         ..[PowerupType.hammer] = 2;
       await push(tester, MaterialPageRoute<void>(builder: (_) => const StoreScreen()));
 
-      final row = find.bySemanticsLabel('Ücretsiz güçlendirici. +1 Joker, reklam gösterilir');
+      final row = find.bySemanticsLabel('Ücretsiz güçlendirici. +1 Joker · bugün 3 hak kaldı, reklam gösterilir');
       expect(row, findsOneWidget);
-      expect(find.text('+1 Joker'), findsOneWidget);
+      expect(find.text('+1 Joker · bugün 3 hak kaldı'), findsOneWidget);
       expect(find.text('REKLAM'), findsOneWidget);
 
-      await tester.ensureVisible(find.text('+1 Joker'));
-      await tester.tap(find.text('+1 Joker'));
+      await tester.ensureVisible(find.text('+1 Joker · bugün 3 hak kaldı'));
+      await tester.tap(find.text('+1 Joker · bugün 3 hak kaldı'));
       await settle(tester);
       expect(ads.rewardedShown, 1);
       expect(m.profile.powerups, {PowerupType.refresh: 3, PowerupType.joker: 1, PowerupType.hammer: 2});
+      expect(find.text('+1 Joker · bugün 2 hak kaldı'), findsOneWidget, reason: 'still the fewest; one less today');
 
       expect(tester.takeException(), isNull);
       semantics.dispose();

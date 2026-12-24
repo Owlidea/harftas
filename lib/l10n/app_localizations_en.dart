@@ -998,6 +998,14 @@ class L10nEn extends L10n {
   String get freeCtaNoAds => 'Get';
 
   @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · $n left today';
+  }
+
+  @override
+  String get freeBackTomorrow => 'All used today. Back tomorrow.';
+
+  @override
   String get missionsToday => 'Today\'s missions';
 
   @override

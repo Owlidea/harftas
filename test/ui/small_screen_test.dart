@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
+import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
@@ -106,7 +107,13 @@ void main() {
         await open(const MissionsScreen(), 'missions');
         await open(const StatsScreen(), 'stats');
         await open(const SettingsScreen(), 'settings');
+        // 3 of each: the free row names Yenile / Refresh / Neu mischen, with today's count.
         await open(const StoreScreen(), 'store');
+        // Today's free power-ups used up: the quiet "back tomorrow" row.
+        m.profile
+          ..freePowerupDay = m.today.toString()
+          ..freePowerupsUsed = AdConfig.freePowerupsPerDay;
+        await open(const StoreScreen(), 'store, free power-ups used up');
         m.dispose();
       });
     }

@@ -1005,6 +1005,14 @@ class L10nDe extends L10n {
   String get freeCtaNoAds => 'Holen';
 
   @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · heute noch $n';
+  }
+
+  @override
+  String get freeBackTomorrow => 'Für heute aufgebraucht. Morgen wieder.';
+
+  @override
   String get missionsToday => 'Heutige Missionen';
 
   @override

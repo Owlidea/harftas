@@ -1,5 +1,6 @@
 // App-level flows that cross the profile, the saved game and the services:
-// inventory while a classic game is running, and the rewarded extras.
+// inventory while a classic game is running, the starting power-ups, the
+// daily free power-ups and the rewarded extras.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
@@ -8,6 +9,7 @@ import 'package:harfblok/data/storage/json_store.dart';
 import 'package:harfblok/data/storage/storage_backend.dart';
 import 'package:harfblok/progress/calendar.dart';
 import 'package:harfblok/progress/missions.dart';
+import 'package:harfblok/progress/profile.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/progress/summaries.dart';
 import 'package:harfblok/services/ads_service.dart';
@@ -100,16 +102,17 @@ void main() {
     test('powerups added from outside the game survive the next move and a replay', () async {
       final r = await _rig();
       final m = r.model;
+      final start = m.profile.powerups[PowerupType.hammer]!;
       m.newClassicGame();
-      expect(m.savedClassic!.powerup(PowerupType.hammer), 1);
+      expect(m.savedClassic!.powerup(PowerupType.hammer), start);
 
       // Store reward / gift while the game is paused on the home screen.
       m.addPowerup(PowerupType.hammer, 5);
-      expect(m.profile.powerups[PowerupType.hammer], 6);
-      expect(m.savedClassic!.powerup(PowerupType.hammer), 6, reason: 'usable in the running game');
+      expect(m.profile.powerups[PowerupType.hammer], start + 5);
+      expect(m.savedClassic!.powerup(PowerupType.hammer), start + 5, reason: 'usable in the running game');
 
       final next = await _playOneMove(m);
-      expect(m.profile.powerups[PowerupType.hammer], 6, reason: 'the save must not roll the inventory back');
+      expect(m.profile.powerups[PowerupType.hammer], start + 5, reason: 'the save must not roll the inventory back');
       expect(next.actions.whereType<GrantAction>(), hasLength(1));
 
       // The saved game explains its own counts: replay and JSON agree.
@@ -120,25 +123,26 @@ void main() {
         initialPowerups: next.initialPowerups,
         actions: next.actions,
       );
-      expect(replayed.powerup(PowerupType.hammer), 6);
+      expect(replayed.powerup(PowerupType.hammer), start + 5);
       final loaded = await r.store.read('game_classic', GameState.fromJson);
-      expect(loaded!.powerup(PowerupType.hammer), 6);
+      expect(loaded!.powerup(PowerupType.hammer), start + 5);
       expect(m.summarize(next).moves, 1);
     });
 
     test('a purchased pack reaches the running game', () async {
       final r = await _rig();
       final m = r.model;
+      final start = Map.of(m.profile.powerups);
       m.newClassicGame();
       await r.purchases.buy(AppInfo.productPowerupsSmall);
       await Future<void>.delayed(Duration.zero);
       for (final t in PowerupType.values) {
-        expect(m.profile.powerups[t], 1 + AppInfo.powerupsSmallAmount, reason: t.name);
-        expect(m.savedClassic!.powerup(t), 1 + AppInfo.powerupsSmallAmount, reason: t.name);
+        expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
+        expect(m.savedClassic!.powerup(t), start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
       }
       await _playOneMove(m);
       for (final t in PowerupType.values) {
-        expect(m.profile.powerups[t], 1 + AppInfo.powerupsSmallAmount, reason: 'after a move: ${t.name}');
+        expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsSmallAmount, reason: 'after a move: ${t.name}');
       }
     });
 
@@ -164,9 +168,32 @@ void main() {
       final r = await _rig();
       final m = r.model;
       expect(m.savedClassic, isNull);
+      final start = m.profile.powerups[PowerupType.joker]!;
       m.addPowerup(PowerupType.joker, 2);
-      expect(m.profile.powerups[PowerupType.joker], 3);
-      expect(m.newClassicGame().powerup(PowerupType.joker), 3);
+      expect(m.profile.powerups[PowerupType.joker], start + 2);
+      expect(m.newClassicGame().powerup(PowerupType.joker), start + 2);
+    });
+  });
+
+  group('a new player starts with 3 of each', () {
+    test('a fresh install has 3 of each, and so has its first game', () async {
+      final r = await _rig();
+      expect(PlayerProfile.starterPowerups, 3);
+      expect(r.model.profile.powerups, {for (final t in PowerupType.values) t: 3});
+      final s = r.model.newClassicGame();
+      for (final t in PowerupType.values) {
+        expect(s.powerup(t), 3, reason: t.name);
+      }
+    });
+
+    test('saved profiles keep their counts: a missing count still reads as 1', () {
+      expect(PlayerProfile().powerups, {for (final t in PowerupType.values) t: PlayerProfile.starterPowerups});
+      expect(PlayerProfile.fromJson({'xp': 10}).powerups, {for (final t in PowerupType.values) t: 1});
+      final saved = PlayerProfile.fromJson({
+        'v': 1,
+        'powerups': {'refresh': 0, 'joker': 2},
+      });
+      expect(saved.powerups, {PowerupType.refresh: 0, PowerupType.joker: 2, PowerupType.hammer: 1});
     });
   });
 
@@ -254,6 +281,167 @@ void main() {
       final t = ups.single.reward.powerup!;
       expect(m.profile.powerups[t], before[t]! + 1);
       expect(m.savedClassic!.powerup(t), before[t]! + 1);
+    });
+  });
+
+  group('free power-ups: 3 a day for everyone', () {
+    /// The free_powerup events logged so far.
+    List<Map<String, Object?>> grants(_Rig r) => [
+      for (final (name, params) in r.analytics.events)
+        if (name == AnalyticsEvent.freePowerup) params,
+    ];
+
+    test('a free player gets 3, each for one ad; then nothing is asked for', () async {
+      final r = await _rig();
+      final m = r.model;
+      expect(AdConfig.freePowerupsPerDay, 3);
+      expect(m.freePowerupsLeft, 3);
+      for (var i = 0; i < 3; i++) {
+        expect(m.freePowerupOffered(), isTrue, reason: 'claim ${i + 1}');
+        final t = m.scarcestPowerup;
+        final before = m.profile.powerups[t]!;
+        expect(await m.claimFreePowerup(), RewardOutcome.rewarded);
+        expect(m.profile.powerups[t], before + 1, reason: 'claim ${i + 1} gives the type named before it');
+        expect(m.freePowerupsLeft, 2 - i);
+      }
+      final inventory = Map.of(m.profile.powerups);
+      expect(m.freePowerupOffered(), isFalse);
+      expect(await m.claimFreePowerup(), isNull);
+      expect(await m.claimFreePowerup(type: PowerupType.hammer), isNull);
+      expect(r.ads.rewardedShown, 3, reason: 'no fourth ad');
+      expect(m.profile.powerups, inventory, reason: 'and no fourth power-up');
+      expect(grants(r), hasLength(3));
+      expect(grants(r).map((p) => p['inGame']), everyElement(isFalse));
+    });
+
+    test('a Premium owner gets the same 3, at once and with no ad, even with none ready', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false, maxWait: _shortWait));
+      final m = r.model;
+      m.profile.adsRemoved = true;
+      final before = m.profile.powerups.values.fold(0, (a, b) => a + b);
+      for (var i = 0; i < 3; i++) {
+        expect(await m.claimFreePowerup(), RewardOutcome.rewarded, reason: 'claim ${i + 1}');
+      }
+      expect(m.freePowerupsLeft, 0);
+      expect(await m.claimFreePowerup(), isNull, reason: 'the same cap as everyone');
+      expect(m.profile.powerups.values.fold(0, (a, b) => a + b), before + 3);
+      expect(r.ads.rewardedShown, 0);
+      expect(r.adEvents, isEmpty);
+    });
+
+    test('the budget is whole again at Istanbul midnight, and a restart keeps it', () async {
+      final r = await _rig();
+      final m = r.model;
+      _now = DateTime.utc(2026, 11, 24, 20, 59); // 23:59 in Istanbul
+      await m.claimFreePowerup();
+      await m.claimFreePowerup();
+      expect(m.freePowerupsLeft, 1);
+
+      final again = await buildTestApp(store: r.store, clock: () => _now);
+      expect(again.freePowerupsLeft, 1, reason: 'saved with the profile');
+      again.dispose();
+
+      _now = DateTime.utc(2026, 11, 24, 21, 1); // 00:01 the next day in Istanbul, still the 24th in UTC
+      expect(m.freePowerupsLeft, 3);
+      expect(await m.claimFreePowerup(), RewardOutcome.rewarded);
+      expect(m.freePowerupsLeft, 2);
+      expect(m.profile.freePowerupDay, '2026-11-25');
+    });
+
+    test('closed early or no ad at all: nothing granted, nothing used', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false, maxWait: _shortWait));
+      final m = r.model;
+      final inventory = Map.of(m.profile.powerups);
+      expect(await m.claimFreePowerup(), RewardOutcome.unavailable);
+      r.ads
+        ..readyNotifier.value = true
+        ..earn = false;
+      expect(await m.claimFreePowerup(), RewardOutcome.closedEarly);
+      expect(m.profile.powerups, inventory);
+      expect(m.freePowerupsLeft, 3);
+      expect(grants(r), isEmpty);
+      expect(r.adEvents, [AnalyticsEvent.adUnavailable, AnalyticsEvent.adShown]);
+    });
+
+    test('the type granted is the one named before the ad, even if the inventory changes meanwhile', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false));
+      final m = r.model;
+      m.profile.powerups
+        ..[PowerupType.refresh] = 2
+        ..[PowerupType.joker] = 0
+        ..[PowerupType.hammer] = 0;
+      final named = m.scarcestPowerup;
+      expect(named, PowerupType.joker, reason: 'ties go in enum order');
+      final pending = m.claimFreePowerup();
+      await Future<void>.delayed(const Duration(milliseconds: 20));
+      m.addPowerup(PowerupType.joker, 2); // e.g. a mission reward while the ad loads
+      expect(m.scarcestPowerup, PowerupType.hammer);
+      r.ads.readyNotifier.value = true;
+      expect(await pending, RewardOutcome.rewarded);
+      expect(m.profile.powerups, {PowerupType.refresh: 2, PowerupType.joker: 3, PowerupType.hammer: 0});
+      expect(grants(r).single, {'type': 'joker', 'inGame': false});
+
+      expect(await m.claimFreePowerup(type: PowerupType.refresh), RewardOutcome.rewarded);
+      expect(m.profile.powerups[PowerupType.refresh], 3, reason: 'an asked-for type wins');
+    });
+
+    test('two claims at once play one ad and use one of the day', () async {
+      final r = await _rig(ads: FakeAdsService(ready: false));
+      final m = r.model;
+      final first = m.claimFreePowerup();
+      expect(await m.claimFreePowerup(), isNull, reason: 'ignored while the first runs');
+      r.ads.readyNotifier.value = true;
+      expect(await first, RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 1);
+      expect(m.freePowerupsLeft, 2);
+      expect(await m.claimFreePowerup(), RewardOutcome.rewarded, reason: 'free again once it is done');
+    });
+
+    test('inside a running game a free player takes it with the same opt-in ad, from the same budget', () async {
+      final r = await _rig();
+      final m = r.model;
+      expect(AdConfig.rewardedInGame, isTrue);
+      m.newClassicGame();
+      final before = m.savedClassic!.powerup(PowerupType.hammer);
+      expect(m.freePowerupOffered(inGame: true), isTrue);
+      expect(r.ads.rewardedShown, 0, reason: 'nothing before the tap');
+
+      expect(await m.claimFreePowerup(type: PowerupType.hammer, inGame: true), RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 1);
+      expect(m.savedClassic!.powerup(PowerupType.hammer), before + 1, reason: 'in the running game at once');
+      await _playOneMove(m);
+      expect(m.profile.powerups[PowerupType.hammer], before + 1, reason: 'kept after the next move');
+      expect(m.freePowerupsLeft, 2, reason: 'one budget with the Shop');
+      expect(grants(r).single, {'type': 'hammer', 'inGame': true});
+    });
+
+    test('with AdConfig.rewardedInGame off only Premium owners take it inside a game', () async {
+      final r = await _rig();
+      final m = r.model..rewardedInGame = false;
+      m.newClassicGame();
+      expect(m.freePowerupOffered(inGame: true), isFalse);
+      expect(await m.claimFreePowerup(inGame: true), isNull);
+      expect(r.ads.rewardedShown, 0);
+      expect(r.adEvents, isEmpty, reason: 'no ad inside a running game');
+      expect(m.freePowerupOffered(), isTrue, reason: 'the Shop still offers it');
+
+      m.profile.adsRemoved = true;
+      expect(m.freePowerupOffered(inGame: true), isTrue);
+      expect(await m.claimFreePowerup(inGame: true), RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 0);
+      expect(m.freePowerupsLeft, 2);
+    });
+
+    test('without consent nothing is asked for; Premium owners still get theirs', () async {
+      final r = await _rig(consent: _NoConsent());
+      final m = r.model;
+      expect(m.freePowerupOffered(), isFalse);
+      expect(await m.claimFreePowerup(), isNull);
+      expect(r.adEvents, isEmpty);
+      expect(m.freePowerupsLeft, 3);
+      m.profile.adsRemoved = true;
+      expect(await m.claimFreePowerup(), RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 0);
     });
   });
 

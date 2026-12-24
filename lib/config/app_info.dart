@@ -80,4 +80,15 @@ abstract final class AdConfig {
   /// A loaded ad older than this is replaced: AdMob ads expire after an
   /// hour.
   static const Duration rewardedMaxAge = Duration(minutes: 50);
+
+  /// Free power-ups a day (Istanbul day), for everyone: the Shop row and
+  /// the in-game refill share them. Premium owners get theirs at once, with
+  /// no ad, under the same cap, so packs and records keep their meaning.
+  static const int freePowerupsPerDay = 3;
+
+  /// The free power-up may be taken inside a running classic game as well:
+  /// for a free player it is the same opt-in rewarded ad, started only by
+  /// the tap, out of the same daily budget (karar 34). False restores "no ad
+  /// inside a running game": in a game only Premium owners can take it.
+  static const bool rewardedInGame = true;
 }

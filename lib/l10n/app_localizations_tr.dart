@@ -964,6 +964,14 @@ class L10nTr extends L10n {
   String get freeCtaNoAds => 'Al';
 
   @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · bugün $n hak kaldı';
+  }
+
+  @override
+  String get freeBackTomorrow => 'Bugünlük bitti, yarın yenilenir';
+
+  @override
   String get missionsToday => 'Günün görevleri';
 
   @override

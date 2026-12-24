@@ -1743,6 +1743,18 @@ abstract class L10n {
   /// **'Al'**
   String get freeCtaNoAds;
 
+  /// Subtitle of the Shop's free power-up row: the power-up one tap gives (the kind the player has fewest of) and how many of today's free power-ups are left (3 a day, for everyone).
+  ///
+  /// In tr, this message translates to:
+  /// **'+1 {name} · bugün {n} hak kaldı'**
+  String freeSubToday(String name, int n);
+
+  /// Subtitle of the Shop's free power-up row once today's free power-ups are used up; the row is no longer tappable and they come back the next day.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünlük bitti, yarın yenilenir'**
+  String get freeBackTomorrow;
+
   /// No description provided for @missionsToday.
   ///
   /// In tr, this message translates to:

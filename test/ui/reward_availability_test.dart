@@ -183,9 +183,10 @@ void main() {
         ..[PowerupType.hammer] = 2;
       await push(tester, MaterialPageRoute<void>(builder: (_) => const StoreScreen()));
       expect(_spinners, findsOneWidget);
-      await tapAndWait(tester, '+1 Joker');
+      await tapAndWait(tester, '+1 Joker · bugün 3 hak kaldı');
       expect(find.text(_l.rewardNotReady), findsOneWidget);
       expect(m.profile.powerups, {PowerupType.refresh: 3, PowerupType.joker: 0, PowerupType.hammer: 2});
+      expect(find.text('+1 Joker · bugün 3 hak kaldı'), findsOneWidget, reason: 'none of today used');
       await toastGone(tester);
 
       expect(ads.rewardedShown, 0);

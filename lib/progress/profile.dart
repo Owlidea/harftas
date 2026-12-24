@@ -50,7 +50,9 @@ class PlayerProfile {
     this.boardClears = 0,
     Set<String>? achievements,
     this.giftDay,
-  }) : powerups = powerups ?? {for (final t in PowerupType.values) t: 1},
+    this.freePowerupDay,
+    this.freePowerupsUsed = 0,
+  }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
        bestScores = bestScores ?? {},
        daily = daily ?? {},
        badges = badges ?? {},
@@ -66,6 +68,7 @@ class PlayerProfile {
     Set<String> strings(Object? o) => {for (final s in (o as List? ?? const [])) s as String};
     return PlayerProfile(
       totalXp: j['xp'] as int? ?? 0,
+      // Not [starterPowerups]: loading an old save never adds power-ups.
       powerups: {for (final t in PowerupType.values) t: ((j['powerups'] as Map?)?[t.name] as int?) ?? 1},
       adsRemoved: j['adsRemoved'] as bool? ?? false,
       sessions: j['sessions'] as int? ?? 0,
@@ -97,8 +100,15 @@ class PlayerProfile {
       boardClears: j['boardClears'] as int? ?? 0,
       achievements: strings(j['achievements']),
       giftDay: j['giftDay'] as String?,
+      freePowerupDay: j['freePuDay'] as String?,
+      freePowerupsUsed: j['freePuUsed'] as int? ?? 0,
     );
   }
+
+  /// Power-ups of each kind a new player starts with (1.2): enough to try
+  /// all three before they run short. Saved profiles keep their own counts;
+  /// a count missing from an old save still reads as 1, as it always did.
+  static const int starterPowerups = 3;
 
   /// v1: initial. Older files (v0 = no field) are read with defaults. Keys no
   /// longer read (1.1's end-of-game ad counter) are ignored and dropped on
@@ -147,6 +157,12 @@ class PlayerProfile {
 
   /// Day ([DayKey.toString]) the daily gift was last opened.
   String? giftDay;
+
+  /// Day ([DayKey.toString]) of the last free power-up, and how many were
+  /// claimed that day: the Shop row and the in-game refill share one daily
+  /// budget (AdConfig.freePowerupsPerDay, AppModel.freePowerupsLeft).
+  String? freePowerupDay;
+  int freePowerupsUsed;
 
   double get averageWordLength => totalWords == 0 ? 0 : totalLetters / totalWords;
 
@@ -204,6 +220,8 @@ class PlayerProfile {
     'boardClears': boardClears,
     'achievements': achievements.toList()..sort(),
     'giftDay': giftDay,
+    'freePuDay': freePowerupDay,
+    'freePuUsed': freePowerupsUsed,
   };
 }
 

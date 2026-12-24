@@ -53,11 +53,10 @@ class _StoreScreenState extends State<StoreScreen> {
     final route = ModalRoute.of(context);
     bool here() => mounted && (route?.isCurrent ?? true);
     // Exactly the type the row named before the tap.
-    final t = _scarcest(app.profile.powerups);
+    final t = app.scarcestPowerup;
     setState(() => _earning = true);
     // An ad that loads after the player left the Shop stays unshown.
-    final outcome = await app.watchRewarded(RewardPlacement.earnPowerup, stillWanted: here);
-    if (outcome == RewardOutcome.rewarded) app.addPowerup(t);
+    final outcome = await app.claimFreePowerup(type: t, stillWanted: here);
     if (!mounted) return;
     setState(() => _earning = false);
     switch (outcome) {
@@ -67,6 +66,8 @@ class _StoreScreenState extends State<StoreScreen> {
         if (here()) showGameToast(context, l.rewardNotReady, icon: AppIconName.info);
       case RewardOutcome.closedEarly:
         break; // closing the ad early is silent
+      case null:
+        break; // nothing was asked for: today's are used up (the row says so)
     }
   }
 
@@ -139,12 +140,11 @@ class _StoreScreenState extends State<StoreScreen> {
                 const SizedBox(height: Space.s3),
 
                 // ---------------------------------------------- free
-                // Hidden, never failing, where ads are not allowed.
+                // Hidden, never failing, where ads are not allowed. Capped
+                // for everyone; once today's are used up it says when more
+                // come.
                 if (app.rewardOffersVisible)
-                  _FreeRow(
-                    subtitle: l.earnedPowerup(powerupName(l, _scarcest(app.profile.powerups))),
-                    onTap: _earning ? null : _earn,
-                  ),
+                  _FreeRow(type: app.scarcestPowerup, left: app.freePowerupsLeft, busy: _earning, onTap: _earn),
 
                 const SizedBox(height: Space.s6),
                 Center(
@@ -166,11 +166,6 @@ class _StoreScreenState extends State<StoreScreen> {
     );
   }
 }
-
-/// What the free row gives: the type the player has fewest of (ties go in
-/// enum order).
-PowerupType _scarcest(Map<PowerupType, int> powerups) =>
-    PowerupType.values.reduce((a, b) => (powerups[a] ?? 0) <= (powerups[b] ?? 0) ? a : b);
 
 /// Shown instead of the purchase cards where no store exists (web).
 class _MobileOnlyNote extends StatelessWidget {
@@ -492,85 +487,128 @@ class _PackCard extends StatelessWidget {
   }
 }
 
-/// The opt-in free power-up (karar 34): [subtitle] names what it gives
-/// before the tap, and the CTA carries the ad badge (Premium for owners).
-/// [onTap] null: its rewarded call is running, the row is dimmed.
+/// The opt-in free power-up (karar 34), [left] of today's
+/// [AdConfig.freePowerupsPerDay]. While some are left it names what the tap
+/// gives ([type], with its artwork) and how many remain, and its CTA carries
+/// the ad badge (Premium for owners); [busy] (the rewarded call is running)
+/// dims it. With none left it turns quiet and neutral, with no CTA, no badge
+/// and no tap, and says when more come; its text keeps the palette's muted
+/// contrast instead of fading, as it may stay all day.
 class _FreeRow extends StatelessWidget {
-  const _FreeRow({required this.subtitle, required this.onTap});
-  final String subtitle;
-  final VoidCallback? onTap;
+  const _FreeRow({required this.type, required this.left, required this.busy, required this.onTap});
+  final PowerupType type;
+  final int left;
+  final bool busy;
+  final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
     final app = AppScope.of(context);
+    final usedUp = left <= 0;
+    final enabled = !usedUp && !busy;
     final c = powerupColor(context, PowerupType.hammer); // warm amber
-    final tap = onTap;
+    final subtitle = usedUp ? l.freeBackTomorrow : l.freeSubToday(powerupName(l, type), left);
+    final label = '${l.freeTitle}. $subtitle';
+    final change = context.reduceMotion ? Duration.zero : Motion.settle;
+    Widget gift(Color color) => ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: color);
+    final art = usedUp
+        ? Opacity(key: const ValueKey('usedUp'), opacity: 0.5, child: gift(p.inkMuted))
+        : Image.asset(
+            AssetPaths.powerupArtwork(powerupIcon(type)),
+            key: ValueKey(type),
+            width: 40,
+            height: 40,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => gift(c),
+          );
+    void activate() {
+      tapFeedback(context);
+      onTap();
+    }
+
     return Semantics(
-      button: true,
-      enabled: tap != null,
-      label: rewardSemantics(l, app, '${l.freeTitle}. $subtitle'),
+      button: !usedUp,
+      enabled: usedUp ? null : enabled,
+      // Nothing is paid for once today's are used up: no ad, no badge.
+      label: usedUp ? label : rewardSemantics(l, app, label),
+      // The InkWell's own action is excluded with its semantics.
+      onTap: enabled ? activate : null,
       excludeSemantics: true,
       child: AnimatedOpacity(
         duration: Motion.pick,
-        opacity: tap == null ? 0.45 : 1,
-        child: Material(
-          color: c.withValues(alpha: 0.10),
-          shape: RoundedRectangleBorder(
+        opacity: busy ? 0.45 : 1,
+        child: AnimatedContainer(
+          duration: change,
+          decoration: BoxDecoration(
+            color: usedUp ? p.surface : c.withValues(alpha: 0.10),
             borderRadius: BorderRadius.circular(Radii.xl),
-            side: BorderSide(color: c.withValues(alpha: 0.35)),
+            border: Border.all(color: usedUp ? p.divider : c.withValues(alpha: 0.35)),
           ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.xl),
-            onTap: tap == null
-                ? null
-                : () {
-                    tapFeedback(context);
-                    tap();
-                  },
-            child: Padding(
-              padding: const EdgeInsets.all(Space.s4),
-              child: Row(
-                children: [
-                  ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: c),
-                  const SizedBox(width: Space.s4),
-                  Expanded(
-                    // The CTA moves under the text when the two do not fit on
-                    // one line (small phones, large text, long translations).
-                    child: Wrap(
-                      alignment: WrapAlignment.spaceBetween,
-                      crossAxisAlignment: WrapCrossAlignment.center,
-                      spacing: Space.s3,
-                      runSpacing: Space.s2,
-                      children: [
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
-                            const SizedBox(height: 2),
-                            Text(subtitle, style: context.text.bodySmall),
-                          ],
-                        ),
-                        Container(
-                          padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
-                          decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-                          child: Row(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.xl),
+              onTap: enabled ? activate : null,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 40,
+                      child: AnimatedSwitcher(duration: change, child: art),
+                    ),
+                    const SizedBox(width: Space.s3),
+                    Expanded(
+                      // The CTA moves under the text when the two do not fit on
+                      // one line (small phones, large text, long translations).
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: Space.s3,
+                        runSpacing: Space.s2,
+                        children: [
+                          Column(
                             mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                l.freeCtaNoAds,
-                                style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
+                                l.freeTitle,
+                                style: context.text.labelLarge!.copyWith(
+                                  fontSize: 16,
+                                  color: usedUp ? p.inkMuted : null,
+                                ),
                               ),
-                              const SizedBox(width: Space.s2),
-                              rewardTag(app, onAccent: true),
+                              const SizedBox(height: 2),
+                              Text(subtitle, style: context.text.bodySmall),
                             ],
                           ),
-                        ),
-                      ],
+                          if (!usedUp)
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
+                              decoration: BoxDecoration(
+                                color: p.accent,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l.freeCtaNoAds,
+                                    style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
+                                  ),
+                                  const SizedBox(width: Space.s2),
+                                  rewardTag(app, onAccent: true),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
