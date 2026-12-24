@@ -440,8 +440,9 @@ class _Hud extends StatelessWidget {
             );
           },
         ),
+        // The record of the game's own word language (karar 30).
         if (s.mode == GameMode.classic)
-          Text('${l.best} ${math.max(app.profile.bestScore, s.score)}', style: context.text.bodySmall),
+          Text('${l.best} ${math.max(app.profile.bestScoreFor(s.language), s.score)}', style: context.text.bodySmall),
       ],
     );
     final children = <Widget>[
@@ -710,6 +711,10 @@ class _GameOverPanel extends StatelessWidget {
     final r = controller.endResult;
     final daily = s.mode == GameMode.daily;
     final record = r?.newRecord ?? false;
+    // The classic record of this game's word language (karar 30). A previewed
+    // result leaves the profile alone, so until the game is recorded this is
+    // still the record to beat.
+    final best = app.profile.bestScoreFor(s.language);
 
     // Only what this game earned, at most two short lines.
     final earned = <String>[
@@ -764,11 +769,7 @@ class _GameOverPanel extends StatelessWidget {
             ),
             if (!record) ...[
               const SizedBox(height: Space.s1),
-              Text(
-                l.bestChip(math.max(app.profile.bestScore, s.score)),
-                textAlign: TextAlign.center,
-                style: context.text.bodySmall,
-              ),
+              Text(l.bestChip(math.max(best, s.score)), textAlign: TextAlign.center, style: context.text.bodySmall),
             ],
           ],
           const SizedBox(height: Space.s5),
@@ -820,14 +821,7 @@ class _GameOverPanel extends StatelessWidget {
           ],
           if (!daily && r != null) ...[
             const SizedBox(height: Space.s4),
-            _NextGoalRow(
-              NextGoal.pick(
-                score: s.score,
-                best: app.profile.bestScore,
-                missions: r.missionsAfter,
-                totalXp: r.totalXpAfter,
-              ),
-            ),
+            _NextGoalRow(NextGoal.pick(score: s.score, best: best, missions: r.missionsAfter, totalXp: r.totalXpAfter)),
           ],
           const SizedBox(height: Space.s5),
           if (daily) ...[

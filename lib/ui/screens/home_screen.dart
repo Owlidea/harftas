@@ -89,6 +89,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final today = app.today;
     final streak = app.profile.streak.displayed(today);
     final level = Levels.fromTotalXp(app.profile.totalXp).level;
+    // Records are kept per word language (karar 30): the chip shows the one
+    // new games here play for.
+    final best = app.profile.bestScoreFor(app.wordLanguage.code);
 
     final Widget actions;
     if (app.loadError != null) {
@@ -204,8 +207,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 text: l.dailyStreakChip(streak),
                                 highlight: app.profile.streak.atRisk(today),
                               ),
-                            if (app.profile.bestScore > 0)
-                              InfoChip(icon: AppIconName.stats, text: l.bestChip(app.profile.bestScore)),
+                            if (best > 0) InfoChip(icon: AppIconName.stats, text: l.bestChip(best)),
                           ],
                         ),
                       const Spacer(flex: 3),

@@ -1,6 +1,6 @@
 // Shared test rig: an AppModel started the way the app starts it, over
-// in-memory storage and fake services, and a bot that plays a classic game
-// to its end.
+// in-memory storage and fake services, and a greedy bot that plays a classic
+// game to its end or picks one move at a time.
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
@@ -69,19 +69,7 @@ GameState finishedClassicGame(AppModel m, {int seed = 7}) {
   final e = m.engine!;
   var s = e.newGame(seed: seed, mode: GameMode.classic, startedAt: m.clock(), powerups: Map.of(m.profile.powerups));
   while (!s.isOver) {
-    PlaceAction? best;
-    var bs = -1;
-    for (var p = 0; p < s.hand.length; p++) {
-      final piece = s.hand[p];
-      if (piece == null) continue;
-      for (final pos in Placement.positions(s.grid, piece.shape)) {
-        final v = e.preview(s, p, pos.x, pos.y)!.score.total;
-        if (v > bs) {
-          bs = v;
-          best = PlaceAction(p, pos.x, pos.y);
-        }
-      }
-    }
+    final best = greedyPlacement(e, s);
     if (best == null) {
       s = e.apply(s, const EndAction()).state;
       break;
@@ -89,4 +77,23 @@ GameState finishedClassicGame(AppModel m, {int seed = 7}) {
     s = e.apply(s, best).state;
   }
   return s;
+}
+
+/// The greedy bot's move in [s]: the placement that scores the most right
+/// now (the first one found on a tie), or null when no piece fits.
+PlaceAction? greedyPlacement(GameEngine e, GameState s) {
+  PlaceAction? best;
+  var bs = -1;
+  for (var p = 0; p < s.hand.length; p++) {
+    final piece = s.hand[p];
+    if (piece == null) continue;
+    for (final pos in Placement.positions(s.grid, piece.shape)) {
+      final v = e.preview(s, p, pos.x, pos.y)!.score.total;
+      if (v > bs) {
+        bs = v;
+        best = PlaceAction(p, pos.x, pos.y);
+      }
+    }
+  }
+  return best;
 }

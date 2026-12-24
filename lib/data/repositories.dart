@@ -17,8 +17,9 @@ class GameRepository {
   Future<void> saveClassic(GameState s) => _store.write(_classic, s.toJson());
   Future<void> clearClassic() => _store.delete(_classic);
 
-  Future<GameState?> loadDaily(DayKey d, [String language = 'tr']) =>
-      _store.read(_daily(d, language), GameState.fromJson);
+  /// No default language: a screen showing the English or German puzzle must
+  /// not read the Turkish one.
+  Future<GameState?> loadDaily(DayKey d, String language) => _store.read(_daily(d, language), GameState.fromJson);
   Future<void> saveDaily(DayKey d, GameState s) => _store.write(_daily(d, s.language), s.toJson());
 
   Future<void> save(GameState s, DayKey? daily) => s.mode == GameMode.daily ? saveDaily(daily!, s) : saveClassic(s);

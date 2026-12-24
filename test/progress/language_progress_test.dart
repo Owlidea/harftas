@@ -6,6 +6,7 @@ import 'package:harfblok/core/core.dart';
 import 'package:harfblok/progress/achievements.dart';
 import 'package:harfblok/progress/calendar.dart';
 import 'package:harfblok/progress/missions.dart';
+import 'package:harfblok/progress/next_goal.dart';
 import 'package:harfblok/progress/profile.dart';
 import 'package:harfblok/progress/progression.dart';
 import 'package:harfblok/progress/summaries.dart';
@@ -39,6 +40,24 @@ void main() {
     final back = PlayerProfile.fromJson(p.toJson());
     expect(back.bestScoreFor('en'), 300);
     expect(back.bestScoreFor('tr'), 500);
+  });
+
+  test('the next goal after a near miss is the record of the language played', () {
+    final p = PlayerProfile();
+    Progression.applyGameEnd(p, Wordbook(), _game('tr', GameMode.classic, 2000, ['KAR']), _day);
+    Progression.applyGameEnd(p, Wordbook(), _game('en', GameMode.classic, 800, ['CAT']), _day);
+    NextGoal after600(String language) =>
+        NextGoal.pick(score: 600, best: p.bestScoreFor(language), missions: const [], totalXp: 0);
+
+    // "200 points to your best score": the English record, not the Turkish 2000.
+    expect(
+      after600('en'),
+      isA<RecordGoal>().having((g) => g.pointsLeft, 'pointsLeft', 200).having((g) => g.fraction, 'fraction', 0.75),
+    );
+    // The same 600 in Turkish is far from 2000: no record is dangled.
+    expect(after600('tr'), isNot(isA<RecordGoal>()));
+    // No German record yet, and the Turkish one never stands in for it.
+    expect(after600('de'), isA<LevelGoal>());
   });
 
   test('each language has its own daily result; the streak moves once a day', () {

@@ -113,7 +113,8 @@ class _DailyScreenState extends State<DailyScreen> {
                   ),
                   const SizedBox(height: Space.s4),
                   FutureBuilder(
-                    future: app.services.games.loadDaily(today),
+                    // Today's puzzle in the word language, as dailyGame() opens it.
+                    future: app.services.games.loadDaily(today, app.wordLanguage.code),
                     builder: (context, snap) {
                       final saved = snap.data;
                       final hands = saved == null ? 0 : saved.handCounter.clamp(0, limit);

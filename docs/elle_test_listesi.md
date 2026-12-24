@@ -20,6 +20,11 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
 - [ ] Günlük: kart, takvim (önceki aylara geçiş), seri, koruma hakkı, rozetler; bitince paylaşım
       kartında kelimeler yok, yalnızca en uzun kelimenin harf sayısı var.
 - [ ] İlk günlük bitince bildirim izni bağlamıyla sorulur (ilk açılışta değil).
+- [ ] Ayarlar → Kelime dili English ya da Deutsch: ana ekrandaki rekor çipi, oyundaki "Best"/"Rekord" sayısı,
+      duraklatma ve oyun sonu o dilin rekorunu gösterir, Türkçe rekoru değil; o dilde rekor yoksa çip görünmez.
+      Rekorun yakınında bitince alt satır o dilin rekoruna kalanı yazar ("140 points to your best score").
+      Günlük ekranı o dilin yarım kalan bulmacasını gösterir ("Hand 5/20 · … points", "Continue"). Türkçeye
+      dönünce rekor ve günlük ilerleme eskisi gibi.
 - [ ] Görevler, Kelime Defteri, İstatistikler, Ayarlar, Mağaza, Hakkında/Lisanslar.
 - [ ] Boş durumlar: yeni kurulumda Defter ve İstatistikler.
 
