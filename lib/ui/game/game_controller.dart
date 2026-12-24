@@ -129,6 +129,11 @@ class GameController extends ChangeNotifier {
     highlightAt.fillRange(0, 64, _never);
     clearAt.fillRange(0, 64, _never);
     phase = _phaseFor(state);
+    // Power-ups added from outside play (a purchase, a gift, a late approval)
+    // reach the classic game shown here at once, not after its next move.
+    // Every non-tutorial controller listens; [adoptGrants] takes classic
+    // games only.
+    if (!tutorial) app.inventoryVersion.addListener(_onInventory);
     if (state.isOver) _onGameOver(initial: true);
   }
 
@@ -763,7 +768,6 @@ class GameController extends ChangeNotifier {
       _logAnalytics(action, summary);
       if (action is! ContinueAction && action is! EndAction) {
         final rec = app.recordMove(summary);
-        _adoptGrants();
         for (final m in rec.missions) {
           toasts.add(MissionToast(m));
         }
@@ -777,6 +781,10 @@ class GameController extends ChangeNotifier {
           if (!reduceMotion) effects.add(const OverlayFx(AssetPaths.fxLevelUp));
         }
       }
+      // What the save and this move's rewards added to the saved game (the
+      // listener took most of it already; Devam Et's catch-up comes only
+      // from the save): this game owns it from now on.
+      adoptGrants();
     }
 
     _timers.add(Timer(Duration(microseconds: ((end - t0) * 1000).round()), () => _finish(action, events)));
@@ -820,13 +828,37 @@ class GameController extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Rewards paid mid-game (missions, levels, the weekly goal) are recorded
-  /// in the saved classic game by the app model; pick that state up so the
-  /// new powerups are usable now and survive the next save.
-  void _adoptGrants() {
+  /// The app model records every grant in the saved classic game: rewards a
+  /// move pays (missions, levels, the weekly goal), power-ups added from
+  /// outside play (purchases, gifts), and what Devam Et catches up on. When
+  /// [AppModel.savedClassic] is this very game followed only by such grants,
+  /// take it over, so the power-ups are usable now and survive the next
+  /// save. True when the state changed. Only identity, counts and the few
+  /// new actions are checked, so it is cheap enough for every inventory
+  /// change.
+  bool adoptGrants() {
     final saved = app.savedClassic;
-    if (tutorial || _state.mode != GameMode.classic || saved == null || identical(saved, _state)) return;
-    if (saved.seed == _state.seed && saved.actions.length > _state.actions.length) _state = saved;
+    final mine = _state.actions;
+    if (tutorial || _state.mode != GameMode.classic || saved == null || identical(saved, _state)) return false;
+    if (saved.seed != _state.seed || saved.actions.length <= mine.length) return false;
+    // The same history (shared action objects), then nothing but grants.
+    if (mine.isNotEmpty && !identical(saved.actions[mine.length - 1], mine.last)) return false;
+    for (var i = mine.length; i < saved.actions.length; i++) {
+      if (saved.actions[i] is! GrantAction) return false;
+    }
+    _state = saved;
+    return true;
+  }
+
+  /// [AppModel.inventoryVersion] changed. A grant leaves board and hand as
+  /// they were, so the phase is re-derived only when the player is idle or
+  /// stuck: never while a move resolves (this also runs inside [_apply],
+  /// when the move's rewards are recorded), a piece is dragged, a target is
+  /// picked or the game is over.
+  void _onInventory() {
+    if (_disposed || !adoptGrants()) return;
+    if (phase == UiPhase.idle || phase == UiPhase.stuck) phase = _phaseFor(_state);
+    notifyListeners();
   }
 
   UiPhase _phaseFor(GameState s) => switch (s.status) {
@@ -870,6 +902,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    app.inventoryVersion.removeListener(_onInventory);
     for (final t in _timers) {
       t.cancel();
     }

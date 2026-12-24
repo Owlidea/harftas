@@ -55,6 +55,14 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     her güçlendirici (görev, seviye, haftalık ödül, satın alma, hediye) oyuna `GrantAction` olarak
     kaydedilir. Önceden bu ödüller bir sonraki hamlede oyunun eski sayılarıyla eziliyor, satın alınan
     paketler de süren oyuna devam edilince kayboluyordu.
+    1.2 eki (24 Aralık 2026): oyun ekranı `AppModel.inventoryVersion`'ı dinler; oyun açıkken gelen
+    güçlendirici (ör. oyun içinde alınan paket) hamle beklemeden oyuna geçer (`GameController.adoptGrants`);
+    hamle çözülürken, blok sürüklenirken ya da hedef seçilirken akış bozulmaz. Açılışta kayıtlı klasik oyun
+    geri yüklenene kadar gelen güçlendiriciler onu bekler: mağazanın teslim ettiği paketler sıraya alınır,
+    oyuncunun o arada kazandıkları (günlük hediye, ücretsiz güçlendirici) profile hemen yazılır ve oyuna
+    saklanır. Yükleme başarısız olursa bekleyenler "Tekrar dene"yi bekler; ana menü de kayıtlı oyun gelmeden
+    oyun başlatmaz. Oyun sonu ekranındayken gelen güçlendirici (ör. 2× XP'nin seviye ödülü) "Devam Et" ile
+    geri gelen oyuna eklenir.
 27. Dosya kayıtları belge başına sıraya alınır (`FileBackend`). Üst üste binen iki yazma aynı geçici
     dosyayı paylaşıyor ve bozuk kayıt (dolayısıyla profil sıfırlanması) üretebiliyordu.
 28. Küçük ekran güvencesi (25 Kasım 2026): 360×640 ve 375×667'de, en büyük yazı boyutuyla (1,35) ana

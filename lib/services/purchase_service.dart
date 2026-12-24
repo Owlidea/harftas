@@ -52,11 +52,25 @@ class NoPurchaseService implements PurchaseService {
 }
 
 class FakePurchaseService implements PurchaseService {
+  FakePurchaseService({this.grantOnInit = const []});
+
+  /// Product ids delivered as restored grants when [init] runs, the way a
+  /// store reports at launch what it already knows of (such as Premium
+  /// bought before a reinstall). Tests use it for grants that arrive while
+  /// the app model is still starting up.
+  final List<String> grantOnInit;
+
   final _grants = StreamController<PurchaseGrant>.broadcast();
   final Set<String> _owned = {};
 
   @override
-  Future<void> init() async {}
+  Future<void> init() async {
+    for (final id in grantOnInit) {
+      if (id == AppInfo.productRemoveAds) _owned.add(id);
+      _grants.add(PurchaseGrant(id, restored: true));
+    }
+  }
+
   @override
   bool get supported => true;
   @override

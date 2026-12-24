@@ -57,6 +57,8 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] **Envanter:** oyun sürerken mağazadan paket al / reklamla güçlendirici kazan → oyuna dön, bir hamle
       yap → sayılar düşmemiş olmalı; uygulamayı kapatıp aç → hâlâ doğru.
 - [ ] Oyun sırasında görev tamamla → kazanılan güçlendirici hemen sayaca eklenir ve sonraki hamlede kalır.
+- [ ] Oyun sonunda "2× XP" seviye atlatır ve seviye ödülü bir güçlendiriciyse, ardından "Devam Et" de → o
+      güçlendirici oyunun çubuğunda görünür ve sonraki hamlede kalır.
 - [ ] Görevler: "Haftalık hedef" kartı, kalan gün; tamamlanınca 300 XP + her güçlendiriciden 1.
 - [ ] İstatistikler → Başarımlar: ilerleme çubukları; kazanılan başarım oyun sonunda satır olarak görünür.
 - [ ] Ayarlar → Tahta zemini: kilitliler seviye yazısıyla; seçilen zemin oyunda görünür (açık ve koyu tema).

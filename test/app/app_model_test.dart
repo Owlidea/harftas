@@ -80,21 +80,6 @@ class _NoConsent implements ConsentService {
 DailyStreak _brokenStreak(DayKey today) =>
     DailyStreak(current: 9, best: 9, lastPlayed: today.addDays(-3), shieldMonthUsed: today.monthKey);
 
-/// Plays the first legal placement and saves, like the game screen does.
-Future<GameState> _playOneMove(AppModel m) async {
-  final s = m.savedClassic!;
-  for (var p = 0; p < s.hand.length; p++) {
-    final piece = s.hand[p];
-    if (piece == null) continue;
-    final pos = Placement.positions(s.grid, piece.shape);
-    if (pos.isEmpty) continue;
-    final next = m.engine!.apply(s, PlaceAction(p, pos.first.x, pos.first.y)).state;
-    await m.saveGame(next, null);
-    return next;
-  }
-  fail('no legal move');
-}
-
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -111,7 +96,7 @@ void main() {
       expect(m.profile.powerups[PowerupType.hammer], start + 5);
       expect(m.savedClassic!.powerup(PowerupType.hammer), start + 5, reason: 'usable in the running game');
 
-      final next = await _playOneMove(m);
+      final next = await playOneMove(m);
       expect(m.profile.powerups[PowerupType.hammer], start + 5, reason: 'the save must not roll the inventory back');
       expect(next.actions.whereType<GrantAction>(), hasLength(1));
 
@@ -140,7 +125,7 @@ void main() {
         expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
         expect(m.savedClassic!.powerup(t), start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
       }
-      await _playOneMove(m);
+      await playOneMove(m);
       for (final t in PowerupType.values) {
         expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsSmallAmount, reason: 'after a move: ${t.name}');
       }
@@ -160,7 +145,7 @@ void main() {
       expect(rec.missions, hasLength(1));
       expect(m.profile.powerups[PowerupType.refresh], before + 1);
       expect(m.savedClassic!.powerup(PowerupType.refresh), before + 1);
-      await _playOneMove(m);
+      await playOneMove(m);
       expect(m.profile.powerups[PowerupType.refresh], before + 1);
     });
 
@@ -409,7 +394,7 @@ void main() {
       expect(await m.claimFreePowerup(type: PowerupType.hammer, inGame: true), RewardOutcome.rewarded);
       expect(r.ads.rewardedShown, 1);
       expect(m.savedClassic!.powerup(PowerupType.hammer), before + 1, reason: 'in the running game at once');
-      await _playOneMove(m);
+      await playOneMove(m);
       expect(m.profile.powerups[PowerupType.hammer], before + 1, reason: 'kept after the next move');
       expect(m.freePowerupsLeft, 2, reason: 'one budget with the Shop');
       expect(grants(r).single, {'type': 'hammer', 'inGame': true});

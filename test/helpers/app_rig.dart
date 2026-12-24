@@ -22,11 +22,12 @@ import 'package:harfblok/services/purchase_service.dart';
 ///
 /// Every service is a fake unless given: [FakeAdsService] (an ad is always
 /// ready and pays at once), [FakePurchaseService], [MemoryAnalytics], no
-/// consent prompt, no notifications, silent audio, no haptics, and a
-/// [JsonStore] over a fresh [MemoryBackend]. Pass the ones a test inspects or
-/// scripts, and a [store] to start from saved data. [clock] defaults to the
-/// wall clock. Consent has been asked and the ad SDK started
-/// ([AppModel.adsStarted]), so rewarded offers show as they would in play.
+/// consent prompt, no notifications, silent audio, no haptics, the console
+/// [crash] reporter, and a [JsonStore] over a fresh [MemoryBackend]. Pass the
+/// ones a test inspects or scripts, and a [store] to start from saved data.
+/// [clock] defaults to the wall clock. Consent has been asked and the ad SDK
+/// started ([AppModel.adsStarted]), so rewarded offers show as they would in
+/// play.
 Future<AppModel> buildTestApp({
   AdsService? ads,
   PurchaseService? purchases,
@@ -35,20 +36,52 @@ Future<AppModel> buildTestApp({
   HapticsService? haptics,
   AudioService? audio,
   Analytics? analytics,
+  CrashReporter? crash,
   DateTime Function()? clock,
   JsonStore? store,
 }) async {
+  final m = newTestModel(
+    ads: ads,
+    purchases: purchases,
+    consent: consent,
+    notifications: notifications,
+    haptics: haptics,
+    audio: audio,
+    analytics: analytics,
+    crash: crash,
+    clock: clock,
+    store: store,
+  );
+  await m.init(rootBundle);
+  await m.adsStarted;
+  return m;
+}
+
+/// The model [buildTestApp] starts, before `init`: for a test that starts it
+/// itself, say from an asset bundle that holds the dictionaries back.
+AppModel newTestModel({
+  AdsService? ads,
+  PurchaseService? purchases,
+  ConsentService? consent,
+  NotificationService? notifications,
+  HapticsService? haptics,
+  AudioService? audio,
+  Analytics? analytics,
+  CrashReporter? crash,
+  DateTime Function()? clock,
+  JsonStore? store,
+}) {
   TestWidgetsFlutterBinding.ensureInitialized(); // rootBundle needs a binding
-  const crash = ConsoleCrashReporter();
-  final s = store ?? JsonStore(MemoryBackend(), crash: crash);
-  final m = AppModel(
+  final reporter = crash ?? const ConsoleCrashReporter();
+  final s = store ?? JsonStore(MemoryBackend(), crash: reporter);
+  return AppModel(
     AppServices(
       games: GameRepository(s),
       profiles: ProfileRepository(s),
       audio: audio ?? SilentAudioService(),
       haptics: haptics ?? NoHaptics(),
       analytics: analytics ?? MemoryAnalytics(),
-      crash: crash,
+      crash: reporter,
       ads: ads ?? FakeAdsService(),
       purchases: purchases ?? FakePurchaseService(),
       notifications: notifications ?? NoopNotifications(),
@@ -56,9 +89,6 @@ Future<AppModel> buildTestApp({
     ),
     clock: clock,
   );
-  await m.init(rootBundle);
-  await m.adsStarted;
-  return m;
 }
 
 /// A classic game in [m]'s word language, played to its end by a greedy bot
@@ -96,4 +126,20 @@ PlaceAction? greedyPlacement(GameEngine e, GameState s) {
     }
   }
   return best;
+}
+
+/// Plays the first legal placement in [m]'s saved classic game and saves it,
+/// as the game screen does after a move; returns the new state.
+Future<GameState> playOneMove(AppModel m) async {
+  final s = m.savedClassic!;
+  for (var p = 0; p < s.hand.length; p++) {
+    final piece = s.hand[p];
+    if (piece == null) continue;
+    final pos = Placement.positions(s.grid, piece.shape);
+    if (pos.isEmpty) continue;
+    final next = m.engineFor(s.language)!.apply(s, PlaceAction(p, pos.first.x, pos.first.y)).state;
+    await m.saveGame(next, null);
+    return next;
+  }
+  fail('no legal move');
 }

@@ -75,6 +75,12 @@ class AppModel extends ChangeNotifier {
   Object? loadError;
   StreamSubscription<PurchaseGrant>? _purchaseSub;
 
+  /// Bumped whenever power-ups are added to the inventory (a purchase, a
+  /// gift, a reward), with or without a classic game in progress. A game
+  /// screen listens, so a grant shows in its game at once and survives the
+  /// next move (karar 26).
+  final ValueNotifier<int> inventoryVersion = ValueNotifier(0);
+
   // Per word language (karar 29), loaded on first use.
   final Map<String, LoadedData> _data = {};
   final Map<String, GameEngine> _engines = {};
@@ -113,7 +119,11 @@ class AppModel extends ChangeNotifier {
   bool profileLoaded = false;
 
   DayKey get today => DayKey.istanbul(clock());
-  bool get ready => engine != null;
+
+  /// The dictionaries of [wordLanguage] are loaded and the saved classic game
+  /// is restored. Only then can a game start: one started earlier would be
+  /// replaced by the saved game once it is restored.
+  bool get ready => engine != null && _gamesRestored;
 
   Future<void> init(AssetBundle bundle) async {
     settings = await services.profiles.loadSettings();
@@ -160,6 +170,7 @@ class AppModel extends ChangeNotifier {
     _bundle = bundle;
     loadError = null;
     notifyListeners();
+    var restored = false;
     try {
       await _ensureLanguage(wordLanguage);
       // The saved classic game may be in another language than new games.
@@ -178,11 +189,63 @@ class AppModel extends ChangeNotifier {
           savedClassic = e.revalidate(saved);
         }
       }
+      restored = true;
     } on Object catch (e, st) {
       loadError = e;
       services.crash.record(e, st, reason: 'data load');
     }
+    // A failed load keeps what waits for the saved game until a retry
+    // restores it: given to the profile alone now, it would be undone the
+    // moment that game comes back with its old counts.
+    if (restored) _onGamesRestored();
     notifyListeners();
+  }
+
+  // ------------------------------------------------ grants during startup
+
+  /// True once [loadData] has restored the saved classic game, or found none
+  /// to restore. Before that a power-up given to the profile alone would be
+  /// lost: the saved game comes back with its old counts, and its next move
+  /// copies them over the profile.
+  bool _gamesRestored = false;
+
+  /// Store grants that arrived before that, in order ([_whenGamesRestored]).
+  final List<void Function()> _queuedGrants = [];
+
+  /// Power-ups given before that (the gift and the Shop work while the
+  /// dictionaries load). The profile has them already; the saved game gets
+  /// them as soon as it is restored.
+  final Map<PowerupType, int> _heldForSavedGame = {};
+
+  /// Runs [grant] once the saved classic game is restored, or at once when
+  /// it already is. Packs the store delivers go through here: nothing of
+  /// them is applied or saved before that, so the app closing meanwhile
+  /// never leaves one half-granted. Flags such as Premium do not wait.
+  void _whenGamesRestored(void Function() grant) {
+    if (_gamesRestored) {
+      grant();
+    } else {
+      _queuedGrants.add(grant);
+    }
+  }
+
+  /// The saved classic game is back, or there is none: the power-ups held
+  /// for it go in, then the queued grants, in the order they came.
+  void _onGamesRestored() {
+    if (_heldForSavedGame.isNotEmpty) {
+      _grantRunningGame(Map.of(_heldForSavedGame));
+      _heldForSavedGame.clear();
+    }
+    _gamesRestored = true;
+    final queued = List.of(_queuedGrants);
+    _queuedGrants.clear();
+    for (final grant in queued) {
+      try {
+        grant();
+      } on Object catch (e, st) {
+        services.crash.record(e, st, reason: 'queued grant');
+      }
+    }
   }
 
   /// Loads the dictionaries, engine and Kelime Defteri of [language] once.
@@ -235,17 +298,22 @@ class AppModel extends ChangeNotifier {
   }
 
   void _onPurchase(PurchaseGrant g) {
+    if (!g.restored) services.analytics.log(AnalyticsEvent.purchase, {'product': g.productId});
     switch (g.productId) {
       case AppInfo.productRemoveAds:
         profile.adsRemoved = true;
+        unawaited(saveProfile());
       case AppInfo.productPowerupsSmall:
-        _addAllPowerups(AppInfo.powerupsSmallAmount);
+        _grantPack(AppInfo.powerupsSmallAmount);
       case AppInfo.productPowerupsLarge:
-        _addAllPowerups(AppInfo.powerupsLargeAmount);
+        _grantPack(AppInfo.powerupsLargeAmount);
     }
-    if (!g.restored) services.analytics.log(AnalyticsEvent.purchase, {'product': g.productId});
-    unawaited(saveProfile());
   }
+
+  void _grantPack(int each) => _whenGamesRestored(() {
+    _addAllPowerups(each);
+    unawaited(saveProfile());
+  });
 
   void _addAllPowerups(int n) => _inventory(() {
     for (final t in PowerupType.values) {
@@ -261,22 +329,34 @@ class AppModel extends ChangeNotifier {
   /// Runs [change], which may add powerups to the profile, then records
   /// whatever it added in the classic game in progress. That game owns the
   /// counts while it runs ([saveGame] copies them back after every move), so
-  /// without this a reward or purchase would vanish on the next move.
+  /// without this a reward or purchase would vanish on the next move. Until
+  /// init has restored the saved game they are held for it instead. Either
+  /// way [inventoryVersion] tells an open game screen.
   T _inventory<T>(T Function() change) {
     final before = Map.of(profile.powerups);
     final out = change();
-    final running = savedClassic;
-    final e = running == null ? null : _engines[running.language];
-    if (running == null || running.isOver || e == null) return out;
     final added = {
       for (final t in PowerupType.values)
         if ((profile.powerups[t] ?? 0) > (before[t] ?? 0)) t: (profile.powerups[t] ?? 0) - (before[t] ?? 0),
     };
     if (added.isEmpty) return out;
+    if (_gamesRestored) {
+      _grantRunningGame(added);
+    } else {
+      added.forEach((t, n) => _heldForSavedGame[t] = (_heldForSavedGame[t] ?? 0) + n);
+    }
+    if (!_disposed) inventoryVersion.value++;
+    return out;
+  }
+
+  /// Records [added] in the classic game in progress, if there is one.
+  void _grantRunningGame(Map<PowerupType, int> added) {
+    final running = savedClassic;
+    final e = running == null ? null : _engines[running.language];
+    if (running == null || running.isOver || e == null) return;
     final next = e.apply(running, GrantAction(added)).state;
     savedClassic = next;
     unawaited(services.games.saveClassic(next));
-    return out;
   }
 
   /// XP earned outside a game result (rewarded "2x XP", gifts). Returns the
@@ -454,15 +534,35 @@ class AppModel extends ChangeNotifier {
   bool get dailyDoneToday => profile.dailyFor(today, wordLanguage.code) != null;
 
   /// Persists an in-progress game and syncs the classic powerup inventory.
+  /// A game that Devam Et brought back is saved with what the profile gained
+  /// meanwhile: the state saved may then be [s] plus a grant, which the game
+  /// screen takes over at once (GameController.adoptGrants).
   Future<void> saveGame(GameState s, DayKey? dailyDay) async {
-    if (s.mode == GameMode.classic) {
-      savedClassic = s.isOver ? null : s;
+    var game = s;
+    if (game.mode == GameMode.classic) {
+      if (savedClassic == null && !game.isOver && game.actions.lastOrNull is ContinueAction) {
+        game = _withProfileSurplus(game);
+      }
+      savedClassic = game.isOver ? null : game;
       for (final t in PowerupType.values) {
-        profile.powerups[t] = s.powerup(t);
+        profile.powerups[t] = game.powerup(t);
       }
       unawaited(services.profiles.saveProfile(profile));
     }
-    await services.games.save(s, dailyDay);
+    await services.games.save(game, dailyDay);
+  }
+
+  /// [s] with a grant of whatever the profile holds beyond it. While a game
+  /// sits on its game-over sheet none is running, so a power-up granted then
+  /// (a 2× XP level-up reward, a purchase approved late) reaches only the
+  /// profile, which had the game's counts; Devam Et must not undo it.
+  GameState _withProfileSurplus(GameState s) {
+    final e = _engines[s.language];
+    final extra = {
+      for (final t in PowerupType.values)
+        if ((profile.powerups[t] ?? 0) > s.powerup(t)) t: (profile.powerups[t] ?? 0) - s.powerup(t),
+    };
+    return e == null || extra.isEmpty ? s : e.apply(s, GrantAction(extra)).state;
   }
 
   /// Missions progress after each action.
@@ -585,6 +685,7 @@ class AppModel extends ChangeNotifier {
     _disposed = true;
     _purchaseSub?.cancel();
     services.audio.dispose();
+    inventoryVersion.dispose();
     super.dispose();
   }
 }
