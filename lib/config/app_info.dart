@@ -35,6 +35,14 @@ abstract final class AppInfo {
   /// Powerups granted per pack (each of the three types).
   static const int powerupsSmallAmount = 3;
   static const int powerupsLargeAmount = 10;
+
+  /// Powerups of each type in pack [productId]; null for a product that is
+  /// no pack.
+  static int? packEach(String productId) => switch (productId) {
+    productPowerupsSmall => powerupsSmallAmount,
+    productPowerupsLarge => powerupsLargeAmount,
+    _ => null,
+  };
 }
 
 /// RevenueCat public SDK keys (Project settings -> API keys). They are meant

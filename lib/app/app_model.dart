@@ -139,7 +139,9 @@ class AppModel extends ChangeNotifier {
     services.analytics.log(AnalyticsEvent.appOpen, {'session': profile.sessions});
 
     _purchaseSub = services.purchases.grants.listen(_onPurchase);
-    unawaited(services.purchases.init());
+    // Not awaited: prices are fetched once the store has started, so an
+    // in-game offer can show them at once.
+    _purchasesInit = _startStore();
     unawaited(services.audio.init().then((_) => _applySettings()));
     unawaited(services.notifications.init());
     _adsInit = _initAds();
@@ -297,8 +299,112 @@ class AppModel extends ChangeNotifier {
     await services.profiles.saveProfile(profile);
   }
 
+  // ------------------------------------------------------------ purchases
+
+  /// Completes once the store has started ([PurchaseService.init]); price
+  /// fetches wait for it.
+  final Completer<void> _storeStarted = Completer<void>();
+  Future<void>? _purchasesInit;
+  List<StoreProduct> _products = const [];
+  Future<void>? _productsFetch;
+  String? _purchasing;
+  Future<RestoreOutcome>? _restoring;
+
+  /// Completes once the store has started and its products were first
+  /// fetched. The app never waits for it; tests do.
+  Future<void> get purchasesStarted => _purchasesInit ?? Future<void>.value();
+
+  Future<void> _startStore() async {
+    try {
+      await services.purchases.init();
+    } on Object catch (e, st) {
+      services.crash.record(e, st, reason: 'purchases init');
+    }
+    if (!_storeStarted.isCompleted) _storeStarted.complete();
+    await refreshProducts();
+  }
+
+  /// What the store sells, with live prices, fetched at launch and whenever
+  /// a screen asks ([refreshProducts]), so any offer can show its price at
+  /// once. Empty until the first fetch, and while the store has had nothing
+  /// to sell.
+  List<StoreProduct> get products => _products;
+
+  /// True once a fetch has finished, even an empty one: with no [products]
+  /// then, the store is unavailable.
+  bool get productsLoaded => _productsLoaded;
+  bool _productsLoaded = false;
+
+  /// A fetch is running.
+  bool get productsLoading => _productsFetch != null;
+
+  /// Product [id] as the store sells it, or null (not sold, or not fetched).
+  StoreProduct? productFor(String id) => _products.where((p) => p.id == id).firstOrNull;
+
+  /// The store's localised price of [id], e.g. "₺19,99", or null.
+  String? priceOf(String id) => productFor(id)?.price;
+
+  /// Fetches [products] again once the store has started; a call while a
+  /// fetch runs joins it. An empty answer keeps what an earlier fetch found:
+  /// the store can still sell it. Listeners hear only after the fetch, so a
+  /// screen may call this from initState.
+  Future<void> refreshProducts() => _productsFetch ??= _fetchProducts();
+
+  Future<void> _fetchProducts() async {
+    try {
+      if (!_storeStarted.isCompleted) await _storeStarted.future;
+      // Future.sync: even a store that throws at once answers later, never
+      // during the caller's build.
+      final fresh = await Future.sync(services.purchases.products);
+      if (fresh.isNotEmpty || _products.isEmpty) _products = List.unmodifiable(fresh);
+    } on Object catch (e, st) {
+      services.crash.record(e, st, reason: 'products');
+    } finally {
+      _productsLoaded = true;
+      _productsFetch = null;
+      if (!_disposed) notifyListeners();
+    }
+  }
+
+  /// The product whose purchase is running, or null. One purchase at a
+  /// time: every buy button waits meanwhile.
+  String? get purchasing => _purchasing;
+
+  /// Buys [id] ([PurchaseService.buy]); whatever it delivers comes through
+  /// the store's grants. Logged with [entry], the place the offer was
+  /// opened from ('store', ...) and how it ended. While another purchase
+  /// runs nothing is asked of the store: cancelled.
+  Future<PurchaseOutcome> buy(String id, {required String entry}) async {
+    if (_purchasing != null) return PurchaseOutcome.cancelled;
+    _purchasing = id;
+    if (!_disposed) notifyListeners();
+    var outcome = PurchaseOutcome.failed;
+    try {
+      outcome = await services.purchases.buy(id);
+    } on Object catch (e, st) {
+      services.crash.record(e, st, reason: 'purchase $id');
+    } finally {
+      _purchasing = null;
+      if (!_disposed) notifyListeners();
+    }
+    services.analytics.log(AnalyticsEvent.purchase, {'product': id, 'entry': entry, 'outcome': outcome.name});
+    return outcome;
+  }
+
+  /// Asks the store what this account owns ([PurchaseService.restore]);
+  /// Premium comes back through the grants. A call while one runs joins it.
+  Future<RestoreOutcome> restorePurchases() => _restoring ??= _restore().whenComplete(() => _restoring = null);
+
+  Future<RestoreOutcome> _restore() async {
+    try {
+      return await services.purchases.restore();
+    } on Object catch (e, st) {
+      services.crash.record(e, st, reason: 'restore');
+      return RestoreOutcome.failed;
+    }
+  }
+
   void _onPurchase(PurchaseGrant g) {
-    if (!g.restored) services.analytics.log(AnalyticsEvent.purchase, {'product': g.productId});
     switch (g.productId) {
       case AppInfo.productRemoveAds:
         profile.adsRemoved = true;

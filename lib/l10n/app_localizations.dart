@@ -1587,11 +1587,29 @@ abstract class L10n {
   /// **'her birinden {n}'**
   String packEachShort(int n);
 
-  /// No description provided for @packLargestTag.
+  /// Tag on the large power-up pack, shown in capitals, only when one power-up in it costs at least 10% less than in the small pack at the store's live prices; never shown otherwise (no fake discounts).
   ///
   /// In tr, this message translates to:
-  /// **'En büyük'**
-  String get packLargestTag;
+  /// **'En avantajlı'**
+  String get packBestValue;
+
+  /// Line under each power-up pack: what one power-up in it costs, e.g. 'tanesi ₺1,67'. {price} is formatted in the store's currency.
+  ///
+  /// In tr, this message translates to:
+  /// **'tanesi {price}'**
+  String packPerUnit(String price);
+
+  /// Toast after a power-up pack was bought: {n} of each of the three power-ups were added.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paket eklendi: her birinden +{n}'**
+  String packGranted(int n);
+
+  /// Toast after a purchase whose payment waits for approval (iOS Ask to Buy, a pending Google Play payment); what was bought is added once the payment is approved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ödeme onay bekliyor; onaylanınca eklenecek.'**
+  String get purchasePending;
 
   /// No description provided for @packsTitle.
   ///

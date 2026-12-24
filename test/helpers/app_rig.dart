@@ -27,7 +27,8 @@ import 'package:harfblok/services/purchase_service.dart';
 /// ones a test inspects or scripts, and a [store] to start from saved data.
 /// [clock] defaults to the wall clock. Consent has been asked and the ad SDK
 /// started ([AppModel.adsStarted]), so rewarded offers show as they would in
-/// play.
+/// play, and the store's products are fetched ([AppModel.purchasesStarted]),
+/// as they are soon after launch.
 Future<AppModel> buildTestApp({
   AdsService? ads,
   PurchaseService? purchases,
@@ -54,6 +55,7 @@ Future<AppModel> buildTestApp({
   );
   await m.init(rootBundle);
   await m.adsStarted;
+  await m.purchasesStarted;
   return m;
 }
 

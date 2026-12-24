@@ -915,7 +915,20 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get packLargestTag => 'Biggest';
+  String get packBestValue => 'Best value';
+
+  @override
+  String packPerUnit(String price) {
+    return '$price each';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Pack added: +$n of each';
+  }
+
+  @override
+  String get purchasePending => 'Payment pending. It will arrive once approved.';
 
   @override
   String get packsTitle => 'Power-up packs';

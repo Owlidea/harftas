@@ -8,11 +8,19 @@ import '../config/app_info.dart';
 import 'crash_reporter.dart';
 
 class StoreProduct {
-  const StoreProduct(this.id, this.price);
+  const StoreProduct(this.id, this.price, {this.amount, this.currencyCode});
   final String id;
 
   /// Localised price string from the store, e.g. "₺49,99".
   final String price;
+
+  /// [price] as a number in [currencyCode], e.g. 49.99, when the store gives
+  /// one. A pack's per-power-up price and its best-value tag need both and
+  /// are left out without them.
+  final double? amount;
+
+  /// ISO 4217 code of [price], e.g. "TRY".
+  final String? currencyCode;
 }
 
 /// Delivered purchase (new or restored). The app grants the content.
@@ -22,13 +30,51 @@ class PurchaseGrant {
   final bool restored;
 }
 
+/// How a [PurchaseService.buy] ended. Only [purchased] delivers anything;
+/// the player is told about every other outcome but [cancelled].
+enum PurchaseOutcome {
+  /// Paid: a [PurchaseGrant] was emitted (for Premium only once its
+  /// entitlement is really active).
+  purchased,
+
+  /// The player closed the store's purchase sheet. Nothing to say.
+  cancelled,
+
+  /// The store took the order, but the payment waits for approval (iOS Ask
+  /// to Buy, a pending Google Play payment). It arrives once approved.
+  pending,
+
+  /// Nothing was bought: no store, no such product, a network or store
+  /// error.
+  failed,
+}
+
+/// What a [PurchaseService.restore] found.
+enum RestoreOutcome {
+  /// Premium is active: restored now, or owned already.
+  premium,
+
+  /// The store answered and holds no Premium for this account.
+  none,
+
+  /// The store could not be asked (offline, not set up); nothing changed.
+  failed,
+}
+
 /// In-app purchases behind an interface (spec 12). Restore is mandatory.
 abstract interface class PurchaseService {
   Future<void> init();
   Stream<PurchaseGrant> get grants;
+
+  /// What the store sells, with live prices; empty when it cannot say.
   Future<List<StoreProduct>> products();
-  Future<bool> buy(String productId);
-  Future<void> restore();
+
+  /// Buys [productId]; see [PurchaseOutcome].
+  Future<PurchaseOutcome> buy(String productId);
+
+  /// Asks the store again what this account owns. Premium comes back
+  /// through [grants], as at launch.
+  Future<RestoreOutcome> restore();
 
   /// False where no store exists (web release): purchase UI is replaced by a
   /// "available in the mobile app" note.
@@ -44,15 +90,22 @@ class NoPurchaseService implements PurchaseService {
   @override
   Future<List<StoreProduct>> products() async => const [];
   @override
-  Future<bool> buy(String productId) async => false;
+  Future<PurchaseOutcome> buy(String productId) async => PurchaseOutcome.failed;
   @override
-  Future<void> restore() async {}
+  Future<RestoreOutcome> restore() async => RestoreOutcome.failed;
   @override
   bool get supported => false;
 }
 
 class FakePurchaseService implements PurchaseService {
-  FakePurchaseService({this.grantOnInit = const []});
+  FakePurchaseService({this.grantOnInit = const [], List<StoreProduct>? catalog}) : catalog = catalog ?? defaultCatalog;
+
+  /// The three products at their Turkish prices.
+  static const defaultCatalog = [
+    StoreProduct(AppInfo.productRemoveAds, '₺49,99', amount: 49.99, currencyCode: 'TRY'),
+    StoreProduct(AppInfo.productPowerupsSmall, '₺19,99', amount: 19.99, currencyCode: 'TRY'),
+    StoreProduct(AppInfo.productPowerupsLarge, '₺49,99', amount: 49.99, currencyCode: 'TRY'),
+  ];
 
   /// Product ids delivered as restored grants when [init] runs, the way a
   /// store reports at launch what it already knows of (such as Premium
@@ -60,13 +113,34 @@ class FakePurchaseService implements PurchaseService {
   /// the app model is still starting up.
   final List<String> grantOnInit;
 
+  /// What [products] answers; empty: the store has nothing to sell now
+  /// (offline, no offering).
+  List<StoreProduct> catalog;
+
+  /// What every [buy] returns until changed. Only purchased delivers, and
+  /// owns Premium.
+  PurchaseOutcome nextOutcome = PurchaseOutcome.purchased;
+
+  /// Makes [restore] fail, as offline.
+  bool restoreFails = false;
+
+  /// When set, [buy], [products] and [restore] wait for it before they
+  /// answer: a test holds a purchase, a price fetch or a restore open.
+  Future<void>? hold;
+
+  /// Calls of [buy] so far.
+  int buyCalls = 0;
+
+  /// What this account owns at the store; [restore] brings it back. A test
+  /// may add Premium bought "on another device".
+  final Set<String> owned = {};
+
   final _grants = StreamController<PurchaseGrant>.broadcast();
-  final Set<String> _owned = {};
 
   @override
   Future<void> init() async {
     for (final id in grantOnInit) {
-      if (id == AppInfo.productRemoveAds) _owned.add(id);
+      if (id == AppInfo.productRemoveAds) owned.add(id);
       _grants.add(PurchaseGrant(id, restored: true));
     }
   }
@@ -77,24 +151,30 @@ class FakePurchaseService implements PurchaseService {
   Stream<PurchaseGrant> get grants => _grants.stream;
 
   @override
-  Future<List<StoreProduct>> products() async => const [
-    StoreProduct(AppInfo.productRemoveAds, '₺49,99'),
-    StoreProduct(AppInfo.productPowerupsSmall, '₺19,99'),
-    StoreProduct(AppInfo.productPowerupsLarge, '₺49,99'),
-  ];
-
-  @override
-  Future<bool> buy(String productId) async {
-    if (productId == AppInfo.productRemoveAds) _owned.add(productId);
-    _grants.add(PurchaseGrant(productId, restored: false));
-    return true;
+  Future<List<StoreProduct>> products() async {
+    await hold;
+    return List.of(catalog);
   }
 
   @override
-  Future<void> restore() async {
-    for (final id in _owned) {
+  Future<PurchaseOutcome> buy(String productId) async {
+    buyCalls++;
+    await hold;
+    final outcome = nextOutcome;
+    if (outcome != PurchaseOutcome.purchased) return outcome;
+    if (productId == AppInfo.productRemoveAds) owned.add(productId);
+    _grants.add(PurchaseGrant(productId, restored: false));
+    return outcome;
+  }
+
+  @override
+  Future<RestoreOutcome> restore() async {
+    await hold;
+    if (restoreFails) return RestoreOutcome.failed;
+    for (final id in owned) {
       _grants.add(PurchaseGrant(id, restored: true));
     }
+    return owned.contains(AppInfo.productRemoveAds) ? RestoreOutcome.premium : RestoreOutcome.none;
   }
 }
 
@@ -135,8 +215,11 @@ class RevenueCatPurchaseService implements PurchaseService {
     }
   }
 
+  static bool _premiumActive(rc.CustomerInfo info) =>
+      info.entitlements.active.containsKey(RevenueCatConfig.premiumEntitlement);
+
   void _syncPremium(rc.CustomerInfo info, {bool restored = true}) {
-    if (info.entitlements.active.containsKey(RevenueCatConfig.premiumEntitlement)) {
+    if (_premiumActive(info)) {
       _grants.add(PurchaseGrant(AppInfo.productRemoveAds, restored: restored));
     }
   }
@@ -166,7 +249,15 @@ class RevenueCatPurchaseService implements PurchaseService {
         final id = _ourId(p);
         if (id != null) _packages[id] = p;
       }
-      return [for (final e in _packages.entries) StoreProduct(e.key, e.value.storeProduct.priceString)];
+      return [
+        for (final MapEntry(key: id, value: p) in _packages.entries)
+          StoreProduct(
+            id,
+            p.storeProduct.priceString,
+            amount: p.storeProduct.price > 0 ? p.storeProduct.price : null,
+            currencyCode: p.storeProduct.currencyCode.isEmpty ? null : p.storeProduct.currencyCode,
+          ),
+      ];
     } on Object catch (e, st) {
       crash.record(e, st, reason: 'revenuecat offerings');
       return const [];
@@ -174,36 +265,49 @@ class RevenueCatPurchaseService implements PurchaseService {
   }
 
   @override
-  Future<bool> buy(String productId) async {
-    if (!_ready) return false;
+  Future<PurchaseOutcome> buy(String productId) async {
+    if (!_ready) return PurchaseOutcome.failed;
     if (!_packages.containsKey(productId)) await products();
     final pkg = _packages[productId];
-    if (pkg == null) return false;
+    if (pkg == null) return PurchaseOutcome.failed;
     try {
       final result = await rc.Purchases.purchase(rc.PurchaseParams.package(pkg));
-      if (productId == AppInfo.productRemoveAds) {
+      if (productId == AppInfo.productRemoveAds && !_premiumActive(result.customerInfo)) {
         // Grant only when the entitlement is really active.
-        final active = result.customerInfo.entitlements.active.containsKey(RevenueCatConfig.premiumEntitlement);
-        if (!active) return false;
+        crash.log('revenuecat: $productId bought, but the premium entitlement is not active');
+        return PurchaseOutcome.failed;
       }
       _grants.add(PurchaseGrant(productId, restored: false));
-      return true;
+      return PurchaseOutcome.purchased;
     } on PlatformException catch (e) {
       final code = rc.PurchasesErrorHelper.getErrorCode(e);
-      if (code != rc.PurchasesErrorCode.purchaseCancelledError) {
-        crash.log('revenuecat purchase $productId failed: $code ${e.message}');
+      switch (code) {
+        case rc.PurchasesErrorCode.purchaseCancelledError:
+          return PurchaseOutcome.cancelled;
+        case rc.PurchasesErrorCode.paymentPendingError:
+          // iOS Ask to Buy, a pending Play payment: it comes once approved.
+          return PurchaseOutcome.pending;
+        case rc.PurchasesErrorCode.productAlreadyPurchasedError when productId == AppInfo.productRemoveAds:
+          // Owned already (bought on another device, or before a reinstall):
+          // restoring brings it to this one.
+          return await restore() == RestoreOutcome.premium ? PurchaseOutcome.purchased : PurchaseOutcome.failed;
+        default:
+          crash.log('revenuecat purchase $productId failed: $code ${e.message}');
+          return PurchaseOutcome.failed;
       }
-      return false;
     }
   }
 
   @override
-  Future<void> restore() async {
-    if (!_ready) return;
+  Future<RestoreOutcome> restore() async {
+    if (!_ready) return RestoreOutcome.failed;
     try {
-      _syncPremium(await rc.Purchases.restorePurchases());
+      final info = await rc.Purchases.restorePurchases();
+      _syncPremium(info);
+      return _premiumActive(info) ? RestoreOutcome.premium : RestoreOutcome.none;
     } on PlatformException catch (e) {
       crash.log('revenuecat restore failed: ${rc.PurchasesErrorHelper.getErrorCode(e)} ${e.message}');
+      return RestoreOutcome.failed;
     }
   }
 }

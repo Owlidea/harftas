@@ -14,7 +14,7 @@ import '../../progress/progression.dart';
 import '../components/app_icon.dart';
 import '../../core/config/balance_config.dart';
 import '../../core/text/word_language.dart';
-import '../components/overlays.dart';
+import '../components/packs.dart';
 import '../components/segmented.dart';
 import '../components/widgets.dart';
 import '../game/board_art.dart';
@@ -331,12 +331,8 @@ class SettingsScreen extends StatelessWidget {
                   ListRow(
                     icon: AppIconName.store,
                     title: l.restorePurchases,
-                    onTap: () async {
-                      await app.services.purchases.restore();
-                      if (context.mounted) {
-                        showGameToast(context, l.restoreDone);
-                      }
-                    },
+                    // Says what it found, as the Shop's does.
+                    onTap: () => unawaited(restoreWithFeedback(context)),
                   ),
                 ListRow(
                   icon: AppIconName.lock,

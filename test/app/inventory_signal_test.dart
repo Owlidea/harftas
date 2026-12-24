@@ -195,7 +195,7 @@ void main() {
       addTearDown(c.dispose);
       final start = Map.of(c.state.powerups);
 
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), isTrue);
+      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
       await Future<void>.delayed(Duration.zero);
       for (final t in PowerupType.values) {
         expect(c.state.powerup(t), start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
@@ -395,7 +395,7 @@ void main() {
 
       // The gift chip and the Shop work meanwhile.
       final gift = m.openDailyGift()!;
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), isTrue);
+      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
       await Future<void>.delayed(Duration.zero);
       final other = PowerupType.values.firstWhere((t) => t != gift);
       expect(m.profile.powerups[gift], left.powerup(gift) + 1, reason: 'the gift is in the profile at once');
@@ -552,7 +552,7 @@ void main() {
       expect(hammer(start), findsOneWidget);
 
       // An in-game offer sells it; the store delivers it with the game open.
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), isTrue);
+      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
       await tester.pump();
       final now = start + AppInfo.powerupsSmallAmount;
       expect(hammer(now), findsOneWidget, reason: 'on the bar without a move');

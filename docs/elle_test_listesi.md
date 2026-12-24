@@ -66,12 +66,35 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Günlük ekranında seri varken alev canlıdır; "Hareketi azalt" açıkken sabittir.
 - [ ] Küçük telefon + en büyük yazı: oyun sonu paneli taşmaz, gerekirse kayar.
 
+## Mağaza ve satın alma (1.2)
+- [ ] Fiyatlar mağazadan gelir; her paketin altında tek güçlendiricinin fiyatı yazar ("tanesi ₺1,67" gibi).
+      Büyük pakette "EN AVANTAJLI" etiketi yalnızca tanesi en az %10 ucuzsa görünür; "EN BÜYÜK" etiketi yok.
+      Envanterde her güçlendiricinin 3D resmi ve ne yaptığını anlatan tek satır var.
+- [ ] Fiyatlar yüklenirken düğmelerde "…" yok: fiyatın yerinde kıpırdamayan yuvarlak bir çubuk durur, düğmeler
+      basılmaz.
+- [ ] Lisans test hesabıyla paket al: "Paket eklendi: her birinden +3" (büyükte +10), hediye kutusu açılır,
+      sayılar hemen artar. "Hareketi azalt" açıkken kutu açılmaz, yazı yine çıkar.
+- [ ] Premium al: taçlı "Teşekkürler!", kart "Reklamsız sürümdesin" olur.
+- [ ] Satın alma penceresini kapat (iptal): hiçbir uyarı çıkmaz, hiçbir şey verilmez.
+- [ ] Bekleyen ödeme (Play'de "Slow test card", iOS'ta Ask to Buy): "Ödeme onay bekliyor; onaylanınca
+      eklenecek." Başarısız ödeme ya da uçak modu: "Mağaza şu an kullanılamıyor. Daha sonra tekrar dene."
+- [ ] Bir satın alma sürerken o düğmede dönen gösterge, öbür satın al düğmeleri soluk ve basılmaz.
+- [ ] "Satın almaları geri yükle" (Mağaza ve Ayarlar): Premium'lu hesapta taçlı "Satın almalar kontrol
+      edildi."; satın alması olmayan hesapta aynı yazı tik ile; çevrimdışıyken "Mağaza şu an kullanılamıyor…".
+      Beklerken düğmede küçük bir gösterge.
+- [ ] Uygulamayı uçak modunda aç, Mağaza'ya gir: paketlerin ve Premium kartının yerinde tek bir uyarı ve
+      "Tekrar dene"; hiç satın al düğmesi yok. Ağı aç, "Tekrar dene" → fiyatlar gelir. Premium sahibi kartını
+      yine görür.
+
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.
 - [ ] VoiceOver / TalkBack, ödüllü düğmeler: ücretsiz oyuncuda "Devam Et, reklam gösterilir. …" ve
       "XP'yi ikiye katla, reklam gösterilir"; Premium'da "Devam Et, Premium ile anında. …". Rozet ayrıca okunmaz.
       Mağaza satırı: "Ücretsiz güçlendirici. +1 Joker · bugün 3 hak kaldı, reklam gösterilir"; haklar bitince
       düğme olarak değil, "Ücretsiz güçlendirici. Bugünlük bitti, yarın yenilenir" diye okunur.
+- [ ] VoiceOver / TalkBack, Mağaza paketleri: "Küçük paket, her birinden 3, tanesi ₺2,22", düğme "Küçük paket,
+      Satın al, ₺19,99"; büyük pakette etiket de okunur ("…, En avantajlı"). Envanter: "Yenile, 3 adet. Eldeki
+      blokları yeni bir elle değiştirir."
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).

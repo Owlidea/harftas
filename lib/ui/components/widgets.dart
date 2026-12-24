@@ -633,3 +633,105 @@ String powerupName(L10n l, PowerupType type) => switch (type) {
   PowerupType.joker => l.powerupJoker,
   PowerupType.hammer => l.powerupHammer,
 };
+
+/// One line on what [type] does.
+String powerupDescription(L10n l, PowerupType type) => switch (type) {
+  PowerupType.refresh => l.powerupRefreshDesc,
+  PowerupType.joker => l.powerupJokerDesc,
+  PowerupType.hammer => l.powerupHammerDesc,
+};
+
+/// A power-up's full-colour 3D artwork, or its line icon in [color] (default
+/// [powerupColor]) where the artwork is missing. Decorative: the label
+/// beside it names the power-up.
+class PowerupArt extends StatelessWidget {
+  const PowerupArt(this.type, {super.key, this.size = 40, this.color});
+  final PowerupType type;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = powerupIcon(type);
+    return Image.asset(
+      AssetPaths.powerupArtwork(icon),
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: AppIcon(icon, size: size * 0.7, color: color ?? powerupColor(context, type)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet text action below the main ones ("Satın almaları geri yükle"):
+/// a muted label with no fill or border, on a 44 pt touch target, 45%
+/// opacity while disabled. [busy]: its work is running; a small spinner
+/// stands before the label (a still ring with reduce motion) and taps do
+/// nothing meanwhile.
+class QuietButton extends StatelessWidget {
+  const QuietButton({super.key, required this.label, required this.onPressed, this.icon, this.busy = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AppIconName? icon;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final enabled = onPressed != null && !busy;
+    final lead = busy
+        ? SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(
+              value: context.reduceMotion ? 0.75 : null,
+              strokeWidth: 2,
+              color: p.inkMuted,
+            ),
+          )
+        : (icon == null ? null : AppIcon(icon!, size: 18, color: p.inkMuted));
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: _Pressable(
+        onTap: enabled
+            ? () {
+                tapFeedback(context);
+                onPressed!();
+              }
+            : null,
+        child: AnimatedOpacity(
+          duration: Motion.pick,
+          opacity: onPressed == null ? 0.45 : 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.touch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (lead != null) ...[lead, const SizedBox(width: Space.s2)],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: context.text.labelLarge!.copyWith(color: p.inkMuted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

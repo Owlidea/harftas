@@ -126,6 +126,22 @@ Anahtar yoksa mağaza ekranı "şu an kullanılamıyor" durumunu gösterir; oyun
 - Kontrol et: üç ürün fiyatıyla görünüyor; `remove_ads` alınca reklamlar kalkıyor; uygulamayı
   silip kurunca Ayarlar → **Satın almaları geri yükle** reklamsızlığı geri getiriyor;
   güçlendirici paketleri her alımda sayıları artırıyor. RevenueCat → Customers'ta işlemler görünüyor.
+- Satın almanın her sonu oyuncuya ayrı söylenir (1.2), lisans test hesabıyla tek tek dene:
+  - **Başarılı:** paket → "Paket eklendi: her birinden +3" (büyükte +10), sayılar hemen artar;
+    Premium → taçlı "Teşekkürler!", kart "Reklamsız sürümdesin" olur.
+  - **İptal:** Play / App Store penceresini kapat → hiçbir uyarı çıkmaz, hiçbir şey verilmez.
+  - **Bekleyen ödeme:** Play test kartlarından "Slow test card, approves after a few minutes"
+    (iOS'ta Sandbox'ta Ask to Buy) → "Ödeme onay bekliyor; onaylanınca eklenecek." Onaydan sonra
+    Premium kendiliğinden açılır.
+  - **Başarısız:** "Test card, always declines" ya da uçak modu → "Mağaza şu an kullanılamıyor.
+    Daha sonra tekrar dene."; hiçbir şey verilmez.
+  - **Zaten sahip:** Premium'u almış hesapla yeniden "Satın al" → geri yükleme devreye girer,
+    Premium açılır.
+  - **Geri yükle:** Premium'lu hesapta taçlı "Satın almalar kontrol edildi.", satın alması olmayan
+    hesapta aynı yazı tik ile, çevrimdışıyken "Mağaza şu an kullanılamıyor…".
+- Fiyatlar: her paketin altındaki "tanesi …" satırı mağazanın para birimiyle yazılır; "En avantajlı"
+  etiketi yalnızca büyük paketin tanesi küçüğünkinden en az %10 ucuzsa çıkar. Fiyatları
+  değiştirirsen bu oranı yeniden kontrol et.
 
 ## 6. Gizlilik beyanları
 

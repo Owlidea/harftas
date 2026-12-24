@@ -881,7 +881,20 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get packLargestTag => 'En büyük';
+  String get packBestValue => 'En avantajlı';
+
+  @override
+  String packPerUnit(String price) {
+    return 'tanesi $price';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Paket eklendi: her birinden +$n';
+  }
+
+  @override
+  String get purchasePending => 'Ödeme onay bekliyor; onaylanınca eklenecek.';
 
   @override
   String get packsTitle => 'Güçlendirici paketleri';

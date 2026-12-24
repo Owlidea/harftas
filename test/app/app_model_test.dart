@@ -1,6 +1,8 @@
 // App-level flows that cross the profile, the saved game and the services:
 // inventory while a classic game is running, the starting power-ups, the
-// daily free power-ups and the rewarded extras.
+// daily free power-ups, the rewarded extras and the store.
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
@@ -43,11 +45,11 @@ class _Rig {
   ];
 }
 
-Future<_Rig> _rig({FakeAdsService? ads, ConsentService? consent}) async {
+Future<_Rig> _rig({FakeAdsService? ads, ConsentService? consent, FakePurchaseService? purchases}) async {
   _now = _start;
   final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
   final a = ads ?? FakeAdsService();
-  final purchases = FakePurchaseService();
+  purchases ??= FakePurchaseService();
   final analytics = MemoryAnalytics();
   final m = await buildTestApp(
     ads: a,
@@ -611,4 +613,138 @@ void main() {
       expect(c.toasts, isEmpty, reason: 'nobody left to tell');
     });
   });
+
+  group('the store', () {
+    List<Map<String, Object?>> purchaseEvents(_Rig r) => [
+      for (final (name, params) in r.analytics.events)
+        if (name == AnalyticsEvent.purchase) params,
+    ];
+
+    test('products and prices are fetched at launch, ready for any offer', () async {
+      final r = await _rig();
+      final m = r.model;
+      expect(m.productsLoaded, isTrue);
+      expect(m.productsLoading, isFalse);
+      expect(m.products.map((p) => p.id), [
+        AppInfo.productRemoveAds,
+        AppInfo.productPowerupsSmall,
+        AppInfo.productPowerupsLarge,
+      ]);
+      expect(m.priceOf(AppInfo.productPowerupsSmall), '₺19,99');
+      expect(m.productFor(AppInfo.productPowerupsLarge)!.amount, 49.99);
+      expect(m.productFor(AppInfo.productPowerupsLarge)!.currencyCode, 'TRY');
+      expect(m.priceOf('not_sold'), isNull);
+    });
+
+    test('a refresh tells listeners; an empty answer keeps the prices found before', () async {
+      final r = await _rig();
+      final m = r.model;
+      var heard = 0;
+      m.addListener(() => heard++);
+      r.purchases.catalog = const [];
+      await m.refreshProducts();
+      expect(heard, 1, reason: 'a screen hears that the fetch ended');
+      expect(m.priceOf(AppInfo.productPowerupsSmall), '₺19,99', reason: 'a blip offline hides nothing');
+
+      r.purchases.catalog = const [
+        StoreProduct(AppInfo.productPowerupsSmall, '₺24,99', amount: 24.99, currencyCode: 'TRY'),
+      ];
+      await m.refreshProducts();
+      expect(m.priceOf(AppInfo.productPowerupsSmall), '₺24,99', reason: 'fresh prices replace the old');
+      expect(m.priceOf(AppInfo.productRemoveAds), isNull);
+    });
+
+    test('a store with nothing to sell is loaded, and empty', () async {
+      final r = await _rig(purchases: FakePurchaseService(catalog: const []));
+      expect(r.model.productsLoaded, isTrue);
+      expect(r.model.products, isEmpty);
+    });
+
+    test('a refresh while one runs joins it', () async {
+      final r = await _rig();
+      final gate = Completer<void>();
+      r.purchases.hold = gate.future;
+      final first = r.model.refreshProducts();
+      expect(r.model.refreshProducts(), same(first));
+      expect(r.model.productsLoading, isTrue);
+      gate.complete();
+      await first;
+      expect(r.model.productsLoading, isFalse);
+    });
+
+    test('each purchase is logged with its entry and outcome; only a purchase grants', () async {
+      final r = await _rig();
+      final m = r.model;
+      final start = Map.of(m.profile.powerups);
+      for (final outcome in [PurchaseOutcome.cancelled, PurchaseOutcome.pending, PurchaseOutcome.failed]) {
+        r.purchases.nextOutcome = outcome;
+        expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'store'), outcome);
+        await Future<void>.delayed(Duration.zero);
+        expect(m.profile.powerups, start, reason: '${outcome.name} grants nothing');
+      }
+      r.purchases.nextOutcome = PurchaseOutcome.purchased;
+      expect(await m.buy(AppInfo.productPowerupsLarge, entry: 'refill'), PurchaseOutcome.purchased);
+      await Future<void>.delayed(Duration.zero);
+      for (final t in PowerupType.values) {
+        expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsLargeAmount, reason: t.name);
+      }
+      expect(purchaseEvents(r), [
+        {'product': AppInfo.productPowerupsSmall, 'entry': 'store', 'outcome': 'cancelled'},
+        {'product': AppInfo.productPowerupsSmall, 'entry': 'store', 'outcome': 'pending'},
+        {'product': AppInfo.productPowerupsSmall, 'entry': 'store', 'outcome': 'failed'},
+        {'product': AppInfo.productPowerupsLarge, 'entry': 'refill', 'outcome': 'purchased'},
+      ]);
+    });
+
+    test('one purchase at a time: a second tap asks the store nothing', () async {
+      final r = await _rig();
+      final m = r.model;
+      final gate = Completer<void>();
+      r.purchases.hold = gate.future;
+      final first = m.buy(AppInfo.productPowerupsLarge, entry: 'store');
+      expect(m.purchasing, AppInfo.productPowerupsLarge);
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'store'), PurchaseOutcome.cancelled);
+      expect(r.purchases.buyCalls, 1);
+      gate.complete();
+      expect(await first, PurchaseOutcome.purchased);
+      expect(m.purchasing, isNull);
+      expect(purchaseEvents(r), hasLength(1), reason: 'the ignored tap is not a purchase');
+    });
+
+    test('a store that throws is a failed purchase', () async {
+      final r = await _rig(purchases: _ThrowingPurchases());
+      expect(await r.model.buy(AppInfo.productRemoveAds, entry: 'store'), PurchaseOutcome.failed);
+      expect(r.model.purchasing, isNull);
+      expect(r.model.profile.adsRemoved, isFalse);
+      expect(await r.model.restorePurchases(), RestoreOutcome.failed);
+    });
+
+    test('restore says whether Premium came back, or that the store was not reached', () async {
+      final r = await _rig();
+      final m = r.model;
+      expect(await m.restorePurchases(), RestoreOutcome.none);
+      expect(m.profile.adsRemoved, isFalse);
+
+      r.purchases.owned.add(AppInfo.productRemoveAds); // bought on another device
+      final gate = Completer<void>();
+      r.purchases.hold = gate.future;
+      final restoring = m.restorePurchases();
+      expect(m.restorePurchases(), same(restoring), reason: 'a second tap joins the first');
+      gate.complete();
+      expect(await restoring, RestoreOutcome.premium);
+      await Future<void>.delayed(Duration.zero);
+      expect(m.profile.adsRemoved, isTrue);
+
+      r.purchases.restoreFails = true;
+      expect(await m.restorePurchases(), RestoreOutcome.failed);
+    });
+  });
+}
+
+/// A store whose every call throws, as a plugin error might.
+class _ThrowingPurchases extends FakePurchaseService {
+  @override
+  Future<PurchaseOutcome> buy(String productId) async => throw StateError('store');
+  @override
+  Future<RestoreOutcome> restore() async => throw StateError('store');
 }

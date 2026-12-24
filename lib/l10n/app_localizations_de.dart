@@ -920,7 +920,20 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get packLargestTag => 'Größtes';
+  String get packBestValue => 'Bester Preis';
+
+  @override
+  String packPerUnit(String price) {
+    return '$price pro Stück';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Paket hinzugefügt: +$n von jedem';
+  }
+
+  @override
+  String get purchasePending => 'Zahlung ausstehend. Kommt, sobald sie freigegeben ist.';
 
   @override
   String get packsTitle => 'Power-up-Pakete';
