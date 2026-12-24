@@ -42,7 +42,8 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       "Sıradaki hedef" satırı ve çubuğu görünür.
 - [ ] Oyun sonu "Devam Et": "Tekrar Oyna"nın altında çerçeveli düğme, başlığın yanında REKLAM rozeti.
 - [ ] Ana ekran "Hediye" çipi: kutu açılır, +1 güçlendirici gelir. Önde "Tamam", altında REKLAM rozetli
-      "Bir tane daha al" ikinciyi verir. Çip aynı gün bir daha görünmez, ertesi gün geri gelir.
+      "Bir tane daha al" ikinciyi verir. Çip aynı gün bir daha görünmez, ertesi gün geri gelir. Premium'da kutu
+      hemen +2 verir, altında "Premium: iki kat" ve PREMIUM rozeti; "Bir tane daha al" düğmesi yok.
 - [ ] Seri kurtarma: en az 3 günlük seriyi boz (cihaz tarihini 3 gün ilerlet) → Günlük ekranında
       "serin bozuldu" kartında REKLAM rozetli "Seriyi kurtar"; reklamdan sonra seri geri gelir ve bugünkü
       bulmaca seriyi sürdürür. Aynı hafta ikinci kez sunulmaz.
@@ -74,7 +75,22 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       basılmaz.
 - [ ] Lisans test hesabıyla paket al: "Paket eklendi: her birinden +3" (büyükte +10), hediye kutusu açılır,
       sayılar hemen artar. "Hareketi azalt" açıkken kutu açılmaz, yazı yine çıkar.
-- [ ] Premium al: taçlı "Teşekkürler!", kart "Reklamsız sürümdesin" olur.
+- [ ] Premium al (temiz kurulum, sandbox / lisans test hesabı): "Premium sende" penceresi açılır (hediye kutusu
+      bir taca açılır, dört ayrıcalık dolu altın tiklerle), üstte taçlı "Premium hoş geldin hediyen: her
+      güçlendiriciden 5"; envanter her birinden +5. "Tamam" ile kapanınca kart "Premium sende" olur ve aynı dört
+      ayrıcalığı listeler. Ana ekranda taçlı "Premium" çipi; ödüllü düğmelerde PREMIUM rozeti, ödül hemen gelir;
+      günlük hediye +2. "Hareketi azalt" açıkken kutu açılmaz, taç hemen görünür.
+- [ ] Ayarlar → Tema: Premium'suz hesapta "Kraliyet" kilitli, altında "Premium" yazar; dokununca Mağaza açılır.
+      Premium'dan sonra seçilebilir: lacivert-altın (koyu) ve fildişi-antik altın (açık) görünüm, renk körü
+      paletinde de okunur.
+- [ ] Hoş geldin hediyesi bir kez: geri yükle'ye birkaç kez bas, uygulamayı kapatıp aç; +5 tekrar gelmez.
+      1.1'de Premium almış hesapta 1.2'yi üstüne kur ve uçak modunda aç: Kraliyet açılır, ana ekranda bir kez
+      taçlı hoş geldin yazısı ve hediye kutusu, her güçlendirici +5.
+- [ ] Silip yeniden kur, "Satın almaları geri yükle": Premium ve Kraliyet geri gelir, hediye kutusu ve hoş geldin
+      yazısı çıkar (profil cihazda tutulduğu için yeni kurulumda hediye bir kez daha verilir).
+- [ ] İade: sandbox'ta Premium'u iade et (iOS: StoreKit iade testi; Play: Console'dan iade et ve hakkı kaldır).
+      Uygulama açılınca ya da geri yükle'den sonra REKLAM rozetleri geri gelir, Kraliyet kilitlenir ve görünüm
+      Klasik'e döner; verilmiş güçlendiriciler kalır. Çevrimdışı açılış ya da mağaza hatası Premium'u kaldırmaz.
 - [ ] Satın alma penceresini kapat (iptal): hiçbir uyarı çıkmaz, hiçbir şey verilmez.
 - [ ] Bekleyen ödeme (Play'de "Slow test card", iOS'ta Ask to Buy): "Ödeme onay bekliyor; onaylanınca
       eklenecek." Başarısız ödeme ya da uçak modu: "Mağaza şu an kullanılamıyor. Daha sonra tekrar dene."
@@ -93,7 +109,8 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       `pack_history_missing` görünür.
 - [ ] Bir satın alma sürerken o düğmede dönen gösterge, öbür satın al düğmeleri soluk ve basılmaz.
 - [ ] "Satın almaları geri yükle" (Mağaza ve Ayarlar): Premium'lu hesapta taçlı "Satın almalar kontrol
-      edildi."; satın alması olmayan hesapta aynı yazı tik ile; çevrimdışıyken "Mağaza şu an kullanılamıyor…".
+      edildi." (hoş geldin hediyesi o an verildiyse onun yerine hediye kutusu ve taçlı hoş geldin yazısı);
+      satın alması olmayan hesapta aynı yazı tik ile; çevrimdışıyken "Mağaza şu an kullanılamıyor…".
       Beklerken düğmede küçük bir gösterge.
 - [ ] Uygulamayı uçak modunda aç, Mağaza'ya gir: paketlerin ve Premium kartının yerinde tek bir uyarı ve
       "Tekrar dene"; hiç satın al düğmesi yok. Ağı aç, "Tekrar dene" → fiyatlar gelir. Premium sahibi kartını
@@ -105,6 +122,9 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       "XP'yi ikiye katla, reklam gösterilir"; Premium'da "Devam Et, Premium ile anında. …". Rozet ayrıca okunmaz.
       Mağaza satırı: "Ücretsiz güçlendirici. +1 Joker · bugün 3 hak kaldı, reklam gösterilir"; haklar bitince
       düğme olarak değil, "Ücretsiz güçlendirici. Bugünlük bitti, yarın yenilenir" diye okunur.
+- [ ] VoiceOver / TalkBack, Premium: Ayarlar'daki kilitli Kraliyet kartı "Kraliyet, Kilitli. Premium" diye
+      düğme olarak okunur ve Mağaza'yı açar. Sahibin hediye kutusunda "+2 …" ve "Premium: iki kat" okunur, rozet
+      ayrıca okunmaz. Mağaza kartı dört ayrıcalığı sırayla okur.
 - [ ] VoiceOver / TalkBack, Mağaza paketleri: "Küçük paket, her birinden 3, tanesi ₺2,22", düğme "Küçük paket,
       Satın al, ₺19,99"; büyük pakette etiket de okunur ("…, En avantajlı"). Envanter: "Yenile, 3 adet. Eldeki
       blokları yeni bir elle değiştirir."
