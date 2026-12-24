@@ -271,6 +271,18 @@ class ThemeDef {
       darkBg: Color(0xFF080D1A),
       darkBoard: Color(0xFF0E1527),
     ),
+    // Harf Kombo Premium only (PremiumPerks.themeId): champagne gold on a
+    // royal navy, bluer than the base dark ground so it reads as its own;
+    // antique gold on a cool ivory.
+    ThemeDef(
+      'royal',
+      lightAccent: Color(0xFF6B5418),
+      darkAccent: Color(0xFFE7C66B),
+      lightBg: Color(0xFFF3F1EA),
+      lightBoard: Color(0xFFE6E4DB),
+      darkBg: Color(0xFF0A1438),
+      darkBoard: Color(0xFF13214F),
+    ),
   ];
 
   static ThemeDef byId(String id) => all.firstWhere((t) => t.id == id, orElse: () => all.first);

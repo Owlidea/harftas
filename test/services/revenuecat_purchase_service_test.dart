@@ -6,7 +6,9 @@
 // carry the store's amount and currency so the Shop can say what one
 // power-up costs. Packs are never granted by the purchase itself: every
 // customer info (at launch, a purchase's, a restore's, a refresh's, each
-// update the store sends) passes on the whole pack history (karar 35).
+// update the store sends) passes on the whole pack history (karar 35). A
+// refund takes Premium back, but only when the store answers so: never on
+// an error.
 //
 // The plugin's method channel is scripted; no store is reached.
 import 'package:flutter/services.dart';
@@ -28,9 +30,9 @@ class _Log implements CrashReporter {
 
 const _date = '2026-12-01T10:00:00Z';
 
-Map<String, Object?> _entitlement() => {
+Map<String, Object?> _entitlement({bool active = true}) => {
   'identifier': RevenueCatConfig.premiumEntitlement,
-  'isActive': true,
+  'isActive': active,
   'willRenew': false,
   'latestPurchaseDate': _date,
   'originalPurchaseDate': _date,
@@ -45,9 +47,18 @@ Map<String, Object?> _transaction(String storeId, String date, [String id = 't']
   'purchaseDate': date,
 };
 
-Map<String, Object?> _customerInfo({bool premium = false, List<Map<String, Object?>> transactions = const []}) => {
+/// [refunded]: Premium was bought and refunded; RevenueCat still lists its
+/// entitlement, no longer active.
+Map<String, Object?> _customerInfo({
+  bool premium = false,
+  bool refunded = false,
+  List<Map<String, Object?>> transactions = const [],
+}) => {
   'entitlements': {
-    'all': {if (premium) RevenueCatConfig.premiumEntitlement: _entitlement()},
+    'all': {
+      if (premium) RevenueCatConfig.premiumEntitlement: _entitlement(),
+      if (refunded) RevenueCatConfig.premiumEntitlement: _entitlement(active: false),
+    },
     'active': {if (premium) RevenueCatConfig.premiumEntitlement: _entitlement()},
     'verification': 'NOT_REQUESTED',
   },
@@ -291,6 +302,52 @@ void main() {
     expect(grants.map((g) => (g.productId, g.restored)), [(AppInfo.productRemoveAds, true)]);
     onRestore = () => _error(rc.PurchasesErrorCode.networkError);
     expect(await s.restore(), RestoreOutcome.failed);
+  });
+
+  test('a refund takes Premium back: only an answer from the store says so, never an error', () async {
+    onCustomerInfo = () => _customerInfo(premium: true);
+    final s = RevenueCatPurchaseService(apiKey: 'test_key', crash: log);
+    final grants = <PurchaseGrant>[];
+    s.grants.listen(grants.add);
+    await s.init();
+    await Future<void>.delayed(Duration.zero);
+    expect(grants.map((g) => (g.productId, g.revoked)), [(AppInfo.productRemoveAds, false)]);
+
+    // Offline: nothing is said, so nothing is taken.
+    grants.clear();
+    onCustomerInfo = () => _error(rc.PurchasesErrorCode.networkError);
+    onRestore = () => _error(rc.PurchasesErrorCode.networkError);
+    await s.refreshHistory();
+    expect(await s.restore(), RestoreOutcome.failed);
+    await Future<void>.delayed(Duration.zero);
+    expect(grants, isEmpty, reason: 'an error never takes Premium away');
+
+    // An account that never bought it (another store account): no
+    // entitlement at all, nothing to take back.
+    onRestore = _customerInfo;
+    expect(await s.restore(), RestoreOutcome.none);
+    await Future<void>.delayed(Duration.zero);
+    expect(grants, isEmpty);
+
+    // Refunded: the store still lists the entitlement, no longer active.
+    onCustomerInfo = () => _customerInfo(refunded: true);
+    await s.refreshHistory();
+    onRestore = () => _customerInfo(refunded: true);
+    expect(await s.restore(), RestoreOutcome.none);
+    await Future<void>.delayed(Duration.zero);
+    expect(grants.map((g) => (g.productId, g.restored, g.revoked)), [
+      (AppInfo.productRemoveAds, true, true),
+      (AppInfo.productRemoveAds, true, true),
+    ]);
+
+    // A launch that cannot reach the store says nothing either.
+    final offline = RevenueCatPurchaseService(apiKey: 'test_key', crash: log);
+    final heard = <PurchaseGrant>[];
+    offline.grants.listen(heard.add);
+    onCustomerInfo = () => _error(rc.PurchasesErrorCode.networkError);
+    await offline.init();
+    await Future<void>.delayed(Duration.zero);
+    expect(heard, isEmpty);
   });
 
   // Last: RevenueCat keeps the last update it sent and hands it to every

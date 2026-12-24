@@ -143,6 +143,10 @@ class AppModel extends ChangeNotifier {
     // were granted by an older version or belong to an earlier install.
     profile.packLedgerSince ??= clock().toUtc();
     Progression.syncLevelUnlocks(profile);
+    // Owners from before 1.2 get Premium's perks on their first launch of it,
+    // offline too: the theme now, the welcome gift once the saved game is
+    // back.
+    if (profile.adsRemoved) _unlockPremium();
     _wordbooks[wordLanguage.code] = await services.profiles.loadWordbook(wordLanguage.code);
     profile.sessions++;
     Progression.ensureMissions(profile, today);
@@ -385,12 +389,13 @@ class AppModel extends ChangeNotifier {
   /// time: every buy button waits meanwhile.
   String? get purchasing => _purchasing;
 
-  /// Buys [id] ([PurchaseService.buy]). Premium comes through the store's
-  /// grants, a pack through its history ([_onPackHistory]); a pack's
-  /// purchase ends only once the history has listed it, or it was granted
-  /// without ([_receivePack]). Logged with [entry], the place the offer was
-  /// opened from ('store', ...) and how it ended. While another purchase
-  /// runs nothing is asked of the store: cancelled.
+  /// Buys [id] ([PurchaseService.buy]). Premium is on once the purchase
+  /// returns (its grant from the store changes nothing more); a pack comes
+  /// through the store's history ([_onPackHistory]), and its purchase ends
+  /// only once the history has listed it, or it was granted without
+  /// ([_receivePack]). Logged with [entry], the place the offer was opened
+  /// from ('store', ...) and how it ended. While another purchase runs
+  /// nothing is asked of the store: cancelled.
   Future<PurchaseOutcome> buy(String id, {required String entry}) async {
     if (_purchasing != null) return PurchaseOutcome.cancelled;
     _purchasing = id;
@@ -399,7 +404,12 @@ class AppModel extends ChangeNotifier {
     var outcome = PurchaseOutcome.failed;
     try {
       outcome = await services.purchases.buy(id);
-      if (outcome == PurchaseOutcome.purchased && AppInfo.packEach(id) != null) await _receivePack(id, before);
+      if (outcome == PurchaseOutcome.purchased) {
+        // Premium is purchased only with its entitlement active: on at once,
+        // so whoever says how the purchase went finds its perks in place.
+        if (id == AppInfo.productRemoveAds) _onPremium();
+        if (AppInfo.packEach(id) != null) await _receivePack(id, before);
+      }
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'purchase $id');
     } finally {
@@ -411,23 +421,101 @@ class AppModel extends ChangeNotifier {
   }
 
   /// Asks the store what this account owns ([PurchaseService.restore]);
-  /// Premium comes back through the grants. A call while one runs joins it.
+  /// Premium found is on once this returns, as its grant would have it. A
+  /// call while one runs joins it.
   Future<RestoreOutcome> restorePurchases() => _restoring ??= _restore().whenComplete(() => _restoring = null);
 
   Future<RestoreOutcome> _restore() async {
     try {
-      return await services.purchases.restore();
+      final outcome = await services.purchases.restore();
+      if (outcome == RestoreOutcome.premium) _onPremium();
+      return outcome;
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'restore');
       return RestoreOutcome.failed;
     }
   }
 
-  /// Premium, bought or found again. Packs come through the history instead
-  /// ([_onPackHistory]).
+  /// Premium bought, found again or refunded. Packs come through the
+  /// history instead ([_onPackHistory]).
   void _onPurchase(PurchaseGrant g) {
     if (g.productId != AppInfo.productRemoveAds) return;
+    if (g.revoked) {
+      _revokePremium();
+    } else {
+      _onPremium();
+    }
+  }
+
+  // -------------------------------------------------------------- Premium
+  //
+  // Harf Kombo Premium (the remove_ads product): every rewarded bonus at
+  // once with no ad, under the same caps; the daily gift doubled
+  // ([dailyGiftCount]); the Royal theme; and a welcome gift of
+  // [PremiumPerks.welcomeEach] of each power-up, once per profile.
+
+  /// Premium is on: bought, restored, found by the store at launch. Every
+  /// way it comes calls this; once on, a second call changes nothing.
+  void _onPremium() {
+    if (_disposed) return;
+    if (_unlockPremium()) unawaited(saveProfile());
+  }
+
+  /// Turns Premium's perks on: no ads, the Royal theme and, unless given
+  /// before, the welcome gift, which waits for the saved game as every store
+  /// grant does ([_whenGamesRestored]). Returns whether the profile changed.
+  bool _unlockPremium() {
+    final wasOwner = profile.adsRemoved;
     profile.adsRemoved = true;
+    final themeAdded = profile.unlockedThemes.add(PremiumPerks.themeId);
+    if (!profile.premiumWelcomeGiven && !_welcomeQueued) {
+      _welcomeQueued = true;
+      _whenGamesRestored(_giveWelcome);
+    }
+    return !wasOwner || themeAdded;
+  }
+
+  /// The welcome gift waits in [_whenGamesRestored].
+  bool _welcomeQueued = false;
+
+  bool _welcomePending = false;
+
+  /// Premium's welcome gift has just been given, and nobody has said so yet.
+  /// The purchase or restore that brought Premium says it; otherwise Home
+  /// does, over whatever screen is open ([takePremiumWelcome]).
+  bool get premiumWelcomePending => _welcomePending;
+
+  /// Returns [premiumWelcomePending] and clears it: the caller tells the
+  /// player.
+  bool takePremiumWelcome() {
+    final pending = _welcomePending;
+    _welcomePending = false;
+    return pending;
+  }
+
+  /// The welcome gift, saved with its flag: unless it was given before, or
+  /// Premium was refunded while it waited. It reaches a game in progress.
+  void _giveWelcome() {
+    _welcomeQueued = false;
+    if (!profile.adsRemoved || profile.premiumWelcomeGiven) return;
+    profile.premiumWelcomeGiven = true;
+    _addAllPowerups(PremiumPerks.welcomeEach);
+    _welcomePending = true;
+    services.analytics.log(AnalyticsEvent.premiumWelcome, {'each': PremiumPerks.welcomeEach});
+    unawaited(saveProfile());
+  }
+
+  /// The store says Premium was refunded: ads come back, and the Royal
+  /// theme goes (the app falls back to the classic look). Power-ups already
+  /// given, the welcome gift's too, stay; the gift is never given again.
+  void _revokePremium() {
+    if (_disposed) return;
+    final wasOwner = profile.adsRemoved;
+    final themeRemoved = profile.unlockedThemes.remove(PremiumPerks.themeId);
+    profile.adsRemoved = false;
+    _welcomePending = false;
+    if (!wasOwner && !themeRemoved) return;
+    services.analytics.log(AnalyticsEvent.premiumRevoked);
     unawaited(saveProfile());
   }
 
@@ -674,22 +762,28 @@ class AppModel extends ChangeNotifier {
 
   bool get dailyGiftAvailable => profileLoaded && profile.giftDay != today.toString();
 
-  /// Today's gift: one powerup, a different kind each day.
+  /// Today's gift: a powerup of a different kind each day.
   PowerupType get dailyGiftType => PowerupType.values[today.dayIndex % PowerupType.values.length];
 
-  /// Opens today's gift (free, once per Istanbul day). Returns what was in
-  /// it, or null when it was already taken.
+  /// How many of [dailyGiftType] today's box holds: [PremiumPerks.dailyGift]
+  /// for Premium owners, one for everyone else.
+  int get dailyGiftCount => profile.adsRemoved ? PremiumPerks.dailyGift : 1;
+
+  /// Opens today's gift (free, once per Istanbul day): [dailyGiftCount] of
+  /// [dailyGiftType]. Returns the type, or null when it was already taken.
   PowerupType? openDailyGift() {
     if (!dailyGiftAvailable) return null;
     final t = dailyGiftType;
+    final n = dailyGiftCount;
     profile.giftDay = today.toString();
-    services.analytics.log(AnalyticsEvent.dailyGift, {'type': t.name});
-    addPowerup(t);
+    services.analytics.log(AnalyticsEvent.dailyGift, {'type': t.name, 'count': n});
+    addPowerup(t, n);
     return t;
   }
 
-  /// Rewarded: a second one of today's gift, granted only when the outcome
-  /// is rewarded. [stillWanted]: see [AdsService.showRewarded].
+  /// Rewarded: one more of today's gift, granted only when the outcome is
+  /// rewarded. Offered to free players only: an owner's box holds two
+  /// already ([dailyGiftCount]). [stillWanted]: see [AdsService.showRewarded].
   Future<RewardOutcome> doubleDailyGift(PowerupType t, {bool Function()? stillWanted}) async {
     final outcome = await watchRewarded(RewardPlacement.dailyGift, stillWanted: stillWanted);
     if (outcome == RewardOutcome.rewarded) addPowerup(t);

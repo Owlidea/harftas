@@ -34,8 +34,24 @@ void main() {
           for (final e in pairs.entries) {
             expect(contrast(e.value.$1, e.value.$2), greaterThanOrEqualTo(4.5), reason: e.key);
           }
+          // Empty cells stay visible on the board (no text: a shade apart).
+          expect(contrast(p.cellEmpty, p.board), greaterThanOrEqualTo(1.1), reason: 'cellEmpty/board');
         });
       }
     }
   }
+
+  test("Premium's Royal theme is in the list, with its own ground and board in light and dark", () {
+    final royal = ThemeDef.byId('royal');
+    expect(royal.id, 'royal', reason: 'not the classic fallback');
+    expect(ThemeDef.all.last, same(royal), reason: 'after the themes levels and streaks unlock');
+    for (final dark in [false, true]) {
+      final p = royal.resolve(dark: dark, colorBlind: false);
+      final base = ThemeDef.byId('classic').resolve(dark: dark, colorBlind: false);
+      expect(p.background, isNot(base.background), reason: 'dark=$dark');
+      expect(p.board, isNot(base.board), reason: 'dark=$dark');
+      // Its gold also reads as text on its ground (selected labels, links).
+      expect(contrast(p.accent, p.background), greaterThanOrEqualTo(4.5), reason: 'accent/background dark=$dark');
+    }
+  });
 }

@@ -72,6 +72,15 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) _packArrived();
       });
     }
+    // Premium's welcome gift was given with no purchase or restore here to
+    // say so (an owner's first launch of 1.2, a payment approved later):
+    // said once, the same way.
+    if (app.premiumWelcomePending) {
+      app.takePremiumWelcome();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showPremiumWelcome(context, quiet: !(ModalRoute.isCurrentOf(context) ?? true));
+      });
+    }
   }
 
   void _packArrived() {
@@ -222,6 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                   ),
                                 ),
                               ),
+                            if (app.profile.adsRemoved) InfoChip(icon: AppIconName.crown, text: l.premiumTag),
                             InfoChip(icon: AppIconName.missions, text: l.levelN(level)),
                             if (streak > 0)
                               InfoChip(

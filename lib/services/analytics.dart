@@ -31,6 +31,8 @@ abstract final class AnalyticsEvent {
   static const freePowerup = 'free_powerup'; // one of today's free power-ups was granted
   static const packRecovered = 'pack_recovered'; // a pack arrived from the store's history, no purchase running
   static const packHistoryMissing = 'pack_history_missing'; // a bought pack the history never listed, granted anyway
+  static const premiumWelcome = 'premium_welcome'; // Premium's one-time welcome gift was given
+  static const premiumRevoked = 'premium_revoked'; // the store says Premium was refunded
 }
 
 class ConsoleAnalytics implements Analytics {

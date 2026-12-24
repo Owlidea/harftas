@@ -308,7 +308,9 @@ void main() {
       await tester.tap(find.text(_l.giftChip));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1500));
-      expect(find.text(_l.giftDoubleFree), shown, reason: 'owner: $owner');
+      // No second one offered to either: an owner's box holds two already.
+      expect(find.text(_l.giftDoubleFree), findsNothing, reason: 'owner: $owner');
+      expect(find.text(_l.giftPremiumDouble), shown, reason: 'owner: $owner');
       await pop(tester);
 
       brokenStreak(m);

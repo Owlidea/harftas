@@ -1,6 +1,7 @@
 // Layout guard: the busiest screens must fit a small phone with the largest
 // text size the app allows (elle_test_listesi: 360 dp wide, scale 1.35).
 // A RenderFlex overflow is an exception in tests, so pumping is the check.
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/services.dart';
@@ -10,10 +11,14 @@ import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/progress/streak.dart';
+import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
+import 'package:harfblok/ui/components/premium.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
+import 'package:harfblok/ui/screens/daily_gift_sheet.dart';
 import 'package:harfblok/ui/screens/daily_screen.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
+import 'package:harfblok/ui/screens/home_screen.dart';
 import 'package:harfblok/ui/screens/missions_screen.dart';
 import 'package:harfblok/ui/screens/settings_screen.dart';
 import 'package:harfblok/ui/screens/store_screen.dart';
@@ -65,18 +70,37 @@ void main() {
         await tester.pump(const Duration(milliseconds: 1500));
         expect(tester.takeException(), isNull, reason: 'home');
 
+        final l = lookupL10n(Locale(lang));
         final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
-        Future<void> open(Widget w, String name) async {
+        Future<void> open(Widget w, String name, {void Function()? check}) async {
           nav.push(MaterialPageRoute<void>(builder: (_) => w));
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 700));
+          expect(tester.takeException(), isNull, reason: name);
+          check?.call();
+          nav.pop();
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+
+        /// Opens [sheet] over Home, checks it, closes it.
+        Future<void> sheet(Future<void> Function(BuildContext) sheet, String name) async {
+          unawaited(sheet(tester.element(find.byType(HomeScreen))));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 1500));
           expect(tester.takeException(), isNull, reason: name);
           nav.pop();
           await tester.pump(const Duration(milliseconds: 700));
         }
 
+        /// Harf Kombo Premium's four perks, all on the screen.
+        void premiumPerks() {
+          for (final line in PremiumBenefits.lines(l)) {
+            expect(find.text(line), findsOneWidget, reason: line);
+          }
+        }
+
         // Daily gift sheet from the home chip.
-        await tester.tap(find.text(lookupL10n(Locale(lang)).giftChip));
+        await tester.tap(find.text(l.giftChip));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 1500));
         expect(tester.takeException(), isNull, reason: 'gift sheet');
@@ -107,13 +131,26 @@ void main() {
         await open(const MissionsScreen(), 'missions');
         await open(const StatsScreen(), 'stats');
         await open(const SettingsScreen(), 'settings');
-        // 3 of each: the free row names Yenile / Refresh / Neu mischen, with today's count.
-        await open(const StoreScreen(), 'store');
+        // 3 of each: the free row names Yenile / Refresh / Neu mischen, with
+        // today's count. The Premium card names its four perks.
+        await open(const StoreScreen(), 'store', check: premiumPerks);
         // Today's free power-ups used up: the quiet "back tomorrow" row.
         m.profile
           ..freePowerupDay = m.today.toString()
           ..freePowerupsUsed = AdConfig.freePowerupsPerDay;
         await open(const StoreScreen(), 'store, free power-ups used up');
+
+        // Premium bought: its sheet, the Shop's owned card, an owner's gift
+        // box of two with its badge, and the Royal theme in Settings.
+        expect(await tester.runAsync(() => m.buy(AppInfo.productRemoveAds, entry: 'store')), PurchaseOutcome.purchased);
+        m.takePremiumWelcome();
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(tester.takeException(), isNull, reason: 'home with the crown chip');
+        await sheet(showPremiumSheet, 'Premium sheet');
+        await open(const StoreScreen(), 'store, Premium owned', check: premiumPerks);
+        m.profile.giftDay = null;
+        await sheet(showDailyGiftSheet, "an owner's daily gift");
+        await open(const SettingsScreen(), 'settings, Royal unlocked');
         m.dispose();
       });
     }

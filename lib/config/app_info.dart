@@ -55,6 +55,23 @@ abstract final class AppInfo {
   static const Duration packLedgerGrace = Duration(minutes: 10);
 }
 
+/// Harf Kombo Premium: the one-time [AppInfo.productRemoveAds] purchase
+/// (entitlement [RevenueCatConfig.premiumEntitlement]). Every rewarded bonus
+/// comes at once with no ad, under the same caps; these are its other perks,
+/// given by the app. A refund takes Premium and its theme away, never the
+/// power-ups already given.
+abstract final class PremiumPerks {
+  /// The colour-only theme only owners can pick: navy and champagne gold.
+  static const String themeId = 'royal';
+
+  /// The welcome gift: this many of each power-up, once per profile, also
+  /// for owners from before 1.2.
+  static const int welcomeEach = 5;
+
+  /// What the daily gift box holds for owners; one for everyone else.
+  static const int dailyGift = 2;
+}
+
 /// RevenueCat public SDK keys (Project settings -> API keys). They are meant
 /// to ship inside the app; set them in config/prod.json. Empty = store hidden.
 abstract final class RevenueCatConfig {

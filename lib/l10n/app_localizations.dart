@@ -1017,6 +1017,12 @@ abstract class L10n {
   /// **'Gece Yarısı'**
   String get themeMidnight;
 
+  /// Name of the Harf Kombo Premium theme (navy and champagne gold), shown under its preview in Settings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kraliyet'**
+  String get themeRoyal;
+
   /// No description provided for @tileClassic.
   ///
   /// In tr, this message translates to:
@@ -1106,12 +1112,6 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.'**
   String get storeUnavailable;
-
-  /// No description provided for @purchaseThanks.
-  ///
-  /// In tr, this message translates to:
-  /// **'Teşekkürler!'**
-  String get purchaseThanks;
 
   /// No description provided for @yourPowerups.
   ///
@@ -1521,40 +1521,46 @@ abstract class L10n {
   /// **'Çözdüğün günler burada renklenir.'**
   String get calendarHint;
 
-  /// No description provided for @storeHeroTitle.
+  /// Title of the Harf Kombo Premium card in the Shop: every rewarded bonus comes at once, with no ad.
   ///
   /// In tr, this message translates to:
-  /// **'Reklamsız oyna'**
+  /// **'Her ödül anında'**
   String get storeHeroTitle;
 
   /// No description provided for @storeHeroSub.
   ///
   /// In tr, this message translates to:
-  /// **'Tek seferlik satın alma'**
+  /// **'Tek seferlik · hep senin'**
   String get storeHeroSub;
 
   /// No description provided for @storeBenefit1.
   ///
   /// In tr, this message translates to:
-  /// **'Oyun sonu reklamları kalkar'**
+  /// **'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla'**
   String get storeBenefit1;
 
   /// No description provided for @storeBenefit2.
   ///
   /// In tr, this message translates to:
-  /// **'Devam Et ve hediyeler reklamsız'**
+  /// **'Günlük hediyen her gün iki kat'**
   String get storeBenefit2;
 
-  /// No description provided for @storeBenefit3.
+  /// Third Harf Kombo Premium perk, on the Shop card and on the sheet shown after buying Premium. {n} is the daily free power-up cap (3), the same for everyone; owners get theirs at once with no ad, even inside a running game.
   ///
   /// In tr, this message translates to:
-  /// **'Bir kez öde, hep senin'**
-  String get storeBenefit3;
+  /// **'Günde {n} ücretsiz güçlendirici, oyunun içinde bile anında'**
+  String storeBenefit3(int n);
 
-  /// No description provided for @storeOwnedTitle.
+  /// Fourth Harf Kombo Premium perk: the colour-only Royal theme (navy and champagne gold) only owners can pick, and the one-time welcome gift of {n} of each power-up (5).
   ///
   /// In tr, this message translates to:
-  /// **'Reklamsız sürümdesin'**
+  /// **'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden {n}'**
+  String storeBenefit4(int n);
+
+  /// Title of the Shop's Premium card once owned, and of the sheet shown right after buying Premium.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium sende'**
   String get storeOwnedTitle;
 
   /// No description provided for @storeOwnedSub.
@@ -1758,7 +1764,7 @@ abstract class L10n {
   /// No description provided for @storePremium.
   ///
   /// In tr, this message translates to:
-  /// **'Premium'**
+  /// **'Harf Kombo Premium'**
   String get storePremium;
 
   /// No description provided for @freeCtaNoAds.
@@ -2127,6 +2133,12 @@ abstract class L10n {
   /// **'Yarın yeni bir hediye seni bekliyor.'**
   String get giftTomorrow;
 
+  /// Line under the daily gift for Harf Kombo Premium owners, whose gift box holds two instead of one.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium: iki kat'**
+  String get giftPremiumDouble;
+
   /// Badge noun on every control that shows an optional rewarded ad; shown in capitals (REKLAM / AD / WERBUNG). A noun only, never a verb.
   ///
   /// In tr, this message translates to:
@@ -2150,6 +2162,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Premium ile anında'**
   String get premiumA11y;
+
+  /// Toast, shown once, when Harf Kombo Premium's welcome gift was added: {n} of each power-up (5). Comes after buying or restoring Premium, or on an owner's first launch of 1.2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium hoş geldin hediyen: her güçlendiriciden {n}'**
+  String premiumWelcome(int n);
 
   /// Toast after a player taps an optional reward and no ad could open within a few seconds (offline, or none loaded yet). No ad was shown and nothing was lost.
   ///

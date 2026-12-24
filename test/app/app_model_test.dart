@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/core/core.dart';
+import 'package:harfblok/data/repositories.dart';
 import 'package:harfblok/data/storage/json_store.dart';
 import 'package:harfblok/data/storage/storage_backend.dart';
 import 'package:harfblok/progress/calendar.dart';
@@ -739,6 +740,190 @@ void main() {
       expect(await m.restorePurchases(), RestoreOutcome.failed);
     });
   });
+
+  group('Harf Kombo Premium', () {
+    List<Map<String, Object?>> events(_Rig r, String name) => [
+      for (final (n, params) in r.analytics.events)
+        if (n == name) params,
+    ];
+
+    /// [start] with [n] more of each power-up.
+    Map<PowerupType, int> plusEach(Map<PowerupType, int> start, int n) => {
+      for (final t in PowerupType.values) t: start[t]! + n,
+    };
+
+    /// A profile from 1.1 in a fresh store: Premium bought then, before its
+    /// theme and welcome gift existed.
+    Future<JsonStore> ownerFromBefore() async {
+      final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
+      await ProfileRepository(store).saveProfile(PlayerProfile()..adsRemoved = true);
+      return store;
+    }
+
+    test('bought: no ads, the Royal theme and 5 of each, once however often the store says it again', () async {
+      final r = await _rig();
+      final m = r.model;
+      final start = Map.of(m.profile.powerups);
+      expect(m.profile.unlockedThemes, isNot(contains(PremiumPerks.themeId)));
+      expect(m.premiumWelcomePending, isFalse);
+
+      expect(await m.buy(AppInfo.productRemoveAds, entry: 'store'), PurchaseOutcome.purchased);
+      // On as the purchase returns, whoever says how it went finds it.
+      expect(m.profile.adsRemoved, isTrue);
+      expect(m.profile.unlockedThemes, contains(PremiumPerks.themeId));
+      expect(m.profile.premiumWelcomeGiven, isTrue);
+      expect(m.profile.powerups, plusEach(start, PremiumPerks.welcomeEach));
+      expect(m.premiumWelcomePending, isTrue);
+
+      // The store says it again and again: three restores, its grants.
+      for (var i = 0; i < 3; i++) {
+        expect(await m.restorePurchases(), RestoreOutcome.premium);
+        await Future<void>.delayed(Duration.zero);
+      }
+      expect(m.profile.powerups, plusEach(start, PremiumPerks.welcomeEach), reason: 'given once');
+      expect(events(r, AnalyticsEvent.premiumWelcome), [
+        {'each': PremiumPerks.welcomeEach},
+      ]);
+      expect(m.takePremiumWelcome(), isTrue);
+      expect(m.takePremiumWelcome(), isFalse, reason: 'said once');
+
+      // Saved: the next launch, with the store saying Premium, gives nothing more.
+      final again = await buildTestApp(
+        store: r.store,
+        purchases: FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now),
+        clock: () => _now,
+      );
+      expect(again.profile.adsRemoved, isTrue);
+      expect(again.profile.unlockedThemes, contains(PremiumPerks.themeId));
+      expect(again.profile.powerups, plusEach(start, PremiumPerks.welcomeEach));
+      expect(again.premiumWelcomePending, isFalse);
+      again.dispose();
+    });
+
+    test('an owner from before 1.2 gets the theme and the gift on its first launch, offline too, once', () async {
+      final store = await ownerFromBefore();
+      final start = PlayerProfile().powerups;
+      // The store answers nothing: offline.
+      final first = await buildTestApp(
+        store: store,
+        purchases: FakePurchaseService(catalog: const []),
+      );
+      expect(first.profile.adsRemoved, isTrue);
+      expect(first.profile.unlockedThemes, contains(PremiumPerks.themeId));
+      expect(first.profile.powerups, plusEach(start, PremiumPerks.welcomeEach));
+      expect(first.premiumWelcomePending, isTrue, reason: 'Home says it');
+      first.dispose();
+
+      final second = await buildTestApp(
+        store: store,
+        purchases: FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds]),
+      );
+      expect(second.profile.powerups, plusEach(start, PremiumPerks.welcomeEach), reason: 'once per profile');
+      expect(second.premiumWelcomePending, isFalse);
+      second.dispose();
+    });
+
+    test('found by the store at launch: the welcome gift waits for the saved game and lands in it', () async {
+      final r = await _rig();
+      r.model.newClassicGame();
+      final left = await playOneMove(r.model);
+      expect(left.actions.whereType<GrantAction>(), isEmpty);
+      r.model.dispose();
+
+      final m = await buildTestApp(
+        store: r.store,
+        purchases: FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now),
+        clock: () => _now,
+      );
+      final s = m.savedClassic!;
+      expect(s.seed, left.seed, reason: 'the saved game was restored');
+      expect(s.actions.whereType<GrantAction>(), hasLength(1));
+      for (final t in PowerupType.values) {
+        expect(s.powerup(t), left.powerup(t) + PremiumPerks.welcomeEach, reason: t.name);
+      }
+      final next = await playOneMove(m);
+      for (final t in PowerupType.values) {
+        expect(m.profile.powerups[t], left.powerup(t) + PremiumPerks.welcomeEach, reason: 'after a move: ${t.name}');
+      }
+      expect(next.actions.whereType<GrantAction>(), hasLength(1));
+      m.dispose();
+    });
+
+    test('a refund takes Premium and its theme away; the power-ups stay, the gift never comes twice', () async {
+      final r = await _rig();
+      final m = r.model;
+      final start = Map.of(m.profile.powerups);
+      expect(await m.buy(AppInfo.productRemoveAds, entry: 'store'), PurchaseOutcome.purchased);
+      await Future<void>.delayed(Duration.zero);
+      m.takePremiumWelcome();
+      await m.updateSettings(m.settings.copyWith(themeId: PremiumPerks.themeId), key: 'themeId');
+
+      r.purchases.refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      expect(m.profile.adsRemoved, isFalse);
+      expect(m.profile.unlockedThemes, isNot(contains(PremiumPerks.themeId)));
+      expect(m.settings.themeId, PremiumPerks.themeId, reason: 'kept for Premium coming back; the app shows classic');
+      expect(m.profile.powerups, plusEach(start, PremiumPerks.welcomeEach), reason: 'what was given stays');
+      expect(m.dailyGiftCount, 1);
+      expect(events(r, AnalyticsEvent.premiumRevoked), hasLength(1));
+      final saved = await ProfileRepository(r.store).loadProfile();
+      expect((saved.adsRemoved, saved.unlockedThemes.contains(PremiumPerks.themeId)), (false, false));
+
+      // Said again: nothing more happens.
+      r.purchases.refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      expect(events(r, AnalyticsEvent.premiumRevoked), hasLength(1));
+
+      // Bought again: Premium and the theme are back, the gift is not given again.
+      expect(await m.buy(AppInfo.productRemoveAds, entry: 'store'), PurchaseOutcome.purchased);
+      await Future<void>.delayed(Duration.zero);
+      expect(m.profile.adsRemoved, isTrue);
+      expect(m.profile.unlockedThemes, contains(PremiumPerks.themeId));
+      expect(m.profile.powerups, plusEach(start, PremiumPerks.welcomeEach));
+      expect(m.premiumWelcomePending, isFalse);
+    });
+
+    test('refunded before its welcome gift came: no gift, no theme', () async {
+      final store = await ownerFromBefore();
+      final start = PlayerProfile().powerups;
+      final m = await buildTestApp(store: store, purchases: _RefundedAtLaunch());
+      expect(m.profile.adsRemoved, isFalse);
+      expect(m.profile.unlockedThemes, isNot(contains(PremiumPerks.themeId)));
+      expect(m.profile.powerups, start);
+      expect(m.profile.premiumWelcomeGiven, isFalse, reason: 'bought again, it comes then');
+      expect(m.premiumWelcomePending, isFalse);
+      m.dispose();
+    });
+
+    test("an owner's daily gift holds two, with no ad and no offer of a third", () async {
+      final r = await _rig();
+      final m = r.model;
+      expect(m.dailyGiftCount, 1);
+      await m.buy(AppInfo.productRemoveAds, entry: 'store');
+      await Future<void>.delayed(Duration.zero);
+      expect(m.dailyGiftCount, PremiumPerks.dailyGift);
+      final t = m.dailyGiftType;
+      final before = m.profile.powerups[t]!;
+      expect(m.openDailyGift(), t);
+      expect(m.profile.powerups[t], before + 2);
+      expect(r.ads.rewardedShown, 0);
+      expect(events(r, AnalyticsEvent.dailyGift), [
+        {'type': t.name, 'count': 2},
+      ]);
+      expect(m.openDailyGift(), isNull, reason: 'still once a day');
+      expect(m.profile.powerups[t], before + 2);
+    });
+  });
+}
+
+/// The store at launch says Premium was refunded (RevenueCat's customer info
+/// with the entitlement no longer active).
+class _RefundedAtLaunch extends FakePurchaseService {
+  @override
+  Future<void> init() async {
+    await super.init();
+    refund(AppInfo.productRemoveAds);
+  }
 }
 
 /// A store whose every call throws, as a plugin error might.

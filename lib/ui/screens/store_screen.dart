@@ -11,6 +11,7 @@ import '../../services/ads_service.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
 import '../components/packs.dart';
+import '../components/premium.dart';
 import '../components/reward_badges.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
@@ -114,7 +115,7 @@ class _StoreScreenState extends State<StoreScreen> {
           else ...[
             // ---------------------------------------------- featured
             if (owned || (!unavailable && (premiumPrice != null || !settled)))
-              _RemoveAdsCard(
+              _PremiumCard(
                 owned: owned,
                 price: premiumPrice,
                 busy: app.purchasing == AppInfo.productRemoveAds,
@@ -271,11 +272,12 @@ class _Inventory extends StatelessWidget {
   }
 }
 
-/// The Premium card: what it brings and a gold [BuyButton] with the store's
-/// price, or, once owned, a thank-you. [onBuy] null: disabled (no price
-/// yet, or another purchase is running); [busy]: this purchase is running.
-class _RemoveAdsCard extends StatelessWidget {
-  const _RemoveAdsCard({required this.owned, required this.price, required this.busy, required this.onBuy});
+/// The Harf Kombo Premium card: its four perks and a gold [BuyButton] with
+/// the store's price, or, once owned, the same perks, now on, under a
+/// thank-you. [onBuy] null: disabled (no price yet, or another purchase is
+/// running); [busy]: this purchase is running.
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.owned, required this.price, required this.busy, required this.onBuy});
   final bool owned;
   final String? price;
   final bool busy;
@@ -284,27 +286,6 @@ class _RemoveAdsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    const white = Colors.white;
-    Widget benefit(String text) => Padding(
-      padding: const EdgeInsets.only(top: Space.s3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: AppIcon(AppIconName.check, size: 18, color: PremiumColors.gold),
-          ),
-          const SizedBox(width: Space.s3),
-          Expanded(
-            child: Text(
-              text,
-              style: context.text.bodyLarge!.copyWith(fontSize: 15, color: white.withValues(alpha: 0.92)),
-            ),
-          ),
-        ],
-      ),
-    );
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(Radii.xl),
       child: Container(
@@ -334,13 +315,15 @@ class _RemoveAdsCard extends StatelessWidget {
                     children: [
                       const ArtIcon(AppIconName.crown, size: 22, artScale: 1.6, color: PremiumColors.gold),
                       const SizedBox(width: Space.s2),
-                      Text(
-                        upperUi(context, l.storePremium),
-                        style: context.text.bodySmall!.copyWith(
-                          color: PremiumColors.gold,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          fontSize: 12,
+                      Flexible(
+                        child: Text(
+                          upperUi(context, l.storePremium),
+                          style: context.text.bodySmall!.copyWith(
+                            color: PremiumColors.gold,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 2,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -348,7 +331,7 @@ class _RemoveAdsCard extends StatelessWidget {
                   const SizedBox(height: Space.s3),
                   Text(
                     owned ? l.storeOwnedTitle : l.storeHeroTitle,
-                    style: context.text.titleLarge!.copyWith(fontSize: 26, color: white, height: 1.15),
+                    style: context.text.titleLarge!.copyWith(fontSize: 26, color: Colors.white, height: 1.15),
                   ),
                   const SizedBox(height: Space.s1),
                   Text(
@@ -358,11 +341,9 @@ class _RemoveAdsCard extends StatelessWidget {
                       color: PremiumColors.goldSoft.withValues(alpha: 0.85),
                     ),
                   ),
+                  const SizedBox(height: Space.s5),
+                  PremiumBenefits(onNavy: true, active: owned),
                   if (!owned) ...[
-                    const SizedBox(height: Space.s2),
-                    benefit(l.storeBenefit1),
-                    benefit(l.storeBenefit2),
-                    benefit(l.storeBenefit3),
                     const SizedBox(height: Space.s5),
                     BuyButton(
                       label: l.buy,

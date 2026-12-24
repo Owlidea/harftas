@@ -561,6 +561,9 @@ class L10nEn extends L10n {
   String get themeMidnight => 'Midnight';
 
   @override
+  String get themeRoyal => 'Royal';
+
+  @override
   String get tileClassic => 'Classic';
 
   @override
@@ -609,9 +612,6 @@ class L10nEn extends L10n {
 
   @override
   String get storeUnavailable => 'The shop isn\'t available right now. Try again later.';
-
-  @override
-  String get purchaseThanks => 'Thank you!';
 
   @override
   String get yourPowerups => 'Your power-ups';
@@ -877,22 +877,29 @@ class L10nEn extends L10n {
   String get calendarHint => 'Days you solve are colored in here.';
 
   @override
-  String get storeHeroTitle => 'Play ad-free';
+  String get storeHeroTitle => 'Every reward, instantly';
 
   @override
-  String get storeHeroSub => 'One-time purchase';
+  String get storeHeroSub => 'One-time · yours forever';
 
   @override
-  String get storeBenefit1 => 'No more end-of-game ads';
+  String get storeBenefit1 => 'No ads: Continue, 2× XP, streak repair and gifts in one tap';
 
   @override
-  String get storeBenefit2 => 'Continues and gifts without ads';
+  String get storeBenefit2 => 'Your daily gift, doubled every day';
 
   @override
-  String get storeBenefit3 => 'Pay once, yours forever';
+  String storeBenefit3(int n) {
+    return '$n free power-ups a day, instantly, even mid-game';
+  }
 
   @override
-  String get storeOwnedTitle => 'You\'re playing ad-free';
+  String storeBenefit4(int n) {
+    return 'Exclusive Royal theme and a welcome gift: $n of each power-up';
+  }
+
+  @override
+  String get storeOwnedTitle => 'You have Premium';
 
   @override
   String get storeOwnedSub => 'Thanks for your support.';
@@ -1008,7 +1015,7 @@ class L10nEn extends L10n {
   String get ruleNoPowerupsSub => 'No power-ups allowed';
 
   @override
-  String get storePremium => 'Premium';
+  String get storePremium => 'Harf Kombo Premium';
 
   @override
   String get freeCtaNoAds => 'Get';
@@ -1250,6 +1257,9 @@ class L10nEn extends L10n {
   String get giftTomorrow => 'A new gift will be waiting for you tomorrow.';
 
   @override
+  String get giftPremiumDouble => 'Premium: doubled';
+
+  @override
   String get adTag => 'Ad';
 
   @override
@@ -1260,6 +1270,11 @@ class L10nEn extends L10n {
 
   @override
   String get premiumA11y => 'instantly with Premium';
+
+  @override
+  String premiumWelcome(int n) {
+    return 'Premium welcome gift: $n of each power-up';
+  }
 
   @override
   String get rewardNotReady => 'Not ready yet. Try again in a moment.';

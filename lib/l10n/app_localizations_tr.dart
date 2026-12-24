@@ -542,6 +542,9 @@ class L10nTr extends L10n {
   String get themeMidnight => 'Gece Yarısı';
 
   @override
+  String get themeRoyal => 'Kraliyet';
+
+  @override
   String get tileClassic => 'Klasik';
 
   @override
@@ -590,9 +593,6 @@ class L10nTr extends L10n {
 
   @override
   String get storeUnavailable => 'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.';
-
-  @override
-  String get purchaseThanks => 'Teşekkürler!';
 
   @override
   String get yourPowerups => 'Güçlendiricilerin';
@@ -844,22 +844,29 @@ class L10nTr extends L10n {
   String get calendarHint => 'Çözdüğün günler burada renklenir.';
 
   @override
-  String get storeHeroTitle => 'Reklamsız oyna';
+  String get storeHeroTitle => 'Her ödül anında';
 
   @override
-  String get storeHeroSub => 'Tek seferlik satın alma';
+  String get storeHeroSub => 'Tek seferlik · hep senin';
 
   @override
-  String get storeBenefit1 => 'Oyun sonu reklamları kalkar';
+  String get storeBenefit1 => 'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla';
 
   @override
-  String get storeBenefit2 => 'Devam Et ve hediyeler reklamsız';
+  String get storeBenefit2 => 'Günlük hediyen her gün iki kat';
 
   @override
-  String get storeBenefit3 => 'Bir kez öde, hep senin';
+  String storeBenefit3(int n) {
+    return 'Günde $n ücretsiz güçlendirici, oyunun içinde bile anında';
+  }
 
   @override
-  String get storeOwnedTitle => 'Reklamsız sürümdesin';
+  String storeBenefit4(int n) {
+    return 'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden $n';
+  }
+
+  @override
+  String get storeOwnedTitle => 'Premium sende';
 
   @override
   String get storeOwnedSub => 'Desteğin için teşekkürler.';
@@ -974,7 +981,7 @@ class L10nTr extends L10n {
   String get ruleNoPowerupsSub => 'Güçlendirici kullanılmaz';
 
   @override
-  String get storePremium => 'Premium';
+  String get storePremium => 'Harf Kombo Premium';
 
   @override
   String get freeCtaNoAds => 'Al';
@@ -1214,6 +1221,9 @@ class L10nTr extends L10n {
   String get giftTomorrow => 'Yarın yeni bir hediye seni bekliyor.';
 
   @override
+  String get giftPremiumDouble => 'Premium: iki kat';
+
+  @override
   String get adTag => 'Reklam';
 
   @override
@@ -1224,6 +1234,11 @@ class L10nTr extends L10n {
 
   @override
   String get premiumA11y => 'Premium ile anında';
+
+  @override
+  String premiumWelcome(int n) {
+    return 'Premium hoş geldin hediyen: her güçlendiriciden $n';
+  }
 
   @override
   String get rewardNotReady => 'Şu an hazır değil. Birazdan tekrar dene.';

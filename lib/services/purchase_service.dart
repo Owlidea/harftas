@@ -23,12 +23,18 @@ class StoreProduct {
   final String? currencyCode;
 }
 
-/// Premium delivered (bought now, or found again: restored). The app grants
-/// it. Packs never come this way: see [PurchaseService.packHistory].
+/// Premium delivered (bought now, or found again: restored), or taken back
+/// ([revoked]). The app grants it. Packs never come this way: see
+/// [PurchaseService.packHistory].
 class PurchaseGrant {
-  const PurchaseGrant(this.productId, {required this.restored});
+  const PurchaseGrant(this.productId, {required this.restored, this.revoked = false});
   final String productId;
   final bool restored;
+
+  /// The store answered that this account had Premium and has it no more: a
+  /// refund. Only an answer the store really gave says so, never an error
+  /// or an offline launch. Premium and its theme go; power-ups given stay.
+  final bool revoked;
 }
 
 /// One pack purchase in the store's history (RevenueCat's non-subscription
@@ -91,7 +97,8 @@ enum RestoreOutcome {
 abstract interface class PurchaseService {
   Future<void> init();
 
-  /// Premium, bought or found again. Packs never come here: [packHistory].
+  /// Premium, bought, found again or refunded ([PurchaseGrant.revoked]).
+  /// Packs never come here: [packHistory].
   Stream<PurchaseGrant> get grants;
 
   /// The store's whole history of pack purchases on this account, oldest
@@ -241,6 +248,13 @@ class FakePurchaseService implements PurchaseService {
     _history.add(List.unmodifiable(history));
   }
 
+  /// Premium is refunded: no longer owned, and the store says so, as
+  /// RevenueCat does with the customer info that follows a refund.
+  void refund(String productId) {
+    owned.remove(productId);
+    _grants.add(PurchaseGrant(productId, restored: true, revoked: true));
+  }
+
   /// A purchase of [productId] whose payment waited ([buy] said pending: Ask
   /// to Buy, a slow card) is approved now, as the store tells the app: a
   /// pack joins the history, which is emitted; Premium is delivered.
@@ -308,11 +322,12 @@ class FakePurchaseService implements PurchaseService {
 /// Store uses `harftas.`-prefixed ones (Apple ids are unique per account).
 ///
 /// Every customer info RevenueCat gives ([_sync]: at launch, on each update,
-/// after a purchase, a restore or [refreshHistory]) tells Premium through
-/// [grants] and the whole pack history through [packHistory]. A pack is
-/// granted from that history alone, never from [buy]: the purchase's own
-/// transaction and the history's can carry different ids, so matching them
-/// could grant a purchase twice; counting the history cannot.
+/// after a purchase, a restore or [refreshHistory]) tells Premium, or its
+/// refund, through [grants] and the whole pack history through
+/// [packHistory]. A pack is granted from that history alone, never from
+/// [buy]: the purchase's own transaction and the history's can carry
+/// different ids, so matching them could grant a purchase twice; counting
+/// the history cannot.
 class RevenueCatPurchaseService implements PurchaseService {
   RevenueCatPurchaseService({required this.apiKey, required this.crash});
   final String apiKey;
@@ -349,10 +364,15 @@ class RevenueCatPurchaseService implements PurchaseService {
       info.entitlements.active.containsKey(RevenueCatConfig.premiumEntitlement);
 
   /// Everything [info] tells: Premium while its entitlement is active
-  /// ([restored] unless it was just bought), and the pack history.
+  /// ([restored] unless it was just bought), Premium revoked once the
+  /// entitlement is known but no longer active (a refund), and the pack
+  /// history. [info] is always an answer RevenueCat gave: an error never
+  /// gets here, so it never takes Premium away.
   void _sync(rc.CustomerInfo info, {bool restored = true}) {
     if (_premiumActive(info)) {
       _grants.add(PurchaseGrant(AppInfo.productRemoveAds, restored: restored));
+    } else if (info.entitlements.all[RevenueCatConfig.premiumEntitlement]?.isActive == false) {
+      _grants.add(const PurchaseGrant(AppInfo.productRemoveAds, restored: true, revoked: true));
     }
     _history.add(_packRecords(info));
   }

@@ -156,6 +156,33 @@ void main() {
       m.dispose();
     });
 
+    testWidgets('daily gift for a Premium owner: two at once under the Premium badge, no extra', (tester) async {
+      final semantics = tester.ensureSemantics();
+      final ads = FakeAdsService();
+      final m = await home(tester, ads, owner: true);
+      final gift = m.dailyGiftType;
+      final before = m.profile.powerups[gift]!;
+
+      await tester.tap(find.text(_l.giftChip));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(m.profile.powerups[gift], before + 2);
+      expect(find.text(_l.giftGot(2, powerupName(_l, gift))), findsOneWidget);
+      expect(
+        find.descendant(of: find.widgetWithText(LabelWithTag, 'Premium: iki kat'), matching: find.byType(PremiumBadge)),
+        findsOneWidget,
+      );
+      expect(find.bySemanticsLabel('Premium: iki kat'), findsOneWidget, reason: 'the badge itself is not read');
+      expect(find.text(_l.giftDoubleFree), findsNothing);
+      expect(find.byType(AdBadge), findsNothing);
+      expect(find.widgetWithText(PrimaryButton, 'Tamam'), findsOneWidget);
+      expect(ads.rewardedShown, 0);
+
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      m.dispose();
+    });
+
     testWidgets('streak repair carries the badge (Premium for owners)', (tester) async {
       for (final owner in [false, true]) {
         final semantics = tester.ensureSemantics();

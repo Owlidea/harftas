@@ -13,9 +13,10 @@ import '../components/widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 
-/// Opens today's free gift and offers a second one for an opt-in rewarded ad
-/// (instant for Premium owners). Call only when [AppModel.dailyGiftAvailable]
-/// is true.
+/// Opens today's free gift and offers a second one for an opt-in rewarded
+/// ad. A Premium owner's box holds two already ([AppModel.dailyGiftCount]):
+/// no offer, the Premium badge instead. Call only when
+/// [AppModel.dailyGiftAvailable] is true.
 Future<void> showDailyGiftSheet(BuildContext context) =>
     showGameSheet<void>(context, builder: (_) => const _DailyGiftSheet());
 
@@ -28,6 +29,9 @@ class _DailyGiftSheet extends StatefulWidget {
 class _DailyGiftSheetState extends State<_DailyGiftSheet> {
   PowerupType? _gift;
   int _count = 0;
+
+  /// Premium doubled the box itself ([AppModel.dailyGiftCount]).
+  bool _premium = false;
   bool _opened = false;
   bool _busy = false;
 
@@ -41,12 +45,14 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
       final app = AppScope.read(context);
       // The gift is taken the moment the box opens; nothing is lost if the
       // sheet is dismissed mid-animation.
+      final count = app.dailyGiftCount;
       final gift = app.openDailyGift();
       if (gift != null) app.services.audio.play(SoundId.missionDone);
       setState(() {
         _opened = true;
         _gift = gift;
-        _count = gift == null ? 0 : 1;
+        _count = gift == null ? 0 : count;
+        _premium = gift != null && count > 1;
       });
     });
   }
@@ -128,6 +134,18 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
               style: context.text.titleLarge!.copyWith(fontWeight: FontWeight.w800, color: powerupColor(context, gift)),
             ),
           ),
+        // Premium doubled the box itself: said under the amount, with its badge.
+        if (_premium) ...[
+          const SizedBox(height: Space.s1),
+          LabelWithTag(
+            label: Text(
+              l.giftPremiumDouble,
+              textAlign: TextAlign.center,
+              style: context.text.bodyMedium!.copyWith(fontWeight: FontWeight.w700),
+            ),
+            tag: const PremiumBadge(),
+          ),
+        ],
         const SizedBox(height: Space.s1),
         Text(
           l.giftTomorrow,

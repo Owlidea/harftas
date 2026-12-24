@@ -18,12 +18,14 @@ import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/overlays.dart';
 import 'package:harfblok/ui/components/packs.dart';
+import 'package:harfblok/ui/components/premium.dart';
 import 'package:harfblok/ui/components/sprite_anim.dart';
 import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
 import 'package:harfblok/ui/screens/settings_screen.dart';
 import 'package:harfblok/ui/screens/store_screen.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
+import 'package:harfblok/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../helpers/app_rig.dart';
@@ -287,16 +289,180 @@ void main() {
       await toastGone(tester);
     });
 
-    testWidgets('Premium bought: a crown, thanks, and the card turns into its owned state', (tester) async {
+    testWidgets('the Premium card names its four perks and its price', (tester) async {
+      await home(tester);
+      await open(tester, const StoreScreen());
+      expect(find.text('HARF KOMBO PREMİUM'), findsOneWidget);
+      expect(find.text(_l.storeHeroTitle), findsOneWidget);
+      expect(find.text(_l.storeHeroSub), findsOneWidget);
+      expect(PremiumBenefits.lines(_l), [
+        'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla',
+        'Günlük hediyen her gün iki kat',
+        'Günde 3 ücretsiz güçlendirici, oyunun içinde bile anında',
+        'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden 5',
+      ]);
+      final card = find.ancestor(of: find.text(_l.storeHeroTitle), matching: find.byType(ClipRRect)).first;
+      for (final line in PremiumBenefits.lines(_l)) {
+        expect(
+          find.descendant(of: card, matching: find.text(line)),
+          findsOneWidget,
+          reason: line,
+        );
+      }
+      expect(find.descendant(of: card, matching: _buy('Satın al · ₺49,99')), findsOneWidget);
+    });
+
+    testWidgets('Premium bought: "Premium sende" with its perks on, the welcome gift once, the card owned', (
+      tester,
+    ) async {
       final m = await home(tester);
+      final start = Map.of(m.profile.powerups);
       await open(tester, const StoreScreen());
       await tap(tester, _buy('Satın al · ₺49,99'));
-      expect(_toast(tester), (_l.purchaseThanks, AppIconName.crown));
       expect(m.profile.adsRemoved, isTrue);
+      expect(m.profile.unlockedThemes, contains(PremiumPerks.themeId));
+      for (final t in PowerupType.values) {
+        expect(m.profile.powerups[t], start[t]! + PremiumPerks.welcomeEach, reason: t.name);
+      }
+
+      // The sheet: the gift box opens on a crown; the four perks, now on.
+      final sheet = find.byType(GameSheetFrame);
+      expect(sheet, findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.text(_l.storeOwnedTitle)), findsOneWidget);
+      expect(find.descendant(of: sheet, matching: find.byType(PremiumBenefits)), findsOneWidget);
+      expect(
+        tester.widget<PremiumBenefits>(find.descendant(of: sheet, matching: find.byType(PremiumBenefits))).active,
+        isTrue,
+      );
+      expect(find.descendant(of: sheet, matching: _giftFx), findsOneWidget);
+      expect(_giftFx, findsOneWidget, reason: 'no second box over the screen');
+      // Its welcome gift, said once with a crown.
+      expect(_toast(tester), (_l.premiumWelcome(PremiumPerks.welcomeEach), AppIconName.crown));
+      expect(_toast(tester)!.$1, 'Premium hoş geldin hediyen: her güçlendiriciden 5');
+      expect(m.premiumWelcomePending, isFalse, reason: 'said here, not again on Home');
+      await toastGone(tester);
+
+      await tap(tester, find.descendant(of: sheet, matching: find.widgetWithText(PrimaryButton, _l.ok)));
+      expect(sheet, findsNothing);
       expect(find.text(_l.storeOwnedTitle), findsOneWidget);
       expect(_buy('Satın al · ₺49,99'), findsNothing);
-      expect(_giftFx, findsNothing);
+      expect(tester.widget<PremiumBenefits>(find.byType(PremiumBenefits)).active, isTrue);
+
+      // Home: the crown chip, and nothing more to say.
+      nav(tester).pop();
+      await settle(tester);
+      expect(find.widgetWithText(InfoChip, _l.premiumTag), findsOneWidget);
+      expect(_toast(tester), isNull);
+    });
+
+    testWidgets('with reduce motion the Premium sheet shows its crown at once, and no box opens', (tester) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
+        disableAnimations: true,
+      );
+      addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+      await home(tester);
+      await open(tester, const StoreScreen());
+      await tester.ensureVisible(_buy('Satın al · ₺49,99'));
+      await tester.pump();
+      await tester.tap(_buy('Satın al · ₺49,99'));
+      for (var i = 0; i < 3; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+      }
+      final sheet = find.byType(GameSheetFrame);
+      final crown = find.descendant(
+        of: sheet,
+        matching: find.byWidgetPredicate((w) => w is ArtIcon && w.name == AppIconName.crown),
+      );
+      expect(crown, findsOneWidget);
+      expect(tester.widget<Opacity>(find.ancestor(of: crown, matching: find.byType(Opacity)).first).opacity, 1);
+      expect(
+        find.descendant(
+          of: find.descendant(of: sheet, matching: _giftFx),
+          matching: find.byType(CustomPaint),
+        ),
+        findsNothing,
+        reason: 'the box stays shut',
+      );
       await toastGone(tester);
+    });
+
+    testWidgets('a welcome gift that comes with no purchase here is said on Home, over any screen', (tester) async {
+      final purchases = FakePurchaseService();
+      final m = await home(tester, purchases: purchases);
+      final start = Map.of(m.profile.powerups);
+      // A payment approved later: Premium arrives while the player is in Settings.
+      await open(tester, const SettingsScreen());
+      purchases.deliverLater(AppInfo.productRemoveAds);
+      await settle(tester);
+      expect(m.profile.adsRemoved, isTrue);
+      expect(_toast(tester), (_l.premiumWelcome(PremiumPerks.welcomeEach), AppIconName.crown));
+      expect(_giftFx, findsNothing, reason: 'over another screen only the toast');
+      for (final t in PowerupType.values) {
+        expect(m.profile.powerups[t], start[t]! + PremiumPerks.welcomeEach, reason: t.name);
+      }
+      await toastGone(tester);
+      purchases.deliverLater(AppInfo.productRemoveAds);
+      await settle(tester);
+      expect(_toast(tester), isNull, reason: 'once');
+    });
+
+    testWidgets('Settings: Royal is Premium\'s; locked it opens the Shop, owned it is picked and shown', (
+      tester,
+    ) async {
+      final semantics = tester.ensureSemantics();
+      final purchases = FakePurchaseService();
+      final m = await home(tester, purchases: purchases);
+      await open(tester, const SettingsScreen());
+      Finder card(String name) => find.ancestor(of: find.text(name), matching: find.byType(GestureDetector)).first;
+      Future<void> showRoyal() async {
+        final slider = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right);
+        await tester.ensureVisible(slider.first);
+        final st = tester.state<ScrollableState>(slider.first);
+        st.position.jumpTo(st.position.maxScrollExtent);
+        await settle(tester);
+      }
+
+      await showRoyal();
+      final locked = '${_l.themeRoyal}, ${_l.locked}. ${_l.premiumTag}';
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(locked)),
+        isSemantics(label: locked, isButton: true, hasEnabledState: true, isEnabled: true),
+      );
+      await tap(tester, card(_l.themeRoyal));
+      expect(find.byType(StoreScreen), findsOneWidget, reason: 'where Premium is');
+
+      await tap(tester, _buy('Satın al · ₺49,99'));
+      await tap(tester, find.widgetWithText(PrimaryButton, _l.ok));
+      await toastGone(tester);
+      nav(tester).pop();
+      await settle(tester);
+      await showRoyal();
+      await tap(tester, card(_l.themeRoyal));
+      expect(m.settings.themeId, PremiumPerks.themeId);
+      final app = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(app.theme!.extension<AppTheme>()!.palette.accent, ThemeDef.byId('royal').lightAccent);
+      expect(find.bySemanticsLabel('${_l.themeRoyal}, ${_l.selected}'), findsOneWidget);
+
+      // Refunded: the app falls back to the classic look, shown as picked;
+      // Royal is locked again, and the setting keeps it for Premium coming back.
+      purchases.refund(AppInfo.productRemoveAds);
+      await settle(tester);
+      expect(m.profile.adsRemoved, isFalse);
+      expect(m.settings.themeId, PremiumPerks.themeId);
+      final after = tester.widget<MaterialApp>(find.byType(MaterialApp));
+      expect(
+        after.theme!.extension<AppTheme>()!.palette.accent,
+        ThemeDef.byId('classic').resolve(dark: false, colorBlind: false).accent,
+      );
+      expect(find.bySemanticsLabel(locked), findsOneWidget);
+      final slider = find.byWidgetPredicate((w) => w is Scrollable && w.axisDirection == AxisDirection.right);
+      tester.state<ScrollableState>(slider.first).position.jumpTo(0);
+      await settle(tester);
+      expect(
+        find.descendant(of: slider.first, matching: find.bySemanticsLabel('${_l.themeClassic}, ${_l.selected}')),
+        findsOneWidget,
+      );
+      semantics.dispose();
     });
 
     testWidgets('pending says it will arrive, failed says the store is out, cancel says nothing', (tester) async {
@@ -381,9 +547,16 @@ void main() {
       gate.complete();
       purchases.hold = null;
       await settle(tester);
-      expect(_toast(tester), (_l.restoreDone, AppIconName.crown));
+      // Premium is back with its welcome gift, given now: the box opens.
+      expect(_toast(tester), (_l.premiumWelcome(PremiumPerks.welcomeEach), AppIconName.crown));
+      expect(_giftFx, findsOneWidget);
       expect(m.profile.adsRemoved, isTrue);
       expect(find.text(_l.storeOwnedTitle), findsOneWidget);
+      await toastGone(tester);
+
+      // Restored again: a crown, and no gift this time.
+      await tap(tester, restore);
+      expect(_toast(tester), (_l.restoreDone, AppIconName.crown));
       await toastGone(tester);
 
       purchases.restoreFails = true;

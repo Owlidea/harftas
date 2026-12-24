@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +12,7 @@ import '../../services/purchase_service.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'overlays.dart';
+import 'premium.dart';
 import 'sprite_anim.dart';
 import 'widgets.dart';
 
@@ -440,9 +443,10 @@ class _PriceSkeleton extends StatelessWidget {
 }
 
 /// Buys [id] ([AppModel.buy], logged with [entry]) and tells the player how
-/// it went: a crown and "Teşekkürler!" for Premium; for a pack the gift box
-/// opens and "Paket eklendi: her birinden +3"; a payment waiting for
-/// approval says it will arrive then; a failure says the store is not
+/// it went: for Premium the "Premium sende" sheet with its perks, and the
+/// crown toast of its welcome gift when that was just given; for a pack the
+/// gift box opens and "Paket eklendi: her birinden +3"; a payment waiting
+/// for approval says it will arrive then; a failure says the store is not
 /// available. A cancel by the player is silent. Pass a [context] that
 /// outlives the purchase, the screen's or the sheet's rather than the
 /// button's (a bought Premium card turns into its owned state).
@@ -456,7 +460,12 @@ Future<PurchaseOutcome> buyWithFeedback(BuildContext context, String id, {requir
       app.services.audio.play(SoundId.missionDone);
       final each = AppInfo.packEach(id);
       if (each == null) {
-        showGameToast(context, l.purchaseThanks, icon: AppIconName.crown);
+        // Premium is on by now (AppModel.buy): its welcome gift too, unless
+        // given before or still waiting for the saved game (Home says it then).
+        final welcome = app.takePremiumWelcome();
+        unawaited(showPremiumSheet(context));
+        // The sheet opens a gift box of its own.
+        if (welcome) showPremiumWelcome(context, quiet: true);
       } else {
         openGiftFx(context);
         showGameToast(context, l.packGranted(each), icon: AppIconName.gift);
@@ -473,7 +482,8 @@ Future<PurchaseOutcome> buyWithFeedback(BuildContext context, String id, {requir
 
 /// Restores purchases ([AppModel.restorePurchases]) and says what came of
 /// it: "Satın almalar kontrol edildi." (with a crown when Premium is
-/// active), or that the store could not be reached.
+/// active; the gift box and Premium's welcome toast instead when its gift
+/// was just given), or that the store could not be reached.
 Future<RestoreOutcome> restoreWithFeedback(BuildContext context) async {
   final app = AppScope.read(context);
   final l = L10n.of(context);
@@ -481,13 +491,30 @@ Future<RestoreOutcome> restoreWithFeedback(BuildContext context) async {
   if (!context.mounted) return outcome;
   switch (outcome) {
     case RestoreOutcome.premium:
-      showGameToast(context, l.restoreDone, icon: AppIconName.crown);
+      if (app.takePremiumWelcome()) {
+        showPremiumWelcome(context);
+      } else {
+        showGameToast(context, l.restoreDone, icon: AppIconName.crown);
+      }
     case RestoreOutcome.none:
       showGameToast(context, l.restoreDone);
     case RestoreOutcome.failed:
       showGameToast(context, l.storeUnavailable, icon: AppIconName.info);
   }
   return outcome;
+}
+
+/// Says Premium's welcome gift has just been given, once, for whoever took
+/// [AppModel.takePremiumWelcome]: the crown toast "Premium hoş geldin
+/// hediyen: her güçlendiriciden 5" over the gift box opening, with a chime.
+/// [quiet]: the toast alone (over a game or a sheet, so nothing large moves
+/// over a board).
+void showPremiumWelcome(BuildContext context, {bool quiet = false}) {
+  if (!quiet) {
+    AppScope.read(context).services.audio.play(SoundId.missionDone);
+    openGiftFx(context);
+  }
+  showGameToast(context, L10n.of(context).premiumWelcome(PremiumPerks.welcomeEach), icon: AppIconName.crown);
 }
 
 /// The gift box opens once over the screen, under a toast that says what

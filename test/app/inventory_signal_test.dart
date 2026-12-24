@@ -383,7 +383,7 @@ void main() {
       m.dispose();
     });
 
-    test('while the dictionaries load: Premium at once; the gift and a pack reach the saved game', () async {
+    test('while the dictionaries load: Premium at once; the gifts and a pack reach the saved game', () async {
       final store = _store();
       final left = await _leaveGameInProgress(store);
       final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
@@ -395,22 +395,37 @@ void main() {
       expect(m.ready, isFalse);
       expect(m.savedClassic, isNull, reason: 'not restored yet');
       expect(m.profile.adsRemoved, isTrue, reason: 'a flag does not wait');
+      expect(m.profile.unlockedThemes, contains(PremiumPerks.themeId), reason: 'nor does its theme');
 
       // The gift chip and the Shop work meanwhile.
       final gift = m.openDailyGift()!;
       expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
       await Future<void>.delayed(Duration.zero);
       final other = PowerupType.values.firstWhere((t) => t != gift);
-      expect(m.profile.powerups[gift], left.powerup(gift) + 1, reason: 'the gift is in the profile at once');
-      expect(m.profile.powerups[other], left.powerup(other), reason: 'the pack waits for the saved game');
+      expect(
+        m.profile.powerups[gift],
+        left.powerup(gift) + PremiumPerks.dailyGift,
+        reason: "the gift is in the profile at once: an owner's two",
+      );
+      expect(
+        m.profile.powerups[other],
+        left.powerup(other),
+        reason: 'the welcome gift and the pack wait for the saved game',
+      );
+      expect(m.premiumWelcomePending, isFalse);
 
       bundle.open();
       await starting;
       expect(m.ready, isTrue);
       final s = m.savedClassic!;
       expect(s.seed, left.seed);
-      expect(s.actions.whereType<GrantAction>(), hasLength(2), reason: 'the gift, then the pack');
-      int want(PowerupType t) => left.powerup(t) + AppInfo.powerupsSmallAmount + (t == gift ? 1 : 0);
+      expect(s.actions.whereType<GrantAction>(), hasLength(3), reason: 'the gift, the welcome gift, then the pack');
+      expect(m.premiumWelcomePending, isTrue, reason: 'Home says it');
+      int want(PowerupType t) =>
+          left.powerup(t) +
+          PremiumPerks.welcomeEach +
+          AppInfo.powerupsSmallAmount +
+          (t == gift ? PremiumPerks.dailyGift : 0);
       for (final t in PowerupType.values) {
         expect(s.powerup(t), want(t), reason: t.name);
         expect(m.profile.powerups[t], want(t), reason: t.name);

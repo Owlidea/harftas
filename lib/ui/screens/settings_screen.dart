@@ -24,6 +24,7 @@ import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'info_screens.dart';
 import 'intro_screen.dart';
+import 'store_screen.dart';
 import 'tutorial_screen.dart';
 
 String themeName(L10n l, String id) => switch (id) {
@@ -33,6 +34,7 @@ String themeName(L10n l, String id) => switch (id) {
   'dawn' => l.themeDawn,
   'sea' => l.themeSea,
   'midnight' => l.themeMidnight,
+  'royal' => l.themeRoyal,
   _ => l.themeClassic,
 };
 
@@ -53,6 +55,8 @@ String boardStyleName(L10n l, String id) => switch (id) {
 
 /// Where a theme / tile style / board style unlocks (for the locked label).
 String? unlockHint(L10n l, {String? themeId, String? tileStyleId, String? boardStyleId}) {
+  // Comes with Harf Kombo Premium, never with a level.
+  if (themeId == PremiumPerks.themeId) return l.premiumTag;
   for (var n = 2; n <= 30; n++) {
     final r = Levels.rewardFor(n);
     if ((themeId != null && r.themeId == themeId) ||
@@ -77,6 +81,9 @@ class SettingsScreen extends StatelessWidget {
     final s = app.settings;
 
     void set(AppSettings n, String key) => unawaited(app.updateSettings(n, key: key));
+    // The theme in use: a locked one (Premium refunded) falls back to classic,
+    // as in HarfBlokApp. The setting keeps it, for Premium coming back.
+    final themeId = app.profile.unlockedThemes.contains(s.themeId) ? s.themeId : 'classic';
 
     Widget sw(String title, AppIconName icon, bool v, AppSettings Function(bool) f, String key, {String? sub}) =>
         ListRow(
@@ -124,17 +131,26 @@ class SettingsScreen extends StatelessWidget {
                 Text(l.theme, style: context.text.labelLarge),
                 const SizedBox(height: Space.s3),
                 _OptionSlider(
-                  selected: ThemeDef.all.indexWhere((t) => t.id == s.themeId),
+                  selected: ThemeDef.all.indexWhere((t) => t.id == themeId),
                   children: [
                     for (final t in ThemeDef.all)
                       Builder(
                         builder: (context) {
                           final unlocked = app.profile.unlockedThemes.contains(t.id);
+                          VoidCallback? onTap;
+                          if (unlocked) {
+                            onTap = () => set(s.copyWith(themeId: t.id), 'themeId');
+                          } else if (t.id == PremiumPerks.themeId) {
+                            // Premium's theme opens the Shop, where Premium is.
+                            onTap = () {
+                              Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const StoreScreen()));
+                            };
+                          }
                           return _OptionCard(
                             name: themeName(l, t.id),
-                            selected: s.themeId == t.id,
+                            selected: themeId == t.id,
                             lockedHint: unlocked ? null : unlockHint(l, themeId: t.id),
-                            onTap: unlocked ? () => set(s.copyWith(themeId: t.id), 'themeId') : null,
+                            onTap: onTap,
                             child: AssetIndex.has(AssetPaths.themePreview(t.id))
                                 ? Image.asset(AssetPaths.themePreview(t.id), fit: BoxFit.cover)
                                 : _ThemeSwatch(
@@ -454,7 +470,8 @@ class _OptionCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      enabled: !locked,
+      // A locked option that opens where it is got stays a working button.
+      enabled: !locked || onTap != null,
       label: locked ? '$name, ${l.locked}. $lockedHint' : (selected ? '$name, ${l.selected}' : name),
       excludeSemantics: true,
       child: GestureDetector(

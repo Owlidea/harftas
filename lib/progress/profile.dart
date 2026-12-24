@@ -54,6 +54,7 @@ class PlayerProfile {
     this.freePowerupsUsed = 0,
     this.packLedgerSince,
     Map<String, int>? packsGranted,
+    this.premiumWelcomeGiven = false,
   }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
        packsGranted = packsGranted ?? {},
        bestScores = bestScores ?? {},
@@ -112,6 +113,7 @@ class PlayerProfile {
       packsGranted: {
         for (final e in ((j['packsGranted'] as Map<String, dynamic>?) ?? const {}).entries) e.key: e.value as int,
       },
+      premiumWelcomeGiven: j['premiumGift'] as bool? ?? false,
     );
   }
 
@@ -184,6 +186,11 @@ class PlayerProfile {
   /// whatever the store's history lists beyond this is owed. Never lowered.
   final Map<String, int> packsGranted;
 
+  /// Harf Kombo Premium's welcome gift (`PremiumPerks.welcomeEach` of each
+  /// power-up) was given: once per profile, never again, not even after a
+  /// refund and a second purchase.
+  bool premiumWelcomeGiven;
+
   double get averageWordLength => totalWords == 0 ? 0 : totalLetters / totalWords;
 
   int bestScoreFor(String language) => language == 'tr' ? bestScore : (bestScores[language] ?? 0);
@@ -244,6 +251,7 @@ class PlayerProfile {
     'freePuUsed': freePowerupsUsed,
     'packSince': packLedgerSince?.toUtc().toIso8601String(),
     'packsGranted': packsGranted,
+    'premiumGift': premiumWelcomeGiven,
   };
 }
 
