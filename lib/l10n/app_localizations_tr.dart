@@ -190,9 +190,6 @@ class L10nTr extends L10n {
   String get playAgain => 'Tekrar Oyna';
 
   @override
-  String get continueWithAd => 'Devam Et · reklam izle';
-
-  @override
   String get continueFree => 'Devam Et';
 
   @override
@@ -508,10 +505,6 @@ class L10nTr extends L10n {
   String get privacyOptions => 'Reklam izin tercihleri';
 
   @override
-  String get privacyBody =>
-      'Hesap açman gerekmez; oyun verilerin bu cihazda saklanır. Reklamlar için Google AdMob, satın almalar için RevenueCat sınırlı veri işler. Reklam izinlerini istediğin zaman buradan değiştirebilirsin.';
-
-  @override
   String get about => 'Hakkında ve lisanslar';
 
   @override
@@ -582,12 +575,6 @@ class L10nTr extends L10n {
   String get storeTitle => 'Mağaza';
 
   @override
-  String get removeAds => 'Reklamları kaldır';
-
-  @override
-  String get removeAdsDesc => 'Tek seferlik. Oyun sonu reklamları kalkar; ödüllü reklam ödülleri reklamsız verilir.';
-
-  @override
   String get packSmall => 'Küçük güçlendirici paketi';
 
   @override
@@ -602,16 +589,7 @@ class L10nTr extends L10n {
   String get buy => 'Satın al';
 
   @override
-  String get owned => 'Sahipsin';
-
-  @override
   String get storeUnavailable => 'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.';
-
-  @override
-  String get earnWithAd => 'Reklam izle, 1 güçlendirici kazan';
-
-  @override
-  String get earnFree => '1 güçlendirici al';
 
   @override
   String get purchaseThanks => 'Teşekkürler!';
@@ -912,18 +890,12 @@ class L10nTr extends L10n {
   String get freeTitle => 'Ücretsiz güçlendirici';
 
   @override
-  String get freeSubAd => 'Kısa bir reklam izle, 1 tane kazan';
-
-  @override
-  String get freeSubNoAds => 'Reklamsız sürüme hediye';
-
-  @override
   String get storeFootnote =>
       'Ödemeler App Store / Google Play hesabın üzerinden alınır. Abonelik yoktur; tüm satın almalar tek seferliktir.';
 
   @override
   String get storeMobileOnly =>
-      'Satın almalar ve reklamla güç kazanma Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.';
+      'Satın almalar Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.';
 
   @override
   String get privacyFullPolicy => 'Gizlilik politikasının tamamı';
@@ -987,9 +959,6 @@ class L10nTr extends L10n {
 
   @override
   String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'İzle';
 
   @override
   String get freeCtaNoAds => 'Al';
@@ -1185,9 +1154,6 @@ class L10nTr extends L10n {
   String get doubleXpA11y => 'XP\'yi ikiye katla';
 
   @override
-  String get doubleXpA11yAd => 'Reklam izleyerek XP\'yi ikiye katla';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1197,9 +1163,6 @@ class L10nTr extends L10n {
 
   @override
   String get streakLostBody => 'Bugünün bulmacasını oynamadan önce geri alabilirsin.';
-
-  @override
-  String get streakRepairAd => 'Reklam izle, seriyi kurtar';
 
   @override
   String get streakRepairFree => 'Seriyi kurtar';
@@ -1221,13 +1184,22 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Reklam izle, bir tane daha al';
-
-  @override
   String get giftDoubleFree => 'Bir tane daha al';
 
   @override
   String get giftTomorrow => 'Yarın yeni bir hediye seni bekliyor.';
+
+  @override
+  String get adTag => 'Reklam';
+
+  @override
+  String get adA11y => 'reklam gösterilir';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'Premium ile anında';
 
   @override
   String get wordLanguage => 'Kelime dili';

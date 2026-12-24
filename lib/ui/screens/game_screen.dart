@@ -15,6 +15,7 @@ import '../../progress/progression.dart';
 import '../components/app_icon.dart';
 import '../components/confetti.dart';
 import '../components/overlays.dart';
+import '../components/reward_badges.dart';
 import '../components/sprite_anim.dart';
 import '../components/widgets.dart';
 import '../game/board_view.dart';
@@ -783,12 +784,8 @@ class _GameOverPanel extends StatelessWidget {
                     label: controller.xpBonus > 0 ? l.xpDoubledLabel : 'XP',
                     value: '+${(r?.xpGained ?? 0) + controller.xpBonus}',
                     action: controller.canDoubleXp && (app.services.ads.supported || app.profile.adsRemoved)
-                        // A play mark says "video" without a long label.
-                        ? _XpDoublePill(label: l.doubleXp, ad: !app.profile.adsRemoved)
+                        ? _XpDoubleButton(onTap: controller.doubleXp)
                         : null,
-                    // The whole cell is the button: the pill alone is too small to hit.
-                    onTap: controller.doubleXp,
-                    semantics: app.profile.adsRemoved ? l.doubleXpA11y : l.doubleXpA11yAd,
                   ),
                 ],
               ),
@@ -844,11 +841,7 @@ class _GameOverPanel extends StatelessWidget {
             PrimaryButton(label: l.playAgain, onPressed: onPlayAgain),
             if (controller.canContinue && (app.services.ads.supported || app.profile.adsRemoved)) ...[
               const SizedBox(height: Space.s2),
-              _ContinueButton(
-                title: app.profile.adsRemoved ? l.continueFree : l.continueWithAd,
-                subtitle: l.continueHint,
-                onTap: controller.continueGame,
-              ),
+              _ContinueButton(title: l.continueFree, subtitle: l.continueHint, onTap: controller.continueGame),
             ],
             const SizedBox(height: Space.s3),
             Row(
@@ -975,104 +968,63 @@ class _NextGoalRow extends StatelessWidget {
   }
 }
 
-/// Opt-in rewarded offer under the XP figure: small on purpose. Purely
-/// visual; the surrounding [_Mini] cell takes the tap.
-class _XpDoublePill extends StatelessWidget {
-  const _XpDoublePill({required this.label, required this.ad});
-  final String label;
-  final bool ad;
+/// Opt-in "2× XP" under the XP figure (karar 34): the accent pill names the
+/// reward and the badge under it says what comes with it. Only this control
+/// starts the ad; the figure above it is plain text.
+class _XpDoubleButton extends StatelessWidget {
+  const _XpDoubleButton({required this.onTap});
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final l = L10n.of(context);
     final p = context.palette;
-    return Padding(
-      padding: const EdgeInsets.only(top: Space.s1),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: Space.s2 + 2, vertical: 5),
-        decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (ad) ...[
-              CustomPaint(size: const Size(7, 9), painter: _PlayTriangle(p.onAccent)),
-              const SizedBox(width: 5),
-            ],
-            Text(
-              label,
-              maxLines: 1,
-              style: context.text.labelSmall!.copyWith(
-                color: p.onAccent,
-                fontWeight: FontWeight.w800,
-                fontSize: 12,
-                height: 1.1,
+    final app = AppScope.of(context);
+    return Semantics(
+      button: true,
+      label: rewardSemantics(l, app, l.doubleXpA11y),
+      excludeSemantics: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: () {
+          tapFeedback(context);
+          onTap();
+        },
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: Space.touch, minHeight: Space.touch),
+          child: Padding(
+            // Clear of the cell dividers, even for the widest badge (WERBUNG).
+            padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+            // Pill and badge share one width, so they read as one control.
+            child: IntrinsicWidth(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(top: Space.s1),
+                    child: Container(
+                      alignment: Alignment.center,
+                      padding: const EdgeInsets.symmetric(horizontal: Space.s2 + 2, vertical: 5),
+                      decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
+                      child: Text(
+                        l.doubleXp,
+                        maxLines: 1,
+                        style: context.text.labelSmall!.copyWith(
+                          color: p.onAccent,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  rewardTag(app, compact: true),
+                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _PlayTriangle extends CustomPainter {
-  _PlayTriangle(this.color);
-  final Color color;
-
-  @override
-  void paint(Canvas canvas, Size size) => canvas.drawPath(
-    Path()
-      ..moveTo(0, 0)
-      ..lineTo(size.width, size.height / 2)
-      ..lineTo(0, size.height)
-      ..close(),
-    Paint()..color = color,
-  );
-
-  @override
-  bool shouldRepaint(_PlayTriangle old) => old.color != color;
-}
-
-class _Mini extends StatelessWidget {
-  const _Mini({required this.label, required this.value, this.action, this.onTap, this.semantics});
-  final String label;
-  final String value;
-
-  /// Optional small control shown instead of the label.
-  final Widget? action;
-
-  /// With [action]: makes the whole cell the button (a 44 pt target).
-  final VoidCallback? onTap;
-  final String? semantics;
-  @override
-  Widget build(BuildContext context) {
-    final cell = Column(
-      children: [
-        Text(
-          value,
-          style: context.text.headlineSmall!.copyWith(fontSize: 19),
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        const SizedBox(height: 2),
-        action ?? Text(label, style: context.text.bodySmall!.copyWith(fontSize: 12), textAlign: TextAlign.center),
-      ],
-    );
-    final tap = onTap;
-    if (action == null || tap == null) return Expanded(child: cell);
-    return Expanded(
-      child: Semantics(
-        button: true,
-        label: semantics,
-        excludeSemantics: true,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () {
-            tapFeedback(context);
-            tap();
-          },
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: Space.touch),
-            child: cell,
           ),
         ),
       ),
@@ -1080,7 +1032,35 @@ class _Mini extends StatelessWidget {
   }
 }
 
-/// Outlined two-line button: action + small explanation.
+class _Mini extends StatelessWidget {
+  const _Mini({required this.label, required this.value, this.action});
+  final String label;
+  final String value;
+
+  /// Optional small control shown instead of the label. It is the only
+  /// tappable part: the value never starts anything.
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: context.text.headlineSmall!.copyWith(fontSize: 19),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          const SizedBox(height: 2),
+          action ?? Text(label, style: context.text.bodySmall!.copyWith(fontSize: 12), textAlign: TextAlign.center),
+        ],
+      ),
+    );
+  }
+}
+
+/// Outlined two-line rewarded button: the reward with its badge, and a small
+/// explanation under it.
 class _ContinueButton extends StatelessWidget {
   const _ContinueButton({required this.title, required this.subtitle, required this.onTap});
   final String title;
@@ -1089,9 +1069,11 @@ class _ContinueButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final l = L10n.of(context);
+    final app = AppScope.of(context);
     return Semantics(
       button: true,
-      label: '$title. $subtitle',
+      label: '${rewardSemantics(l, app, title)}. $subtitle',
       excludeSemantics: true,
       child: Material(
         color: Colors.transparent,
@@ -1109,7 +1091,10 @@ class _ContinueButton extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
             child: Column(
               children: [
-                Text(title, style: context.text.labelLarge),
+                LabelWithTag(
+                  label: Text(title, textAlign: TextAlign.center, style: context.text.labelLarge),
+                  tag: rewardTag(app),
+                ),
                 const SizedBox(height: 2),
                 Text(subtitle, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(fontSize: 12)),
               ],

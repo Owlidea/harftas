@@ -9,6 +9,7 @@ import '../../progress/calendar.dart';
 import '../../progress/progression.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
+import '../components/reward_badges.dart';
 import '../components/sprite_anim.dart';
 import '../components/hero.dart';
 import '../components/widgets.dart';
@@ -264,8 +265,9 @@ class _RuleStrip extends StatelessWidget {
   }
 }
 
-/// Shown when a streak worth keeping was just lost: one rewarded ad (free
-/// without ads) brings it back, as long as today's puzzle is still unplayed.
+/// Shown when a streak worth keeping was just lost: one opt-in rewarded ad
+/// (instant for Premium owners) brings it back, as long as today's puzzle is
+/// still unplayed.
 class _StreakRepair extends StatefulWidget {
   const _StreakRepair({required this.days});
   final int days;
@@ -307,9 +309,11 @@ class _StreakRepairState extends State<_StreakRepair> {
           const SizedBox(height: 2),
           Text(l.streakLostBody, style: context.text.bodySmall!.copyWith(color: p.inkMuted)),
           const SizedBox(height: Space.s3),
-          PrimaryButton(
-            label: app.profile.adsRemoved ? l.streakRepairFree : l.streakRepairAd,
+          SecondaryButton(
+            label: l.streakRepairFree,
             icon: AppIconName.streak,
+            trailing: rewardTag(app),
+            semanticsLabel: rewardSemantics(l, app, l.streakRepairFree),
             onPressed: _busy ? null : _repair,
           ),
         ],

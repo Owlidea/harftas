@@ -9,6 +9,7 @@ import '../../services/ads_service.dart';
 import '../../services/purchase_service.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
+import '../components/reward_badges.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -45,10 +46,8 @@ class _StoreScreenState extends State<StoreScreen> {
   Future<void> _earn() async {
     final app = AppScope.read(context);
     final l = L10n.of(context);
-    // Gift the type the player has fewest of.
-    final t = PowerupType.values.reduce(
-      (a, b) => (app.profile.powerups[a] ?? 0) <= (app.profile.powerups[b] ?? 0) ? a : b,
-    );
+    // Exactly the type the row named before the tap.
+    final t = _scarcest(app.profile.powerups);
     if (await app.watchRewarded(RewardPlacement.earnPowerup)) {
       app.addPowerup(t);
       if (mounted) {
@@ -79,13 +78,9 @@ class _StoreScreenState extends State<StoreScreen> {
               _Inventory(powerups: app.profile.powerups),
               const SizedBox(height: Space.s5),
 
-              if (!app.services.purchases.supported) ...[
-                _MobileOnlyNote(text: l.storeMobileOnly),
-                if (app.services.ads.supported) ...[
-                  const SizedBox(height: Space.s3),
-                  _FreeRow(subtitle: l.freeSubAd, onTap: _earn),
-                ],
-              ] else ...[
+              if (!app.services.purchases.supported)
+                _MobileOnlyNote(text: l.storeMobileOnly)
+              else ...[
                 // ---------------------------------------------- featured
                 _RemoveAdsCard(
                   owned: app.profile.adsRemoved,
@@ -130,7 +125,7 @@ class _StoreScreenState extends State<StoreScreen> {
                 const SizedBox(height: Space.s3),
 
                 // ---------------------------------------------- free
-                _FreeRow(subtitle: app.profile.adsRemoved ? l.freeSubNoAds : l.freeSubAd, onTap: _earn),
+                _FreeRow(subtitle: l.earnedPowerup(powerupName(l, _scarcest(app.profile.powerups))), onTap: _earn),
 
                 const SizedBox(height: Space.s6),
                 Center(
@@ -153,6 +148,11 @@ class _StoreScreenState extends State<StoreScreen> {
   }
 }
 
+/// What the free row gives: the type the player has fewest of (ties go in
+/// enum order).
+PowerupType _scarcest(Map<PowerupType, int> powerups) =>
+    PowerupType.values.reduce((a, b) => (powerups[a] ?? 0) <= (powerups[b] ?? 0) ? a : b);
+
 /// Shown instead of the purchase cards where no store exists (web).
 class _MobileOnlyNote extends StatelessWidget {
   const _MobileOnlyNote({required this.text});
@@ -165,7 +165,7 @@ class _MobileOnlyNote extends StatelessWidget {
       decoration: _flat(p),
       child: Column(
         children: [
-          ArtIcon(AppIconName.crown, size: 32, artScale: 1.5, color: _Gold.of(context)),
+          ArtIcon(AppIconName.crown, size: 32, artScale: 1.5, color: PremiumColors.goldOnSurface(context)),
           const SizedBox(height: Space.s3),
           Text(text, textAlign: TextAlign.center, style: context.text.bodyLarge),
         ],
@@ -180,16 +180,6 @@ BoxDecoration _flat(Palette p, {Color? border, double width = 1, Color? color}) 
   borderRadius: BorderRadius.circular(Radii.xl),
   border: Border.all(color: border ?? p.divider, width: width),
 );
-
-/// Premium palette for the "remove ads" card: deep navy + gold, in both themes.
-abstract final class _Gold {
-  static const Color light = Color(0xFFE9B949);
-  static const Color soft = Color(0xFFF6DFA4);
-  static const Color navyTop = Color(0xFF233259);
-  static const Color navyBottom = Color(0xFF131C33);
-  static Color of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? light : const Color(0xFFB07D12);
-}
 
 class _Inventory extends StatelessWidget {
   const _Inventory({required this.powerups});
@@ -276,7 +266,7 @@ class _RemoveAdsCard extends StatelessWidget {
         children: [
           const Padding(
             padding: EdgeInsets.only(top: 1),
-            child: AppIcon(AppIconName.check, size: 18, color: _Gold.light),
+            child: AppIcon(AppIconName.check, size: 18, color: PremiumColors.gold),
           ),
           const SizedBox(width: Space.s3),
           Expanded(
@@ -296,10 +286,10 @@ class _RemoveAdsCard extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [_Gold.navyTop, _Gold.navyBottom],
+            colors: [PremiumColors.navy, PremiumColors.navyDeep],
           ),
           borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(color: _Gold.light.withValues(alpha: 0.45)),
+          border: Border.all(color: PremiumColors.gold.withValues(alpha: 0.45)),
         ),
         child: Stack(
           children: [
@@ -307,7 +297,7 @@ class _RemoveAdsCard extends StatelessWidget {
             Positioned(
               right: -28,
               top: -18,
-              child: AppIcon(AppIconName.crown, size: 150, color: _Gold.light.withValues(alpha: 0.06)),
+              child: AppIcon(AppIconName.crown, size: 150, color: PremiumColors.gold.withValues(alpha: 0.06)),
             ),
             Padding(
               padding: const EdgeInsets.all(Space.s5),
@@ -316,12 +306,12 @@ class _RemoveAdsCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const ArtIcon(AppIconName.crown, size: 22, artScale: 1.6, color: _Gold.light),
+                      const ArtIcon(AppIconName.crown, size: 22, artScale: 1.6, color: PremiumColors.gold),
                       const SizedBox(width: Space.s2),
                       Text(
                         upperUi(context, l.storePremium),
                         style: context.text.bodySmall!.copyWith(
-                          color: _Gold.light,
+                          color: PremiumColors.gold,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 2,
                           fontSize: 12,
@@ -337,7 +327,10 @@ class _RemoveAdsCard extends StatelessWidget {
                   const SizedBox(height: Space.s1),
                   Text(
                     owned ? l.storeOwnedSub : l.storeHeroSub,
-                    style: context.text.bodyLarge!.copyWith(fontSize: 14, color: _Gold.soft.withValues(alpha: 0.85)),
+                    style: context.text.bodyLarge!.copyWith(
+                      fontSize: 14,
+                      color: PremiumColors.goldSoft.withValues(alpha: 0.85),
+                    ),
                   ),
                   if (!owned) ...[
                     const SizedBox(height: Space.s2),
@@ -348,8 +341,8 @@ class _RemoveAdsCard extends StatelessWidget {
                     _BuyButton(
                       label: price == null ? (loading ? '…' : l.buy) : '${l.buy} · $price',
                       busy: busy,
-                      color: _Gold.light,
-                      ink: _Gold.navyBottom,
+                      color: PremiumColors.gold,
+                      ink: PremiumColors.navyDeep,
                       onTap: price == null ? null : onBuy,
                     ),
                   ],
@@ -480,6 +473,8 @@ class _PackCard extends StatelessWidget {
   }
 }
 
+/// The opt-in free power-up (karar 34): [subtitle] names what it gives
+/// before the tap, and the CTA carries the ad badge (Premium for owners).
 class _FreeRow extends StatelessWidget {
   const _FreeRow({required this.subtitle, required this.onTap});
   final String subtitle;
@@ -488,10 +483,11 @@ class _FreeRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
+    final app = AppScope.of(context);
     final c = powerupColor(context, PowerupType.hammer); // warm amber
     return Semantics(
       button: true,
-      label: '${l.freeTitle}. $subtitle',
+      label: rewardSemantics(l, app, '${l.freeTitle}. $subtitle'),
       excludeSemantics: true,
       child: Material(
         color: c.withValues(alpha: 0.10),
@@ -512,21 +508,39 @@ class _FreeRow extends StatelessWidget {
                 ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: c),
                 const SizedBox(width: Space.s4),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  // The CTA moves under the text when the two do not fit on
+                  // one line (small phones, large text, long translations).
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: Space.s3,
+                    runSpacing: Space.s2,
                     children: [
-                      Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.text.bodySmall),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
+                          const SizedBox(height: 2),
+                          Text(subtitle, style: context.text.bodySmall),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
+                        decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.pill)),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              l.freeCtaNoAds,
+                              style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
+                            ),
+                            const SizedBox(width: Space.s2),
+                            rewardTag(app, onAccent: true),
+                          ],
+                        ),
+                      ),
                     ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: 6),
-                  decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(Radii.pill)),
-                  child: Text(
-                    AppScope.of(context).profile.adsRemoved ? l.freeCtaNoAds : l.freeCta,
-                    style: context.text.labelLarge!.copyWith(color: p.background, fontSize: 13),
                   ),
                 ),
               ],

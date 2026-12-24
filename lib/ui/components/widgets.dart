@@ -22,12 +22,26 @@ void tapFeedback(BuildContext context) {
 
 /// The one main action of a screen.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.icon, this.trailing});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailing,
+    this.semanticsLabel,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final AppIconName? icon;
+
+  /// A small tag after the label, such as a reward badge; it moves under the
+  /// label when both do not fit on one line.
   final Widget? trailing;
+
+  /// What screen readers say instead of [label]. The button hides its
+  /// children from them, so a [trailing] badge needs its words here.
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +50,7 @@ class PrimaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticsLabel ?? label,
       excludeSemantics: true,
       child: _Pressable(
         onTap: enabled
@@ -52,19 +66,14 @@ class PrimaryButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.symmetric(horizontal: Space.s6, vertical: Space.s3),
             decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.lg)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[AppIcon(icon!, color: p.onAccent, size: 22), const SizedBox(width: Space.s2)],
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 18),
-                  ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
-              ],
+            child: _ButtonContent(
+              label: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 18),
+              ),
+              icon: icon == null ? null : AppIcon(icon!, color: p.onAccent, size: 22),
+              trailing: trailing,
             ),
           ),
         ),
@@ -75,12 +84,24 @@ class PrimaryButton extends StatelessWidget {
 
 /// Secondary action: outlined, same height.
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon, this.trailing});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailing,
+    this.semanticsLabel,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final AppIconName? icon;
+
+  /// See [PrimaryButton.trailing].
   final Widget? trailing;
+
+  /// See [PrimaryButton.semanticsLabel].
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +110,7 @@ class SecondaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticsLabel ?? label,
       excludeSemantics: true,
       child: _Pressable(
         onTap: enabled
@@ -109,21 +130,57 @@ class SecondaryButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(color: p.divider, width: 1.5),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[AppIcon(icon!, color: p.ink, size: 20), const SizedBox(width: Space.s2)],
-                Flexible(
-                  child: Text(label, textAlign: TextAlign.center, style: context.text.labelLarge),
-                ),
-                if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
-              ],
+            child: _ButtonContent(
+              label: Text(label, textAlign: TextAlign.center, style: context.text.labelLarge),
+              icon: icon == null ? null : AppIcon(icon!, color: p.ink, size: 20),
+              trailing: trailing,
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Icon and label, centred, with an optional [trailing] tag after them.
+class _ButtonContent extends StatelessWidget {
+  const _ButtonContent({required this.label, this.icon, this.trailing});
+  final Widget label;
+  final Widget? icon;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final main = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: trailing == null ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (icon != null) ...[icon!, const SizedBox(width: Space.s2)],
+        Flexible(child: label),
+      ],
+    );
+    if (trailing == null) return main;
+    return LabelWithTag(label: main, tag: trailing!);
+  }
+}
+
+/// [label] with a small [tag] (a reward badge) after it, centred. The tag
+/// drops under the label when the two do not fit on one line, so a long
+/// translation or large text wraps cleanly instead of squeezing the label.
+class LabelWithTag extends StatelessWidget {
+  const LabelWithTag({super.key, required this.label, required this.tag});
+  final Widget label;
+  final Widget tag;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    runAlignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: Space.s2,
+    runSpacing: Space.s1,
+    children: [label, tag],
+  );
 }
 
 /// 44x44 minimum icon button.

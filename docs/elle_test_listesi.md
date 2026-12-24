@@ -29,13 +29,20 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Çekiç: tokmak iner, karo **vuruş anında** kırılır (önce değil). Joker: hücrede yıldız patlar.
       Yenile: alt tepside iki ok döner.
 - [ ] Yerleşen karonun çevresinde ince bir halka genişleyip kaybolur.
-- [ ] Oyun sonu: XP'nin altında "▶ 2× XP"; dokununca reklam, sonra XP ikiye katlanır ve düğme kaybolur.
-      "Sıradaki hedef" satırı ve çubuğu görünür. Reklamsız sürümde düğme reklamsız çalışır.
-- [ ] Ana ekran "Hediye" çipi: kutu açılır, +1 güçlendirici gelir; "Reklam izle, bir tane daha al" ikinciyi
-      verir. Çip aynı gün bir daha görünmez, ertesi gün geri gelir.
+- [ ] Ödüllü her düğme önce ödülü yazar, yanında ya da altında çerçeveli "REKLAM" rozeti durur (küçük ekran
+      simgesi hiçbir zaman yazısız değil). Premium'da onun yerine lacivert-altın "PREMİUM" rozeti; ödül
+      reklamsız, anında gelir. Küçük telefonda / büyük yazıda rozet alt satıra iner, kesilmez.
+- [ ] Oyun sonu: XP sayısının altında "2× XP" hapı, onun altında REKLAM rozeti. Reklamı yalnızca hap açar;
+      "+NN" sayısına dokunmak hiçbir şey açmaz. Reklamdan sonra XP ikiye katlanır ve hap kaybolur.
+      "Sıradaki hedef" satırı ve çubuğu görünür.
+- [ ] Oyun sonu "Devam Et": "Tekrar Oyna"nın altında çerçeveli düğme, başlığın yanında REKLAM rozeti.
+- [ ] Ana ekran "Hediye" çipi: kutu açılır, +1 güçlendirici gelir. Önde "Tamam", altında REKLAM rozetli
+      "Bir tane daha al" ikinciyi verir. Çip aynı gün bir daha görünmez, ertesi gün geri gelir.
 - [ ] Seri kurtarma: en az 3 günlük seriyi boz (cihaz tarihini 3 gün ilerlet) → Günlük ekranında
-      "serin bozuldu" kartı; reklamdan sonra seri geri gelir ve bugünkü bulmaca seriyi sürdürür.
-      Aynı hafta ikinci kez sunulmaz.
+      "serin bozuldu" kartında REKLAM rozetli "Seriyi kurtar"; reklamdan sonra seri geri gelir ve bugünkü
+      bulmaca seriyi sürdürür. Aynı hafta ikinci kez sunulmaz.
+- [ ] Mağaza "Ücretsiz güçlendirici": alt satır ne geleceğini yazar ("+1 Joker" gibi, en az olan tür),
+      "Al" düğmesinde REKLAM rozeti; dokununca tam o tür gelir. Web sürümünde bu satır yok.
 - [ ] **Envanter:** oyun sürerken mağazadan paket al / reklamla güçlendirici kazan → oyuna dön, bir hamle
       yap → sayılar düşmemiş olmalı; uygulamayı kapatıp aç → hâlâ doğru.
 - [ ] Oyun sırasında görev tamamla → kazanılan güçlendirici hemen sayaca eklenir ve sonraki hamlede kalır.
@@ -48,6 +55,8 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.
+- [ ] VoiceOver / TalkBack, ödüllü düğmeler: ücretsiz oyuncuda "Devam Et, reklam gösterilir. …" ve
+      "XP'yi ikiye katla, reklam gösterilir"; Premium'da "Devam Et, Premium ile anında. …". Rozet ayrıca okunmaz.
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).

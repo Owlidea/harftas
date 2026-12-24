@@ -6,13 +6,15 @@ import '../../core/core.dart';
 import '../../l10n/app_localizations.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
+import '../components/reward_badges.dart';
 import '../components/sprite_anim.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 
-/// Opens today's free gift and offers a second one for a rewarded ad.
-/// Call only when [AppModel.dailyGiftAvailable] is true.
+/// Opens today's free gift and offers a second one for an opt-in rewarded ad
+/// (instant for Premium owners). Call only when [AppModel.dailyGiftAvailable]
+/// is true.
 Future<void> showDailyGiftSheet(BuildContext context) =>
     showGameSheet<void>(context, builder: (_) => const _DailyGiftSheet());
 
@@ -123,16 +125,19 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
           style: context.text.bodySmall!.copyWith(color: p.inkMuted),
         ),
         const SizedBox(height: Space.s5),
+        // Taking the free gift and leaving is the main path; the second one
+        // is an opt-in extra that says what it costs (karar 34).
+        PrimaryButton(label: l.ok, onPressed: () => Navigator.pop(context)),
         if (canDouble) ...[
-          PrimaryButton(
-            label: app.profile.adsRemoved ? l.giftDoubleFree : l.giftDoubleAd,
+          const SizedBox(height: Space.s3),
+          SecondaryButton(
+            label: l.giftDoubleFree,
             icon: AppIconName.gift,
+            trailing: rewardTag(app),
+            semanticsLabel: rewardSemantics(l, app, l.giftDoubleFree),
             onPressed: _busy ? null : _double,
           ),
-          const SizedBox(height: Space.s3),
-          SecondaryButton(label: l.ok, onPressed: () => Navigator.pop(context)),
-        ] else
-          PrimaryButton(label: l.ok, onPressed: () => Navigator.pop(context)),
+        ],
       ],
     );
   }

@@ -191,9 +191,6 @@ class L10nDe extends L10n {
   String get playAgain => 'Nochmal spielen';
 
   @override
-  String get continueWithAd => 'Weiter · Werbung ansehen';
-
-  @override
   String get continueFree => 'Weiter';
 
   @override
@@ -532,10 +529,6 @@ class L10nDe extends L10n {
   String get privacyOptions => 'Werbe-Einwilligung';
 
   @override
-  String get privacyBody =>
-      'Du brauchst kein Konto; deine Spieldaten werden auf diesem Gerät gespeichert. Google AdMob (für Werbung) und RevenueCat (für Käufe) verarbeiten begrenzte Daten. Deine Werbe-Einwilligung kannst du hier jederzeit ändern.';
-
-  @override
   String get about => 'Info & Lizenzen';
 
   @override
@@ -606,13 +599,6 @@ class L10nDe extends L10n {
   String get storeTitle => 'Shop';
 
   @override
-  String get removeAds => 'Werbung entfernen';
-
-  @override
-  String get removeAdsDesc =>
-      'Einmaliger Kauf. Keine Werbung mehr am Spielende, und Werbe-Belohnungen gibt es ohne Werbung.';
-
-  @override
   String get packSmall => 'Kleines Power-up-Paket';
 
   @override
@@ -627,16 +613,7 @@ class L10nDe extends L10n {
   String get buy => 'Kaufen';
 
   @override
-  String get owned => 'Gekauft';
-
-  @override
   String get storeUnavailable => 'Der Shop ist gerade nicht verfügbar. Versuch es später noch mal.';
-
-  @override
-  String get earnWithAd => 'Werbung ansehen, 1 Power-up erhalten';
-
-  @override
-  String get earnFree => '1 Power-up erhalten';
 
   @override
   String get purchaseThanks => 'Danke!';
@@ -952,18 +929,12 @@ class L10nDe extends L10n {
   String get freeTitle => 'Gratis-Power-up';
 
   @override
-  String get freeSubAd => 'Kurze Werbung ansehen, 1 erhalten';
-
-  @override
-  String get freeSubNoAds => 'Ein Geschenk für werbefreie Spieler';
-
-  @override
   String get storeFootnote =>
       'Zahlungen laufen über dein App-Store- bzw. Google-Play-Konto. Es gibt keine Abos; alle Käufe sind einmalig.';
 
   @override
   String get storeMobileOnly =>
-      'Käufe und Power-ups per Werbung gibt es in der Harf Kombo-App für iOS und Android. Im Web ist das ganze Spiel kostenlos spielbar.';
+      'Käufe gibt es in der Harf Kombo-App für iOS und Android. Im Web ist das ganze Spiel kostenlos spielbar.';
 
   @override
   String get privacyFullPolicy => 'Vollständige Datenschutzerklärung';
@@ -1007,7 +978,7 @@ class L10nDe extends L10n {
   String get privacyManage => 'Verwalten';
 
   @override
-  String get privacyOptionsSub => 'Einwilligung ansehen oder ändern';
+  String get privacyOptionsSub => 'Einwilligung prüfen oder ändern';
 
   @override
   String get privacyFullPolicySub => 'Öffnet sich im Browser';
@@ -1029,9 +1000,6 @@ class L10nDe extends L10n {
 
   @override
   String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'Ansehen';
 
   @override
   String get freeCtaNoAds => 'Holen';
@@ -1228,9 +1196,6 @@ class L10nDe extends L10n {
   String get doubleXpA11y => 'Verdopple deine XP';
 
   @override
-  String get doubleXpA11yAd => 'Sieh dir Werbung an, um deine XP zu verdoppeln';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1240,9 +1205,6 @@ class L10nDe extends L10n {
 
   @override
   String get streakLostBody => 'Du kannst sie zurückholen, bevor du das heutige Rätsel spielst.';
-
-  @override
-  String get streakRepairAd => 'Werbung ansehen, Serie retten';
 
   @override
   String get streakRepairFree => 'Serie retten';
@@ -1265,13 +1227,22 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Werbung ansehen, noch eins erhalten';
-
-  @override
   String get giftDoubleFree => 'Noch eins erhalten';
 
   @override
   String get giftTomorrow => 'Morgen wartet ein neues Geschenk auf dich.';
+
+  @override
+  String get adTag => 'Werbung';
+
+  @override
+  String get adA11y => 'zeigt Werbung';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'sofort mit Premium';
 
   @override
   String get wordLanguage => 'Wortsprache';

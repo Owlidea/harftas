@@ -191,9 +191,6 @@ class L10nEn extends L10n {
   String get playAgain => 'Play again';
 
   @override
-  String get continueWithAd => 'Continue · watch an ad';
-
-  @override
   String get continueFree => 'Continue';
 
   @override
@@ -527,10 +524,6 @@ class L10nEn extends L10n {
   String get privacyOptions => 'Ad consent options';
 
   @override
-  String get privacyBody =>
-      'You don\'t need an account; your game data is stored on this device. Google AdMob (for ads) and RevenueCat (for purchases) process limited data. You can change your ad consent here at any time.';
-
-  @override
   String get about => 'About & licenses';
 
   @override
@@ -601,12 +594,6 @@ class L10nEn extends L10n {
   String get storeTitle => 'Shop';
 
   @override
-  String get removeAds => 'Remove ads';
-
-  @override
-  String get removeAdsDesc => 'One-time purchase. No more end-of-game ads, and ad rewards are given without the ad.';
-
-  @override
   String get packSmall => 'Small power-up pack';
 
   @override
@@ -621,16 +608,7 @@ class L10nEn extends L10n {
   String get buy => 'Buy';
 
   @override
-  String get owned => 'Owned';
-
-  @override
   String get storeUnavailable => 'The shop isn\'t available right now. Try again later.';
-
-  @override
-  String get earnWithAd => 'Watch an ad, get 1 power-up';
-
-  @override
-  String get earnFree => 'Get 1 power-up';
 
   @override
   String get purchaseThanks => 'Thank you!';
@@ -946,18 +924,12 @@ class L10nEn extends L10n {
   String get freeTitle => 'Free power-up';
 
   @override
-  String get freeSubAd => 'Watch a short ad, earn 1';
-
-  @override
-  String get freeSubNoAds => 'A gift for ad-free players';
-
-  @override
   String get storeFootnote =>
       'Payments are made through your App Store / Google Play account. There are no subscriptions; all purchases are one-time.';
 
   @override
   String get storeMobileOnly =>
-      'Purchases and earning power-ups with ads are available in the Harf Kombo app for iOS and Android. On the web, the whole game is free to play.';
+      'Purchases are available in the Harf Kombo app for iOS and Android. On the web, the whole game is free to play.';
 
   @override
   String get privacyFullPolicy => 'Full privacy policy';
@@ -1021,9 +993,6 @@ class L10nEn extends L10n {
 
   @override
   String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'Watch';
 
   @override
   String get freeCtaNoAds => 'Get';
@@ -1220,9 +1189,6 @@ class L10nEn extends L10n {
   String get doubleXpA11y => 'Double your XP';
 
   @override
-  String get doubleXpA11yAd => 'Watch an ad to double your XP';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1232,9 +1198,6 @@ class L10nEn extends L10n {
 
   @override
   String get streakLostBody => 'You can get it back before you play today\'s puzzle.';
-
-  @override
-  String get streakRepairAd => 'Watch an ad, repair your streak';
 
   @override
   String get streakRepairFree => 'Repair your streak';
@@ -1257,13 +1220,22 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Watch an ad, get one more';
-
-  @override
   String get giftDoubleFree => 'Get one more';
 
   @override
   String get giftTomorrow => 'A new gift will be waiting for you tomorrow.';
+
+  @override
+  String get adTag => 'Ad';
+
+  @override
+  String get adA11y => 'shows an ad';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'instantly with Premium';
 
   @override
   String get wordLanguage => 'Word language';

@@ -429,12 +429,6 @@ abstract class L10n {
   /// **'Tekrar Oyna'**
   String get playAgain;
 
-  /// No description provided for @continueWithAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Devam Et · reklam izle'**
-  String get continueWithAd;
-
   /// No description provided for @continueFree.
   ///
   /// In tr, this message translates to:
@@ -957,12 +951,6 @@ abstract class L10n {
   /// **'Reklam izin tercihleri'**
   String get privacyOptions;
 
-  /// No description provided for @privacyBody.
-  ///
-  /// In tr, this message translates to:
-  /// **'Hesap açman gerekmez; oyun verilerin bu cihazda saklanır. Reklamlar için Google AdMob, satın almalar için RevenueCat sınırlı veri işler. Reklam izinlerini istediğin zaman buradan değiştirebilirsin.'**
-  String get privacyBody;
-
   /// No description provided for @about.
   ///
   /// In tr, this message translates to:
@@ -1089,18 +1077,6 @@ abstract class L10n {
   /// **'Mağaza'**
   String get storeTitle;
 
-  /// No description provided for @removeAds.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklamları kaldır'**
-  String get removeAds;
-
-  /// No description provided for @removeAdsDesc.
-  ///
-  /// In tr, this message translates to:
-  /// **'Tek seferlik. Oyun sonu reklamları kalkar; ödüllü reklam ödülleri reklamsız verilir.'**
-  String get removeAdsDesc;
-
   /// No description provided for @packSmall.
   ///
   /// In tr, this message translates to:
@@ -1125,29 +1101,11 @@ abstract class L10n {
   /// **'Satın al'**
   String get buy;
 
-  /// No description provided for @owned.
-  ///
-  /// In tr, this message translates to:
-  /// **'Sahipsin'**
-  String get owned;
-
   /// No description provided for @storeUnavailable.
   ///
   /// In tr, this message translates to:
   /// **'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.'**
   String get storeUnavailable;
-
-  /// No description provided for @earnWithAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, 1 güçlendirici kazan'**
-  String get earnWithAd;
-
-  /// No description provided for @earnFree.
-  ///
-  /// In tr, this message translates to:
-  /// **'1 güçlendirici al'**
-  String get earnFree;
 
   /// No description provided for @purchaseThanks.
   ///
@@ -1647,18 +1605,6 @@ abstract class L10n {
   /// **'Ücretsiz güçlendirici'**
   String get freeTitle;
 
-  /// No description provided for @freeSubAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kısa bir reklam izle, 1 tane kazan'**
-  String get freeSubAd;
-
-  /// No description provided for @freeSubNoAds.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklamsız sürüme hediye'**
-  String get freeSubNoAds;
-
   /// No description provided for @storeFootnote.
   ///
   /// In tr, this message translates to:
@@ -1668,7 +1614,7 @@ abstract class L10n {
   /// No description provided for @storeMobileOnly.
   ///
   /// In tr, this message translates to:
-  /// **'Satın almalar ve reklamla güç kazanma Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.'**
+  /// **'Satın almalar Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.'**
   String get storeMobileOnly;
 
   /// No description provided for @privacyFullPolicy.
@@ -1790,12 +1736,6 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Premium'**
   String get storePremium;
-
-  /// No description provided for @freeCta.
-  ///
-  /// In tr, this message translates to:
-  /// **'İzle'**
-  String get freeCta;
 
   /// No description provided for @freeCtaNoAds.
   ///
@@ -2091,12 +2031,6 @@ abstract class L10n {
   /// **'XP\'yi ikiye katla'**
   String get doubleXpA11y;
 
-  /// No description provided for @doubleXpA11yAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izleyerek XP\'yi ikiye katla'**
-  String get doubleXpA11yAd;
-
   /// No description provided for @xpDoubledLabel.
   ///
   /// In tr, this message translates to:
@@ -2114,12 +2048,6 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Bugünün bulmacasını oynamadan önce geri alabilirsin.'**
   String get streakLostBody;
-
-  /// No description provided for @streakRepairAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, seriyi kurtar'**
-  String get streakRepairAd;
 
   /// No description provided for @streakRepairFree.
   ///
@@ -2151,12 +2079,6 @@ abstract class L10n {
   /// **'+{n} {name}'**
   String giftGot(int n, String name);
 
-  /// No description provided for @giftDoubleAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, bir tane daha al'**
-  String get giftDoubleAd;
-
   /// No description provided for @giftDoubleFree.
   ///
   /// In tr, this message translates to:
@@ -2168,6 +2090,30 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Yarın yeni bir hediye seni bekliyor.'**
   String get giftTomorrow;
+
+  /// Badge noun on every control that shows an optional rewarded ad; shown in capitals (REKLAM / AD / WERBUNG). A noun only, never a verb.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam'**
+  String get adTag;
+
+  /// Read by screen readers after a rewarded control's label, e.g. 'Continue, shows an ad'.
+  ///
+  /// In tr, this message translates to:
+  /// **'reklam gösterilir'**
+  String get adA11y;
+
+  /// Badge on rewarded controls for Premium owners, who get the reward at once with no ad; shown in capitals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium'**
+  String get premiumTag;
+
+  /// Read by screen readers after a rewarded control's label for Premium owners, e.g. 'Continue, instantly with Premium'.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium ile anında'**
+  String get premiumA11y;
 
   /// No description provided for @wordLanguage.
   ///
