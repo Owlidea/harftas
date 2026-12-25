@@ -156,8 +156,14 @@ class _RefillSheetState extends State<_RefillSheet> {
     final gift = app.dailyGiftAvailable;
     final free = type != null && app.freePowerupOffered(inGame: true);
     final premiumPrice = app.priceOf(AppInfo.productRemoveAds);
-    // Left out once the store has answered without it.
-    final premium = supported && !owned && (premiumPrice != null || !app.productsLoaded || app.productsLoading);
+    // Left out once the store has answered without it, and once today's
+    // free power-ups are used: its line is about those, and Premium adds
+    // none.
+    final premium =
+        supported &&
+        !owned &&
+        app.freePowerupsLeft > 0 &&
+        (premiumPrice != null || !app.productsLoaded || app.productsLoading);
 
     return AnimatedSize(
       duration: context.reduceMotion ? Duration.zero : Motion.settle,

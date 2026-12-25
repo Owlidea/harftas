@@ -286,7 +286,7 @@ void main() {
       m.dispose();
     });
 
-    testWidgets("an ad that cannot open says so and grants nothing; with today's used up the row is gone", (
+    testWidgets("an ad that cannot open says so and grants nothing; used up, its row is gone, Premium's too", (
       tester,
     ) async {
       final semantics = tester.ensureSemantics();
@@ -307,8 +307,14 @@ void main() {
         ..freePowerupsUsed = AdConfig.freePowerupsPerDay;
       await tap(tester, _emptySlot(_hammer));
       expect(title, findsOneWidget, reason: 'packs are still offered');
+      expect(find.widgetWithText(BuyButton, '₺19,99'), findsOneWidget);
       expect(_row('+1 $_hammer'), findsNothing);
       expect(find.byType(AdBadge), findsNothing, reason: 'no ad anywhere on it');
+      expect(
+        find.text(_l.refillPremium(AdConfig.freePowerupsPerDay)),
+        findsNothing,
+        reason: 'Premium only takes the ad off those, and none are left today',
+      );
 
       expect(tester.takeException(), isNull);
       semantics.dispose();

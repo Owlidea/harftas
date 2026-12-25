@@ -240,7 +240,7 @@ RECURSOS
 
 Idiomas do jogo: inglês, alemão e turco.
 
-Harf Kombo é gratuito. Os anúncios nunca abrem sozinhos: um só aparece quando você escolhe um bônus opcional. Compras opcionais no app: Harf Kombo Premium e pacotes de power-ups.""",
+Harf Kombo é gratuito. Os anúncios nunca abrem sozinhos: um anúncio só aparece quando você escolhe um bônus opcional. Compras opcionais no app: Harf Kombo Premium e pacotes de power-ups.""",
     ),
     "nl-NL": dict(
         name="Harf Kombo: Woordpuzzel",

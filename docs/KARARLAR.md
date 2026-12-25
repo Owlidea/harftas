@@ -139,8 +139,9 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
       izin vermiyorsa teklifler görünmez. İçerik derecesi G; Ayarlar → Gizlilik → "Uygunsuz bir reklamı bildir"
       (Apple 2.5.18).
     - **Harf Kombo Premium** (`remove_ads` / `harftas.remove_ads`, `premium` yetkisi; eski adı "Reklamsız Oyun"):
-      hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; günde 3 ücretsiz
-      güçlendirici oyun içinde de anında; yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
+      hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; herkesin günlük 3
+      ücretsiz güçlendiricisi reklamsız ve anında, oyun içinde de (Premium ücretsiz güçlendirici eklemez, yalnız
+      reklamı kaldırır; metinler de böyle söyler, oyun içi sayfa bugünküler bitince Premium'u önermez); yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
       her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). Sahiplere izin formu ve iOS izleme
       istemi hiç gösterilmez, reklam SDK'sı başlatılmaz; oturum içinde Premium alınınca reklam yüklemesi ve
       yeniden denemeleri durur, hazır tutulan reklam bırakılır; izin formu açıkken Premium gelirse ardından

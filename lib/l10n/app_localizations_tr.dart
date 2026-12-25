@@ -857,7 +857,7 @@ class L10nTr extends L10n {
 
   @override
   String storeBenefit3(int n) {
-    return 'Günde $n ücretsiz güçlendirici, oyunun içinde bile anında';
+    return 'Günlük $n ücretsiz güçlendirici reklamsız ve anında';
   }
 
   @override
@@ -1274,7 +1274,7 @@ class L10nTr extends L10n {
 
   @override
   String refillPremium(int n) {
-    return 'Premium: her bonus anında, günde $n ücretsiz güçlendirici';
+    return 'Premium: günlük $n ücretsiz güçlendirici reklamsız ve anında';
   }
 
   @override

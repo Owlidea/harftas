@@ -895,12 +895,12 @@ class L10nDe extends L10n {
 
   @override
   String storeBenefit3(int n) {
-    return '$n Gratis-Power-ups pro Tag, sofort, auch im Spiel';
+    return 'Deine $n Gratis-Power-ups am Tag ohne Werbung';
   }
 
   @override
   String storeBenefit4(int n) {
-    return 'Exklusives Royal-Design und ein Willkommensgeschenk: je $n Power-ups';
+    return 'Exklusives Royal-Design und ein Willkommensgeschenk: $n von jedem Power-up';
   }
 
   @override
@@ -927,7 +927,7 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get packBestValue => 'Bester Preis';
+  String get packBestValue => 'Bestes Angebot';
 
   @override
   String packPerUnit(String price) {
@@ -1294,7 +1294,7 @@ class L10nDe extends L10n {
 
   @override
   String premiumWelcome(int n) {
-    return 'Premium-Willkommensgeschenk: je $n Power-ups';
+    return 'Premium-Willkommensgeschenk: $n von jedem Power-up';
   }
 
   @override
@@ -1317,7 +1317,7 @@ class L10nDe extends L10n {
 
   @override
   String refillPremium(int n) {
-    return 'Premium: jeder Bonus sofort, $n Gratis-Power-ups am Tag';
+    return 'Premium: deine $n Gratis-Power-ups am Tag ohne Werbung';
   }
 
   @override

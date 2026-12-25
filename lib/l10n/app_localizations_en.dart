@@ -890,7 +890,7 @@ class L10nEn extends L10n {
 
   @override
   String storeBenefit3(int n) {
-    return '$n free power-ups a day, instantly, even mid-game';
+    return 'Your $n daily free power-ups with no ad';
   }
 
   @override
@@ -1310,7 +1310,7 @@ class L10nEn extends L10n {
 
   @override
   String refillPremium(int n) {
-    return 'Premium: every bonus instantly, $n free power-ups a day';
+    return 'Premium: your $n daily free power-ups with no ad';
   }
 
   @override

@@ -1545,10 +1545,10 @@ abstract class L10n {
   /// **'Günlük hediyen her gün iki kat'**
   String get storeBenefit2;
 
-  /// Third Harf Kombo Premium perk, on the Shop card and on the sheet shown after buying Premium. {n} is the daily free power-up cap (3), the same for everyone; owners get theirs at once with no ad, even inside a running game.
+  /// Third Harf Kombo Premium perk, on the Shop card and on the sheet shown after buying Premium. {n} is the daily free power-up cap (3), the same for everyone: Premium adds none, it only takes the ad away, so owners get theirs at once with no ad, even inside a running game. Never word it as if Premium gave extra power-ups.
   ///
   /// In tr, this message translates to:
-  /// **'Günde {n} ücretsiz güçlendirici, oyunun içinde bile anında'**
+  /// **'Günlük {n} ücretsiz güçlendirici reklamsız ve anında'**
   String storeBenefit3(int n);
 
   /// Fourth Harf Kombo Premium perk: the colour-only Royal theme (navy and champagne gold) only owners can pick, and the one-time welcome gift of {n} of each power-up (5).
@@ -2217,10 +2217,10 @@ abstract class L10n {
   /// **'Bugün {n} hak kaldı'**
   String refillFreeLeft(int n);
 
-  /// One-line Harf Kombo Premium offer on the in-game refill sheet, next to its price; bought right there. {n} is the daily free power-up cap (3).
+  /// One-line Harf Kombo Premium offer on the in-game refill sheet, next to its price; bought right there. {n} is the daily free power-up cap (3), the same for everyone: Premium only takes the ad away (see storeBenefit3). Shown only while some of today's are left.
   ///
   /// In tr, this message translates to:
-  /// **'Premium: her bonus anında, günde {n} ücretsiz güçlendirici'**
+  /// **'Premium: günlük {n} ücretsiz güçlendirici reklamsız ve anında'**
   String refillPremium(int n);
 
   /// Screen-reader label of an empty power-up slot in a classic game: none are left, and a tap opens the refill sheet.

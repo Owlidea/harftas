@@ -209,7 +209,7 @@ void main() {
 
     for (final (lang, small, large, tag) in const [
       ('en', '₺2.22 each', '₺1.67 each', 'BEST VALUE'),
-      ('de', '2,22\u00a0₺ pro Stück', '1,67\u00a0₺ pro Stück', 'BESTER PREIS'),
+      ('de', '2,22\u00a0₺ pro Stück', '1,67\u00a0₺ pro Stück', 'BESTES ANGEBOT'),
     ]) {
       testWidgets('$lang: the same lines in its words and money', (tester) async {
         await home(tester, locale: Locale(lang));
@@ -298,7 +298,7 @@ void main() {
       expect(PremiumBenefits.lines(_l), [
         'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla',
         'Günlük hediyen her gün iki kat',
-        'Günde 3 ücretsiz güçlendirici, oyunun içinde bile anında',
+        'Günlük 3 ücretsiz güçlendirici reklamsız ve anında',
         'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden 5',
       ]);
       final card = find.ancestor(of: find.text(_l.storeHeroTitle), matching: find.byType(ClipRRect)).first;
