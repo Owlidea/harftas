@@ -45,9 +45,8 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((d) {
-      if (c?.animating ?? false) c!.tick(d);
-    })..start();
+    // Each step's controller starts it and stops it once nothing moves.
+    _ticker = createTicker((d) => c?.tick(d));
     WidgetsBinding.instance.addPostFrameCallback((_) => _load(0));
   }
 
@@ -74,6 +73,7 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
       ..addListener(() {
         if (mounted) setState(() {});
       })
+      ..ticker = _ticker
       ..playEntrance();
     setState(() {
       _step = step;
@@ -161,6 +161,9 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
           SafeArea(
             child: LayoutBuilder(
               builder: (context, box) {
+                // A new size moves the board without a rebuild of the screen:
+                // measure it again, so taps find their cells.
+                WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
                 final size = math.min(math.min(box.maxWidth - 2 * Space.screenGutter, 520.0), box.maxHeight * 0.5);
                 return Center(
                   child: SizedBox(

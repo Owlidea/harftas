@@ -683,6 +683,9 @@ void main() {
 
       // An in-game offer sells it with the game open.
       expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'refill'), PurchaseOutcome.purchased);
+      // The grant lands, and the next frame shows it (a still board asks for
+      // no frame before, 1.2).
+      await tester.pump();
       await tester.pump();
       final now = start + AppInfo.powerupsSmallAmount;
       expect(hammer(now), findsOneWidget, reason: 'on the bar without a move');

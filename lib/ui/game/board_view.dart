@@ -156,6 +156,10 @@ class _BoardPainter extends CustomPainter {
         );
       }
     }
+    // 'Yer kalmadı': the filled tiles dim in a diagonal sweep (no layer: a
+    // veil of the background over each tile); with reduce motion, at once.
+    final dimFrom = c.outOfMovesDim ? c.outOfMovesAt : null;
+    final tileRadius = Radius.circular(g.cell * r.style.radiusFactor);
     for (var i = 0; i < 64; i++) {
       final cell = grid[i];
       if (cell == null) continue;
@@ -186,6 +190,13 @@ class _BoardPainter extends CustomPainter {
         opacity: opacity,
         highlight: hi || inPreview ? p.highlight : null,
       );
+      if (dimFrom != null) {
+        final k = c.reduceMotion ? 1.0 : OutOfMovesBeat.dim(now - dimFrom, Grid.xOf(i), Grid.yOf(i));
+        if (k > 0) {
+          _paint.color = p.background.withValues(alpha: OutOfMovesBeat.dimAlpha * k);
+          canvas.drawRRect(RRect.fromRectAndRadius(rect, tileRadius), _paint);
+        }
+      }
     }
 
     if (picking) {
@@ -223,7 +234,8 @@ class _BoardPainter extends CustomPainter {
           width: tp.width + g.cell * 0.36,
           height: tp.height + g.cell * 0.16,
         );
-        _paint.color = p.highlight;
+        // As the word pills: the colour-blind orange is too light for white.
+        _paint.color = WordLabel.legible(p.highlight, p.onAccent);
         canvas.drawRRect(RRect.fromRectAndRadius(bubble, Radius.circular(bubble.height / 2)), _paint);
         tp.paint(canvas, bubble.center - Offset(tp.width / 2, tp.height / 2));
       }
@@ -250,8 +262,7 @@ class _BoardPainter extends CustomPainter {
       final ms = now - combo.startMs;
       if (ms >= 0 && ms < ComboFx.durationMs) {
         final t = ms / ComboFx.durationMs;
-        // Bigger with every extra word.
-        final size = g.cell * (3.0 + 0.55 * math.min(combo.count - 2, 3));
+        final size = ComboFx.sizeFor(combo.count, g.cell);
         final frame = burst.frameAt(ms);
         if (frame >= 0) {
           canvas.drawImageRect(
@@ -263,7 +274,7 @@ class _BoardPainter extends CustomPainter {
         }
         final grow = Curves.easeOutBack.transform((t / 0.3).clamp(0, 1).toDouble());
         final fade = t < 0.72 ? 1.0 : 1 - (t - 0.72) / 0.28;
-        final n = size * 0.72 * grow * (1 + 0.04 * math.sin(t * 22));
+        final n = size * ComboFx.numeralScale * grow * (1 + 0.04 * math.sin(t * 22));
         _fx.color = Color.fromRGBO(255, 255, 255, fade.clamp(0, 1).toDouble());
         canvas.drawImageRect(
           nums.image,
@@ -275,16 +286,80 @@ class _BoardPainter extends CustomPainter {
       }
     }
 
+    _paintWordLabels(canvas, g, now);
+
     for (final pop in c.popups) {
       final t = (now - pop.startMs) / Motion.scoreFloat.inMilliseconds;
       if (t < 0 || t > 1) continue;
       final rise = (c.reduceMotion ? 0.3 : 1.0) * g.cell * 0.9 * Curves.easeOut.transform(t);
       final alpha = t < 0.7 ? 1.0 : 1 - (t - 0.7) / 0.3;
       final pos = pop.at - Offset(pop.painter.width / 2, pop.painter.height / 2 + rise);
-      _layer.color = Color.fromRGBO(0, 0, 0, alpha);
-      canvas.saveLayer(pos & pop.painter.size, _layer);
+      // Only the fade needs a layer (the text over its outline fades as
+      // one): until then it paints straight onto the board.
+      final fading = alpha < 1;
+      if (fading) {
+        _layer.color = Color.fromRGBO(0, 0, 0, alpha);
+        // The outline reaches past the letters' box.
+        canvas.saveLayer((pos & pop.painter.size).inflate(pop.painter.height * 0.2), _layer);
+      }
+      pop.outline?.paint(canvas, pos);
       pop.painter.paint(canvas, pos);
-      canvas.restore();
+      if (fading) canvas.restore();
+    }
+  }
+
+  /// The words popping now ([WordLabel]): solid pills that scale in, hold
+  /// and fade out. The fade needs no layer: first the letters melt into
+  /// their pill (a veil of its own colour), then the pill fades.
+  void _paintWordLabels(Canvas canvas, BoardGeometry g, double now) {
+    final ring = g.cell * 0.05;
+    for (final w in c.wordLabels) {
+      if (now < w.startMs || now >= w.endMs) continue;
+      final o = w.opacity(now, reduceMotion: c.reduceMotion);
+      final grow = c.reduceMotion ? 1.0 : w.scale(now);
+      if (o <= 0 || grow <= 0) continue;
+      final pillA = math.min(1.0, 2 * o);
+      final textA = (2 * o - 1).clamp(0, 1).toDouble();
+      // The pill grows out of the word; the tag pops up from the pill's top.
+      final scaled = _scaleAbout(canvas, w.anchor, grow);
+      _pill(canvas, w.pill, w.pillColor, w.wordText, pillA, textA, ring);
+      final badge = w.badge, tag = w.tagText, color = w.badgeColor;
+      final pop = c.reduceMotion ? 1.0 : w.scale(now, tag: true);
+      if (badge != null && tag != null && color != null && pop > 0) {
+        final popped = _scaleAbout(canvas, badge.bottomCenter, pop);
+        _pill(canvas, badge, color, tag, pillA, textA, ring);
+        if (popped) canvas.restore();
+      }
+      if (scaled) canvas.restore();
+    }
+  }
+
+  /// Scales what follows by [scale] about [pivot]; true when the caller
+  /// must restore the canvas.
+  bool _scaleAbout(Canvas canvas, Offset pivot, double scale) {
+    if (scale == 1) return false;
+    canvas
+      ..save()
+      ..translate(pivot.dx, pivot.dy)
+      ..scale(scale)
+      ..translate(-pivot.dx, -pivot.dy);
+    return true;
+  }
+
+  /// One pill of a word label, ringed in the board colour so it stands out
+  /// on tiles. [textA] below 1 veils the text in the pill's own colour.
+  void _pill(Canvas canvas, Rect rect, Color color, TextPainter text, double pillA, double textA, double ring) {
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
+    _paint.color = p.board.withValues(alpha: pillA);
+    canvas.drawDRRect(shape.inflate(ring), shape, _paint);
+    _paint.color = color.withValues(alpha: pillA);
+    canvas.drawRRect(shape, _paint);
+    if (textA > 0) {
+      text.paint(canvas, rect.center - Offset(text.width / 2, text.height / 2));
+      if (textA < 1) {
+        _paint.color = color.withValues(alpha: 1 - textA);
+        canvas.drawRRect(shape, _paint);
+      }
     }
   }
 
@@ -319,9 +394,13 @@ class HandSlot extends StatelessWidget {
             onPanUpdate: (d) => controller.updateDrag(d.globalPosition),
             onPanEnd: (_) => controller.endDrag(),
             onPanCancel: controller.cancelDrag,
-            child: CustomPaint(
-              size: Size(box.maxWidth, box.maxHeight),
-              painter: _SlotPainter(controller, index, renderer, context.palette, selected),
+            // It repaints with every frame of the board: on a layer of its
+            // own, not the screen's.
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size(box.maxWidth, box.maxHeight),
+                painter: _SlotPainter(controller, index, renderer, context.palette, selected),
+              ),
             ),
           ),
         );
@@ -337,6 +416,24 @@ class _SlotPainter extends CustomPainter {
   final TileRenderer r;
   final Palette p;
   final bool selected;
+  late final Paint _ring = Paint()
+    ..color = p.accent
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5;
+
+  /// Whether the piece fits anywhere looks at the whole board: once per
+  /// game state, not every frame.
+  GameState? _fitsIn;
+  bool _fits = true;
+
+  bool get _locked {
+    final s = c.state;
+    if (!identical(s, _fitsIn)) {
+      _fitsIn = s;
+      _fits = c.engine.canPlaceAnywhere(s, i);
+    }
+    return !_fits;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -358,19 +455,24 @@ class _SlotPainter extends CustomPainter {
     final gap = cell * gapF;
     final w = piece.shape.width * cell + (piece.shape.width - 1) * gap;
     final h = piece.shape.height * cell + (piece.shape.height - 1) * gap;
-    final origin = Offset((size.width - w) / 2, (size.height - h) / 2 + (1 - t) * cell * 0.8);
+    // 'Yer kalmadı': the pieces left shake their head, one after the other.
+    var shake = 0.0;
+    if (c.showOutOfMoves && !c.reduceMotion) {
+      var rank = 0;
+      for (var k = 0; k < i; k++) {
+        if (c.state.hand[k] != null) rank++;
+      }
+      shake = OutOfMovesBeat.shake(now - c.outOfMovesAt, rank) * cell;
+    }
+    final origin = Offset((size.width - w) / 2 + shake, (size.height - h) / 2 + (1 - t) * cell * 0.8);
 
     if (selected) {
-      final ring = Paint()
-        ..color = p.accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5;
       canvas.drawRRect(
         RRect.fromRectAndRadius((origin & Size(w, h)).inflate(cell * 0.25), Radius.circular(cell * 0.3)),
-        ring,
+        _ring,
       );
     }
-    final locked = !c.engine.canPlaceAnywhere(c.state, i);
+    final locked = _locked;
     for (var k = 0; k < piece.size; k++) {
       final o = piece.shape.cells[k];
       r.draw(
@@ -394,8 +496,12 @@ class DragOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Its own layer: a drag repaints it every frame, the screen under it
+    // stays as it is.
     return IgnorePointer(
-      child: CustomPaint(size: Size.infinite, painter: _DragPainter(controller, renderer, context.palette)),
+      child: RepaintBoundary(
+        child: CustomPaint(size: Size.infinite, painter: _DragPainter(controller, renderer, context.palette)),
+      ),
     );
   }
 }
@@ -405,6 +511,11 @@ class _DragPainter extends CustomPainter {
   final GameController c;
   final TileRenderer r;
   final Palette p;
+
+  /// The lifted piece's shadow, made once: its blur only changes with the
+  /// cell size.
+  late final Paint _shadow = Paint()..color = p.shadow;
+  double _shadowCell = 0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -437,11 +548,13 @@ class _DragPainter extends CustomPainter {
     if (shadow) {
       final w = piece.shape.width * cell + (piece.shape.width - 1) * gap;
       final h = piece.shape.height * cell + (piece.shape.height - 1) * gap;
+      if (cell != _shadowCell) {
+        _shadowCell = cell;
+        _shadow.maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.18);
+      }
       canvas.drawRRect(
         RRect.fromRectAndRadius((tl + Offset(0, cell * 0.18)) & Size(w, h), Radius.circular(cell * 0.2)),
-        Paint()
-          ..color = p.shadow
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.18),
+        _shadow,
       );
     }
     for (var k = 0; k < piece.size; k++) {

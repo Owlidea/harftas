@@ -1328,4 +1328,21 @@ class L10nTr extends L10n {
 
   @override
   String get notifChannelDesc => 'Günlük bulmaca ve seri hatırlatmaları';
+
+  @override
+  String get praise6 => 'Harika!';
+
+  @override
+  String get praise7 => 'Muhteşem!';
+
+  @override
+  String get praise8 => 'Efsane!';
+
+  @override
+  String get newWordTag => 'Yeni';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Önceki $n · +$gain';
+  }
 }

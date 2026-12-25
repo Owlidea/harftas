@@ -1373,4 +1373,21 @@ class L10nDe extends L10n {
 
   @override
   String get notifChannelDesc => 'Erinnerungen an Tagesrätsel und Serie';
+
+  @override
+  String get praise6 => 'Super!';
+
+  @override
+  String get praise7 => 'Fantastisch!';
+
+  @override
+  String get praise8 => 'Legendär!';
+
+  @override
+  String get newWordTag => 'Neu';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Vorher $n · +$gain';
+  }
 }

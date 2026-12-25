@@ -1365,4 +1365,21 @@ class L10nEn extends L10n {
 
   @override
   String get notifChannelDesc => 'Daily puzzle and streak reminders';
+
+  @override
+  String get praise6 => 'Great!';
+
+  @override
+  String get praise7 => 'Amazing!';
+
+  @override
+  String get praise8 => 'Legendary!';
+
+  @override
+  String get newWordTag => 'New';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Previous $n · +$gain';
+  }
 }

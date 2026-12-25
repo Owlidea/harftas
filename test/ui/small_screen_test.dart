@@ -9,12 +9,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
+import 'package:harfblok/config/asset_paths.dart';
 import 'package:harfblok/core/core.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
+import 'package:harfblok/progress/calendar.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/premium.dart';
+import 'package:harfblok/ui/components/widgets.dart';
+import 'package:harfblok/ui/game/board_view.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
 import 'package:harfblok/ui/screens/daily_gift_sheet.dart';
 import 'package:harfblok/ui/screens/daily_screen.dart';
@@ -60,6 +64,44 @@ GameState _stuckGame(AppModel m) {
       ]),
       hand: <Piece?>[piece(ShapeFamily.i4), piece(ShapeFamily.o4), piece(ShapeFamily.i4)],
     ),
+  );
+}
+
+/// Short phones as they really are: the status bar takes [top] of the height.
+const _phones = [(size: Size(375, 667), top: 20.0), (size: Size(360, 640), top: 24.0)];
+
+/// A classic game lost 42 points short of the record with Devam Et still
+/// to offer: its line names the points (continueNearRecord). One power-up
+/// left, so the link to the packs waits for Devam Et to be used.
+GameState _nearRecordLoss(AppModel m) {
+  m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
+  final near = finishedClassicGame(m, seed: 3);
+  m.profile.bestScore = near.score + 42;
+  return near;
+}
+
+/// The same after Devam Et was used, one power-up left: the quiet link to
+/// the packs for the next run (nextRunPacks).
+GameState _continuedLoss(AppModel m) {
+  m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
+  final e = m.engine!;
+  var continued = e.apply(finishedClassicGame(m, seed: 4), const ContinueAction()).state;
+  while (!continued.isOver) {
+    continued = e.apply(continued, greedyPlacement(e, continued) ?? const EndAction()).state;
+  }
+  m.profile.bestScore = continued.score + 42;
+  return continued;
+}
+
+/// A 9-day streak broken 3 days ago, its shield used: Home's Daily card
+/// says it can still be saved (streakRepairHome), the Daily screen offers
+/// the repair.
+void _breakStreak(AppModel m) {
+  m.profile.streak = DailyStreak(
+    current: 9,
+    best: 9,
+    lastPlayed: m.today.addDays(-3),
+    shieldMonthUsed: m.today.monthKey,
   );
 }
 
@@ -174,23 +216,13 @@ void main() {
         // Devam Et used and one power-up left, the quiet link to the packs.
         final bestBefore = m.profile.bestScore;
         final powerupsBefore = Map.of(m.profile.powerups);
-        m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
-        final near = finishedClassicGame(m, seed: 3);
-        m.profile.bestScore = near.score + 42;
-        await play(near);
+        await play(_nearRecordLoss(m));
         expect(find.text(l.continueNearRecord(42)), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'game over near the record');
         nav.pop();
         await tester.pump(const Duration(milliseconds: 700));
         expect(m.profile.packOfferDay, isNull, reason: 'Devam Et was offered, and leaving shows no link');
-        m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
-        final e = m.engine!;
-        var continued = e.apply(finishedClassicGame(m, seed: 4), const ContinueAction()).state;
-        while (!continued.isOver) {
-          continued = e.apply(continued, greedyPlacement(e, continued) ?? const EndAction()).state;
-        }
-        m.profile.bestScore = continued.score + 42;
-        await play(continued);
+        await play(_continuedLoss(m));
         expect(find.text(l.nextRunPacks), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'game over with the link to the packs');
         nav.pop();
@@ -232,12 +264,7 @@ void main() {
         m.profile.giftDay = m.today.toString();
 
         // A broken streak: the rewarded repair banner on the daily screen.
-        m.profile.streak = DailyStreak(
-          current: 9,
-          best: 9,
-          lastPlayed: m.today.addDays(-3),
-          shieldMonthUsed: m.today.monthKey,
-        );
+        _breakStreak(m);
         unawaited(m.saveProfile());
         await tester.pump();
         expect(find.text(l.streakRepairHome(9)), findsOneWidget, reason: "Home's Daily card");
@@ -281,4 +308,85 @@ void main() {
       });
     }
   }
+
+  // The game column on real short phones: the status bar takes its share of
+  // the height, at the default text size and the largest. The HUD's record
+  // chip keeps clear of the streak chip and the pause button beside it, and
+  // the board stays where it is whether the chip shows or not. The game-over
+  // sheet's offers fit there too. Each game replaces the screen under it:
+  // this is about the game column alone.
+  group('the game column', () {
+    for (final lang in const ['tr', 'en', 'de']) {
+      for (final phone in _phones) {
+        for (final scale in const [1.0, 1.35]) {
+          final w = phone.size.width.round(), h = phone.size.height.round();
+          testWidgets('$lang ${w}x$h, status bar ${phone.top.round()}, text ×$scale: it fits', (tester) async {
+            tester.view.physicalSize = phone.size;
+            tester.view.devicePixelRatio = 1;
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.view.reset);
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            final l = lookupL10n(Locale(lang));
+
+            final m = (await tester.runAsync(_model))!;
+            await tester.pumpWidget(HarfBlokApp(model: m, locale: Locale(lang)));
+            await tester.pump(const Duration(milliseconds: 1500));
+            final nav = tester.state<NavigatorState>(find.byType(Navigator).first);
+            final screen = Offset.zero & phone.size;
+
+            /// [s] on the game screen, in place of the screen before, under
+            /// the status bar; the board's rect.
+            Future<Rect> play(GameState s, String what, {DayKey? daily}) async {
+              unawaited(nav.pushReplacement(GameScreen.route(s, dailyDay: daily)));
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 700));
+              tester.view
+                ..padding = FakeViewPadding(top: phone.top)
+                ..viewPadding = FakeViewPadding(top: phone.top);
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 100));
+              expect(tester.takeException(), isNull, reason: what);
+              final board = tester.getRect(find.byType(BoardView));
+              final tray = tester.getRect(find.byType(HandSlot).first);
+              expect(board.top, greaterThanOrEqualTo(phone.top), reason: '$what: under the status bar');
+              expect(tray.bottom, lessThanOrEqualTo(screen.bottom), reason: '$what: the tray is on screen');
+              return board;
+            }
+
+            final e = m.engine!;
+            final fresh = e.newGame(
+              seed: 3,
+              mode: GameMode.classic,
+              startedAt: m.clock(),
+              powerups: m.profile.powerups,
+            );
+            m.profile.setBestScore(fresh.language, 100);
+            // On a streak, near the record: the streak chip and the bar.
+            final near = await play(fresh.copyWith(score: 90, streak: 4), 'classic, near the record');
+            // On a streak, past the record: the chip, at once.
+            final past = await play(fresh.copyWith(score: 150, streak: 4), 'classic, past the record');
+            expect(past, near, reason: 'the board keeps its place');
+            final chip = tester.getRect(find.ancestor(of: find.text(l.newRecord), matching: find.byType(InfoChip)));
+            final streak = tester.getRect(find.byWidgetPredicate((w) => w is InfoChip && w.icon == AppIconName.streak));
+            final pause = tester.getRect(find.byWidgetPredicate((w) => w is IconBtn && w.icon == AppIconName.pause));
+            expect(chip.overlaps(streak), isFalse, reason: 'the record chip $chip, the streak chip $streak');
+            expect(chip.overlaps(pause), isFalse, reason: 'the record chip $chip, the pause button $pause');
+            expect(screen.contains(chip.topLeft) && screen.contains(chip.bottomRight), isTrue);
+            expect(chip.bottom, lessThanOrEqualTo(past.top), reason: 'clear of the board');
+
+            final daily = e.newGame(seed: 5, mode: GameMode.daily, startedAt: m.clock(), powerups: const {});
+            await play(daily, 'daily', daily: m.today);
+
+            // Lost near the record: Devam Et names the points; once it is
+            // used, the quiet link to the packs.
+            await play(_nearRecordLoss(m), 'game over near the record');
+            expect(find.text(l.continueNearRecord(42)), findsOneWidget);
+            await play(_continuedLoss(m), 'game over with the link to the packs');
+            expect(find.text(l.nextRunPacks), findsOneWidget);
+            m.dispose();
+          });
+        }
+      }
+    }
+  });
 }
