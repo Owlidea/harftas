@@ -45,9 +45,8 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _ticker = createTicker((d) {
-      if (c?.animating ?? false) c!.tick(d);
-    })..start();
+    // Each step's controller starts it and stops it once nothing moves.
+    _ticker = createTicker((d) => c?.tick(d));
     WidgetsBinding.instance.addPostFrameCallback((_) => _load(0));
   }
 
@@ -74,6 +73,7 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
       ..addListener(() {
         if (mounted) setState(() {});
       })
+      ..ticker = _ticker
       ..playEntrance();
     setState(() {
       _step = step;

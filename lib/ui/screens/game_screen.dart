@@ -62,11 +62,12 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     _ticker = createTicker(_onTick)..start();
     _lifecycle = AppLifecycleListener(onHide: c.cancelDrag, onPause: c.cancelDrag);
     c.playEntrance();
+    // The controller stops the ticker whenever nothing moves and starts it
+    // again on the next change: no frames while the player thinks.
+    c.ticker = _ticker;
   }
 
-  void _onTick(Duration d) {
-    if (c.animating) c.tick(d);
-  }
+  void _onTick(Duration d) => c.tick(d);
 
   @override
   void didChangeDependencies() {

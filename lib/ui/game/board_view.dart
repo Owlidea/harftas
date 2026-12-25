@@ -388,9 +388,13 @@ class HandSlot extends StatelessWidget {
             onPanUpdate: (d) => controller.updateDrag(d.globalPosition),
             onPanEnd: (_) => controller.endDrag(),
             onPanCancel: controller.cancelDrag,
-            child: CustomPaint(
-              size: Size(box.maxWidth, box.maxHeight),
-              painter: _SlotPainter(controller, index, renderer, context.palette, selected),
+            // It repaints with every frame of the board: on a layer of its
+            // own, not the screen's.
+            child: RepaintBoundary(
+              child: CustomPaint(
+                size: Size(box.maxWidth, box.maxHeight),
+                painter: _SlotPainter(controller, index, renderer, context.palette, selected),
+              ),
             ),
           ),
         );
@@ -406,6 +410,24 @@ class _SlotPainter extends CustomPainter {
   final TileRenderer r;
   final Palette p;
   final bool selected;
+  late final Paint _ring = Paint()
+    ..color = p.accent
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.5;
+
+  /// Whether the piece fits anywhere looks at the whole board: once per
+  /// game state, not every frame.
+  GameState? _fitsIn;
+  bool _fits = true;
+
+  bool get _locked {
+    final s = c.state;
+    if (!identical(s, _fitsIn)) {
+      _fitsIn = s;
+      _fits = c.engine.canPlaceAnywhere(s, i);
+    }
+    return !_fits;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -439,16 +461,12 @@ class _SlotPainter extends CustomPainter {
     final origin = Offset((size.width - w) / 2 + shake, (size.height - h) / 2 + (1 - t) * cell * 0.8);
 
     if (selected) {
-      final ring = Paint()
-        ..color = p.accent
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.5;
       canvas.drawRRect(
         RRect.fromRectAndRadius((origin & Size(w, h)).inflate(cell * 0.25), Radius.circular(cell * 0.3)),
-        ring,
+        _ring,
       );
     }
-    final locked = !c.engine.canPlaceAnywhere(c.state, i);
+    final locked = _locked;
     for (var k = 0; k < piece.size; k++) {
       final o = piece.shape.cells[k];
       r.draw(
@@ -472,8 +490,12 @@ class DragOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Its own layer: a drag repaints it every frame, the screen under it
+    // stays as it is.
     return IgnorePointer(
-      child: CustomPaint(size: Size.infinite, painter: _DragPainter(controller, renderer, context.palette)),
+      child: RepaintBoundary(
+        child: CustomPaint(size: Size.infinite, painter: _DragPainter(controller, renderer, context.palette)),
+      ),
     );
   }
 }
@@ -483,6 +505,11 @@ class _DragPainter extends CustomPainter {
   final GameController c;
   final TileRenderer r;
   final Palette p;
+
+  /// The lifted piece's shadow, made once: its blur only changes with the
+  /// cell size.
+  late final Paint _shadow = Paint()..color = p.shadow;
+  double _shadowCell = 0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -515,11 +542,13 @@ class _DragPainter extends CustomPainter {
     if (shadow) {
       final w = piece.shape.width * cell + (piece.shape.width - 1) * gap;
       final h = piece.shape.height * cell + (piece.shape.height - 1) * gap;
+      if (cell != _shadowCell) {
+        _shadowCell = cell;
+        _shadow.maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.18);
+      }
       canvas.drawRRect(
         RRect.fromRectAndRadius((tl + Offset(0, cell * 0.18)) & Size(w, h), Radius.circular(cell * 0.2)),
-        Paint()
-          ..color = p.shadow
-          ..maskFilter = MaskFilter.blur(BlurStyle.normal, cell * 0.18),
+        _shadow,
       );
     }
     for (var k = 0; k < piece.size; k++) {

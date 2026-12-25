@@ -178,3 +178,18 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Reklamı ödülden önce kapat: ödül gelmez, uyarı da çıkmaz; teklif yeniden denenebilir.
 - [ ] Gizlilik izni (UMP) reddedilince ödüllü teklifler hiç görünmez; Premium'da görünür ve reklamsız çalışır.
 - [ ] Kayıt dosyasını boz (`profile.json`) → uygulama çökmeden sıfırlanır.
+
+## Pil ve kare maliyeti (1.2)
+Düşük seviye bir Android telefonda (2–3 GB RAM) `flutter run --profile` ile performans katmanını açın (DevTools ya
+da `P`) ya da Geliştirici seçenekleri → "HWUI oluşturma profili" çubuklarını kullanın.
+- [ ] Oyun ekranında el yerine oturduktan sonra hiçbir şeye dokunma: yeni kare çizilmez, grafik durur. Duraklat
+      sayfası açıkken de, "Yer kalmadı" panelinde ve oyun sonunda (açılış animasyonları bitince) aynı.
+- [ ] Bloğu tahtanın üstünde gezdir: önizleme ve "+N" her hücrede akıcı izler, takılma yok; tepsiye bırakınca blok
+      yerine süzülür, sonra kareler yine durur.
+- [ ] Kelime (hap, "+N", sayan skor), iki ve dört kelimelik kombo (patlama, rakam, sarsıntı), tahtayı boşaltan hamle
+      (+100) ve yeni elin gelişi eskisi gibi akıcı; hiçbiri yarıda donmaz ya da son hâlini göstermeden kalmaz.
+- [ ] "Yer kalmadı" anı: sallanma ve kararma akıcı; yazı dururken tahta yeni kare çizmez; sonra panel ya da sonuç.
+- [ ] Öğretici: her adımda blok gelir, kelime patlar, sonraki adım açılır; adımlar arasında kareler durur.
+- [ ] TalkBack / VoiceOver: oyun açılır açılmaz, ilk hamleden önce ızgara hücreleri okunur.
+- [ ] 15 dakika çoğu zaman düşünerek oyna: telefon 1.1'deki kadar ısınmaz; Ayarlar → Pil'de uygulamanın payı 1.1'den
+      düşük.

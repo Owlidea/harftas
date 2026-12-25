@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/painting.dart';
+import 'package:flutter/scheduler.dart' show Ticker;
 
 import '../../app/app_model.dart';
 import '../../config/asset_paths.dart';
@@ -388,7 +389,17 @@ class GameController extends ChangeNotifier {
   double shakeAmp = 0;
   final ParticlePool particles = ParticlePool();
 
-  BoardGeometry? geometry;
+  /// Measured by the screen after layout. A new one shows at once, even
+  /// while nothing moves: the board repaints, and its cells for screen
+  /// readers follow.
+  BoardGeometry? get geometry => _geometry;
+  set geometry(BoardGeometry? g) {
+    if (g?.rect == _geometry?.rect) return;
+    _geometry = g;
+    notifyListeners();
+  }
+
+  BoardGeometry? _geometry;
   final Map<int, Offset> slotCenters = {};
 
   // Drag
@@ -434,6 +445,35 @@ class GameController extends ChangeNotifier {
 
   // ------------------------------------------------------------- frames
 
+  /// The screen's frame ticker, which calls [tick] (1.2). It runs only while
+  /// there is something to paint: [tick] stops it once nothing moves, and
+  /// any change ([notifyListeners]) or timed effect starts it again, so a
+  /// board the player is thinking over costs no frames at all.
+  set ticker(Ticker t) {
+    _ticker = t;
+    _wake();
+  }
+
+  Ticker? _ticker;
+
+  /// The ticker runs: the screen is producing frames.
+  @visibleForTesting
+  bool get tickerActive => _ticker?.isActive ?? false;
+
+  /// Starts the ticker if it has stopped, so the next frame shows what just
+  /// changed.
+  void _wake() {
+    final t = _ticker;
+    if (t == null || t.isActive || _disposed) return;
+    t.start();
+  }
+
+  @override
+  void notifyListeners() {
+    _wake();
+    super.notifyListeners();
+  }
+
   bool get animating =>
       nowMs < _animUntil ||
       particles.active ||
@@ -449,7 +489,8 @@ class GameController extends ChangeNotifier {
     _lastTick = elapsed;
     particles.update(dt);
     final now = nowMs;
-    popups.removeWhere((p) => now - p.startMs > Motion.scoreFloat.inMilliseconds + 400);
+    // Gone once risen and faded: the board paints nothing of them after.
+    popups.removeWhere((p) => now - p.startMs > Motion.scoreFloat.inMilliseconds);
     wordLabels.removeWhere((w) {
       if (now < w.endMs) return false;
       w.dispose();
@@ -462,6 +503,8 @@ class GameController extends ChangeNotifier {
       returningPiece = null;
     }
     frame.value++;
+    // This frame shows everything at rest: none until the next change.
+    if (!animating) _ticker?.stop();
   }
 
   double get displayedScore {
@@ -491,9 +534,9 @@ class GameController extends ChangeNotifier {
   void updateDrag(Offset pointer) {
     if (dragPiece == null) return;
     dragPointer = pointer;
-    final before = dragTarget;
+    // Only the painters show the target, its preview and '+N', and they
+    // paint every frame of a drag: no rebuild of the screen per cell.
     _updateTarget();
-    if (before != dragTarget) notifyListeners();
   }
 
   /// Global top-left of the dragged piece (lifted above the finger).
@@ -1242,12 +1285,19 @@ class GameController extends ChangeNotifier {
     GameStatus.playing => UiPhase.idle,
   };
 
+  /// Runs [f] at [ms]. Whatever it sets moving gets its frames; a change
+  /// that does not move must notify.
   void _at(double ms, VoidCallback f) {
+    void run() {
+      f();
+      if (animating) _wake();
+    }
+
     final delay = ms - nowMs;
     if (delay <= 0) {
-      f();
+      run();
     } else {
-      _timers.add(Timer(Duration(microseconds: (delay * 1000).round()), f));
+      _timers.add(Timer(Duration(microseconds: (delay * 1000).round()), run));
     }
   }
 
@@ -1494,6 +1544,7 @@ class GameController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _ticker = null; // the screen's: it disposes it
     app.inventoryVersion.removeListener(_onInventory);
     for (final t in _timers) {
       t.cancel();
