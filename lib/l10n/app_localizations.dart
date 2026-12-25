@@ -2222,6 +2222,12 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Yeni'**
   String get newWordTag;
+
+  /// Under the final score on the result of a game that set a new best score: the best score it beat (n) and by how many points (gain).
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki {n} · +{gain}'**
+  String previousBest(int n, int gain);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

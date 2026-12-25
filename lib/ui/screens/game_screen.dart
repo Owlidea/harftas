@@ -467,7 +467,12 @@ class _Hud extends StatelessWidget {
         ),
         // The record of the game's own word language (karar 30).
         if (s.mode == GameMode.classic)
-          Text('${l.best} ${math.max(app.profile.bestScoreFor(s.language), s.score)}', style: context.text.bodySmall),
+          controller.runBest > 0
+              ? _RecordLine(controller: controller)
+              : Text(
+                  '${l.best} ${math.max(app.profile.bestScoreFor(s.language), s.score)}',
+                  style: context.text.bodySmall,
+                ),
       ],
     );
     final children = <Widget>[
@@ -484,6 +489,97 @@ class _Hud extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s1, Space.s2, Space.s1, 0),
       child: Row(children: children),
+    );
+  }
+}
+
+/// The HUD's record line in a classic game with a record to pass (1.2). It
+/// reads 'En iyi {record}'. From [barFrom] of the record on, a thin bar under
+/// it fills toward the record as the score counts (not with reduce motion).
+/// Once the record falls, the line turns into a highlighted 'Yeni rekor!'
+/// chip that pops in and is read out. The line keeps one height, so nothing
+/// below it moves; the chip may stand a little over it and to its sides.
+class _RecordLine extends StatelessWidget {
+  const _RecordLine({required this.controller});
+  final GameController controller;
+
+  /// The bar shows from this share of the record on.
+  static const double barFrom = 0.7;
+  static const Size barSize = Size(64, 3);
+
+  /// How far the chip may reach past the line's column, into the HUD's
+  /// sides (which keep their content at their outer edges).
+  static const double chipReach = 16;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = L10n.of(context);
+    final best = controller.runBest;
+    final reduce = context.reduceMotion;
+    final past = controller.pastRecord;
+    final fade = reduce ? Duration.zero : Motion.pick;
+    final line = Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('${l.best} $best', style: context.text.bodySmall),
+        const SizedBox(height: 3),
+        // The score counts up frame by frame; so does the bar.
+        ValueListenableBuilder<int>(
+          valueListenable: controller.frame,
+          builder: (context, _, _) {
+            final shown = controller.displayedScore;
+            return AnimatedOpacity(
+              opacity: !reduce && shown >= barFrom * best ? 1 : 0,
+              duration: fade,
+              child: SizedBox.fromSize(
+                size: barSize,
+                child: ProgressBar(value: math.min(1, shown / best), height: barSize.height),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+    final chip = Semantics(
+      liveRegion: true,
+      container: true,
+      child: InfoChip(icon: AppIconName.crown, text: l.newRecord, highlight: true),
+    );
+    return SizedBox(
+      width: double.infinity,
+      child: Stack(
+        alignment: Alignment.center,
+        clipBehavior: Clip.none,
+        children: [
+          AnimatedOpacity(opacity: past ? 0 : 1, duration: fade, child: line),
+          if (past)
+            Positioned(
+              left: -chipReach,
+              right: -chipReach,
+              top: 0,
+              bottom: 0,
+              child: OverflowBox(
+                minWidth: 0,
+                minHeight: 0,
+                maxHeight: double.infinity,
+                // It pops in as the record falls; a game resumed past it
+                // shows it at once.
+                child: reduce || controller.recordBrokenAt <= GameController.never
+                    ? chip
+                    : TweenAnimationBuilder<double>(
+                        tween: Tween(begin: 0, end: 1),
+                        duration: const Duration(milliseconds: 360),
+                        curve: Curves.easeOutBack,
+                        builder: (context, t, child) => Transform.scale(
+                          scale: 0.6 + 0.4 * t,
+                          child: Opacity(opacity: t.clamp(0, 1).toDouble(), child: child),
+                        ),
+                        child: chip,
+                      ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
@@ -836,6 +932,14 @@ class _GameOverPanel extends StatelessWidget {
             if (!record) ...[
               const SizedBox(height: Space.s1),
               Text(l.bestChip(math.max(best, s.score)), textAlign: TextAlign.center, style: context.text.bodySmall),
+            ] else if (controller.runBest > 0) ...[
+              // The record it beat, and by how much (1.2).
+              const SizedBox(height: Space.s1),
+              Text(
+                l.previousBest(controller.runBest, s.score - controller.runBest),
+                textAlign: TextAlign.center,
+                style: context.text.bodySmall,
+              ),
             ],
           ],
           const SizedBox(height: Space.s5),

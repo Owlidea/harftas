@@ -33,6 +33,18 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
       sürer).
 - [ ] Günlük bulmacanın son elini oynayınca oyun sonu hemen gelir ve görev sesi çalar (düşen oyun sonu sesi değil).
       Günlükte yer kalmazsa kısa an ve oyun sonu sesi.
+- [ ] Rekor anı (1.2): klasik oyunda skor rekorun %70'ine gelince üstteki "En iyi {rekor}" satırının altında ince bir
+      çubuk belirir ve skor saydıkça rekora doğru dolar. Skor rekoru geçtiği an satır, temanın vurgu renginde taçlı
+      "Yeni rekor!" çipine döner (hafifçe büyüyerek gelir), skorun üstünde küçük bir taç patlayıp kaybolur, rekor
+      sesi ve başarı titreşimi gelir. Bu oyunda bir kez; sonraki hamlelerde yok. Tahta ve altı yerinden oynamaz.
+- [ ] Rekoru geçen hamle oyunu bitirirse oyun içinde taç ve ses yok; "Yer kalmadı" anından sonra sonuç ekranı kutlar
+      (taç, konfeti, ses) ve skorun altında geçilen rekoru yazar ("Önceki 1840 · +60"). "Tekrar Oyna": yeni oyunda
+      satır yeni rekoru gösterir, çip yok.
+- [ ] Rekoru geçmiş yarım bir oyuna dönünce çip baştan görünür; taç ve ses yok. İlk oyunda (henüz rekor yok),
+      günlük bulmacada ve öğreticide çubuk, çip ve taç yok.
+- [ ] Rekor anı, hareketi azalt açık: çubuk yok; çip büyümeden hemen gelir, taç yok, ses ve titreşim sürer. Küçük
+      telefonda (360 dp) en büyük yazıyla "Yeni rekor!" / "New best score!" / "Neuer Rekord!" çipi sığar, duraklat
+      düğmesine ve tahtaya binmez. TalkBack / VoiceOver çip belirince "Yeni rekor!" okur.
 - [ ] Oyun sonu: skor, yeni rekor, kelime sayısı, en iyi kelime, XP, görev ilerlemesi;
       "Devam Et" (oyun başına 1), "Tekrar Oyna", "Paylaş".
 - [ ] Duraklat: devam, yeniden başlat (onaylı), ses/müzik/titreşim, ana menü.
@@ -56,8 +68,8 @@ Ayarlar → Titreşim açık; bir iPhone'da ve orta sınıf bir Android telefond
       birleşir, vızıltıya dönmez. Android'de sürüklerken tık yok.
 - [ ] Tek kelime orta bir vuruş; iki kelime birden (kombo) belirgin biçimde daha güçlü: iPhone'da tek sert vuruş,
       Android'de art arda iki vuruş.
-- [ ] Tahta tamamen boşalınca ve oyun sonunda yeni rekorda "başarı" titreşimi (iPhone'da başarı bildirimi; Android'de
-      biraz uzun bir titreşim, oyunda yalnızca bu ikisinde).
+- [ ] Tahta tamamen boşalınca, oyun içinde rekor geçilince ve oyun sonunda yeni rekorda "başarı" titreşimi (iPhone'da
+      başarı bildirimi; Android'de biraz uzun bir titreşim, oyunda yalnızca bu üçünde).
 - [ ] Oyun sırasında görev ya da haftalık hedef tamamlanınca, hamle oturduktan hemen sonra görev sesi ve hafif bir
       dokunuş; seviye de atlanırsa onun yerine seviye sesi. Oyunu bitiren hamlede bu ses yok, sonuç ekranının
       sesleri çalar.

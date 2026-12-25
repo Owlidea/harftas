@@ -478,5 +478,8 @@
   "praise8": "Legendär!",
   "@praise8": {"description": "Short praise in a small tag over an 8-letter word (the longest possible) as it pops on the board."},
   "newWordTag": "Neu",
-  "@newWordTag": {"description": "Small tag over a word the player has never built before (not yet in the Word Book), as it pops on the board. Drawn in capitals; one short word."}
+  "@newWordTag": {"description": "Small tag over a word the player has never built before (not yet in the Word Book), as it pops on the board. Drawn in capitals; one short word."},
+
+  "previousBest": "Vorher {n} · +{gain}",
+  "@previousBest": {"description": "Under the final score on the result of a game that set a new best score: the best score it beat (n) and by how many points (gain).", "placeholders": {"n": {"type": "int"}, "gain": {"type": "int"}}}
 }

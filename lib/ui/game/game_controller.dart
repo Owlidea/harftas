@@ -291,6 +291,7 @@ class GameController extends ChangeNotifier {
     highlightAt.fillRange(0, 64, _never);
     clearAt.fillRange(0, 64, _never);
     phase = _phaseFor(state);
+    _meetRecord(state);
     // Power-ups added from outside play (a purchase, a gift, a late approval)
     // reach the classic game shown here at once, not after its next move.
     // Every non-tutorial controller listens; [adoptGrants] takes classic
@@ -352,6 +353,25 @@ class GameController extends ChangeNotifier {
   int scoreFrom;
   int scoreTo;
   double scoreAt = _never;
+
+  /// The record this run plays against (1.2): the classic best of the game's
+  /// word language as the run began. 0 in the daily and the tutorial, and
+  /// before a first classic game: there is none to pass.
+  int runBest = 0;
+
+  /// When the record fell in this run: the HUD's record line became the
+  /// 'Yeni rekor!' chip, with a crown and a chime. [never] before, and in a
+  /// game resumed already past it.
+  double recordBrokenAt = _never;
+
+  /// The HUD shows the record as broken ('Yeni rekor!').
+  bool get pastRecord => _pastRecord;
+  bool _pastRecord = false;
+
+  /// The record's moment comes this long after the score starts counting,
+  /// or as the shown score passes the record if that is later.
+  static const double recordDelayMs = 300;
+
   final List<ScorePopup> popups = [];
 
   /// The words popping now, longest first (see [WordLabel]).
@@ -793,7 +813,16 @@ class GameController extends ChangeNotifier {
     handDealtAt = nowMs;
     _animUntil = nowMs + Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds;
     phase = _phaseFor(s);
+    _meetRecord(s);
     notifyListeners();
+  }
+
+  /// A run of [s] begins: the record it plays against ([runBest]), already
+  /// passed in a resumed game.
+  void _meetRecord(GameState s) {
+    runBest = !tutorial && s.mode == GameMode.classic ? app.profile.bestScoreFor(s.language) : 0;
+    recordBrokenAt = _never;
+    _pastRecord = runBest > 0 && s.score > runBest;
   }
 
   // ------------------------------------------------------------ resolve
@@ -899,6 +928,11 @@ class GameController extends ChangeNotifier {
       scoreAt = hits.isNotEmpty ? popStart : t0;
     } else {
       scoreFrom = scoreTo = _state.score;
+    }
+    // Passing the record gets a moment of its own (1.2): once a run, as the
+    // score never falls, and not at all in a game resumed past it.
+    if (runBest > 0 && before.score <= runBest && runBest < _state.score) {
+      _at(scoreAt + math.max(recordDelayMs, _countPast(runBest)), _recordBroken);
     }
 
     final dealt = events.whereType<HandDealt>().isNotEmpty;
@@ -1140,6 +1174,33 @@ class GameController extends ChangeNotifier {
       if (r is LevelUpReward) _at(nowMs + 900, () => _feedback(SoundId.levelUp, null));
     }
     notifyListeners();
+  }
+
+  /// The record just fell: the HUD's record line turns into the 'Yeni
+  /// rekor!' chip, with a crown over it and a chime. A move that ended the game leaves the celebration to the result,
+  /// and under a sheet only the HUD changes. Nothing changes on a screen
+  /// being left.
+  void _recordBroken() {
+    if (_leaving) return;
+    recordBrokenAt = nowMs;
+    _pastRecord = true;
+    if (!_state.isOver && _onScreenNow) {
+      _feedback(SoundId.newRecord, HapticKind.success, volume: 0.6);
+      if (!reduceMotion) {
+        effects.add(const OverlayFx(AssetPaths.fxNewRecord, align: Alignment(0, -0.95), size: 150));
+      }
+    }
+    notifyListeners();
+  }
+
+  /// How far into the score's count ([Motion.counter], from [scoreFrom] to
+  /// [scoreTo]) the shown score first passes [mark], in milliseconds.
+  double _countPast(int mark) {
+    final ms = Motion.counter.inMilliseconds.toDouble();
+    for (var t = 0.0; t < ms; t += 10) {
+      if ((scoreFrom + (scoreTo - scoreFrom) * Curves.easeOut.transform(t / ms)).round() > mark) return t;
+    }
+    return ms;
   }
 
   /// The app model records every grant in the saved classic game: rewards a

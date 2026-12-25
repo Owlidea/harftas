@@ -1308,4 +1308,9 @@ class L10nDe extends L10n {
 
   @override
   String get newWordTag => 'Neu';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Vorher $n · +$gain';
+  }
 }
