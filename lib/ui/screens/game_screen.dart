@@ -16,6 +16,7 @@ import '../../services/ads_service.dart';
 import '../components/app_icon.dart';
 import '../components/confetti.dart';
 import '../components/overlays.dart';
+import '../components/packs.dart';
 import '../components/reward_badges.dart';
 import '../components/sprite_anim.dart';
 import '../components/widgets.dart';
@@ -820,6 +821,23 @@ class _GameOverPanel extends StatelessWidget {
 
     final title = daily ? l.dailyComplete : (record ? l.newRecord : l.gameOver);
     final badge = (r?.rewards ?? const <Reward>[]).whereType<StreakBadgeReward>().lastOrNull;
+    // The closest goal, once: the "next goal" line and Devam Et's hint both
+    // name it.
+    final goal = !daily && r != null
+        ? NextGoal.pick(score: s.score, best: best, missions: r.missionsAfter, totalXp: r.totalXpAfter)
+        : null;
+    final continueOffered = controller.canContinue && app.rewardOffersVisible;
+    // Near a record with no Devam Et to offer and at most one power-up left:
+    // a quiet way to the packs for the next run (_NextRunPacks). Not once
+    // the player is leaving (the result is recorded then, Devam Et gone).
+    final packsNext =
+        goal is RecordGoal &&
+        !continueOffered &&
+        !controller.endRecorded &&
+        PowerupType.values.fold(0, (n, t) => n + s.powerup(t)) <= 1 &&
+        app.services.purchases.supported &&
+        app.products.isNotEmpty &&
+        PackRow.hasPacks(app);
     return _Sheet(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -907,10 +925,7 @@ class _GameOverPanel extends StatelessWidget {
                 ),
               ),
           ],
-          if (!daily && r != null) ...[
-            const SizedBox(height: Space.s4),
-            _NextGoalRow(NextGoal.pick(score: s.score, best: best, missions: r.missionsAfter, totalXp: r.totalXpAfter)),
-          ],
+          if (goal != null) ...[const SizedBox(height: Space.s4), _NextGoalRow(goal)],
           const SizedBox(height: Space.s5),
           if (daily) ...[
             if (r?.dailyResult != null)
@@ -925,11 +940,19 @@ class _GameOverPanel extends StatelessWidget {
             ),
           ] else ...[
             PrimaryButton(label: l.playAgain, onPressed: onPlayAgain),
-            if (controller.canContinue && app.rewardOffersVisible) ...[
+            if (continueOffered) ...[
               const SizedBox(height: Space.s2),
               _ContinueButton(
                 title: l.continueFree,
-                subtitle: l.continueHint,
+                // What it is worth right now: the record within reach, or
+                // the mission it could still finish.
+                subtitle: switch (goal) {
+                  RecordGoal(:final pointsLeft) => l.continueNearRecord(pointsLeft),
+                  MissionGoal(:final mission) =>
+                    '${l.nextGoalMission(missionText(l, mission, language: AppScope.read(context).wordLanguage))}'
+                        ' · ${l.continueClears}',
+                  _ => l.continueHint,
+                },
                 onTap: controller.rewardBusy ? null : controller.continueGame,
               ),
             ],
@@ -946,8 +969,52 @@ class _GameOverPanel extends StatelessWidget {
                 ),
               ],
             ),
+            _NextRunPacks(key: const ValueKey('nextRunPacks'), controller: controller, eligible: packsNext),
           ],
         ],
+      ),
+    );
+  }
+}
+
+/// After a near-record loss with no Devam Et to offer and at most one
+/// power-up left ([eligible]): one quiet link to the packs for the next run,
+/// at most once an Istanbul day (karar 34). Once shown it stays for this
+/// game-over sheet; the day is saved then. Only its tap opens anything: the
+/// refill sheet with the packs. A finished game takes no grants, so what is
+/// bought there waits in the inventory for the next game.
+class _NextRunPacks extends StatefulWidget {
+  const _NextRunPacks({super.key, required this.controller, required this.eligible});
+  final GameController controller;
+  final bool eligible;
+
+  @override
+  State<_NextRunPacks> createState() => _NextRunPacksState();
+}
+
+class _NextRunPacksState extends State<_NextRunPacks> {
+  bool _shown = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final app = AppScope.of(context);
+    if (!_shown) {
+      final day = app.today.toString();
+      if (!widget.eligible || app.profile.packOfferDay == day) return const SizedBox.shrink();
+      _shown = true;
+      app.profile.packOfferDay = day;
+      // Saving tells listeners: after this frame, never during a build.
+      WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(app.saveProfile()));
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: Space.s1),
+      child: Center(
+        child: _LinkButton(
+          icon: AppIconName.store,
+          label: L10n.of(context).nextRunPacks,
+          wraps: true,
+          onTap: () => unawaited(showRefillSheet(context, controller: widget.controller, entry: 'near_record')),
+        ),
       ),
     );
   }
@@ -1215,23 +1282,36 @@ class _ContinueButton extends StatelessWidget {
 }
 
 class _LinkButton extends StatelessWidget {
-  const _LinkButton({required this.icon, required this.label, required this.onTap});
+  const _LinkButton({required this.icon, required this.label, required this.onTap, this.wraps = false});
   final AppIconName icon;
   final String label;
   final VoidCallback onTap;
+
+  /// The label wraps onto more lines when space is short; only where the
+  /// link is given a bounded width (not beside another link in a row).
+  final bool wraps;
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    final text = Text(
+      label,
+      textAlign: wraps ? TextAlign.center : null,
+      style: context.text.labelLarge!.copyWith(color: p.inkMuted),
+    );
+    void tap() {
+      tapFeedback(context);
+      onTap();
+    }
+
     return Semantics(
       button: true,
       label: label,
       excludeSemantics: true,
+      // Its own tap: the InkWell's is hidden with the children.
+      onTap: tap,
       child: InkWell(
         borderRadius: BorderRadius.circular(Radii.md),
-        onTap: () {
-          tapFeedback(context);
-          onTap();
-        },
+        onTap: tap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s3),
           child: Row(
@@ -1239,7 +1319,7 @@ class _LinkButton extends StatelessWidget {
             children: [
               AppIcon(icon, size: 18, color: p.inkMuted),
               const SizedBox(width: Space.s2),
-              Text(label, style: context.text.labelLarge!.copyWith(color: p.inkMuted)),
+              if (wraps) Flexible(child: text) else text,
             ],
           ),
         ),

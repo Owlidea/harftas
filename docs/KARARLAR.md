@@ -125,6 +125,11 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
       `AdConfig.freePowerupsPerDay`). Süren oyunda tek reklam bu "+1" satırıdır ve yalnızca boş bir güçlendiriciye
       dokunup sayfayı açan oyuncu ona dokunursa oynar (`AdConfig.rewardedInGame`; `false` olursa süren oyunda
       reklam kalmaz). "Yer kalmadı" paneli reklam başlatmaz, biten satırı sayfayı açar.
+    - **Anı adlandıran teklifler (1.2):** Devam Et'in alt satırı rekora kalan puanı ya da yakın görevi yazar.
+      Rekora yakın kayıpta, Devam Et sunulmuyorsa ve oyunda en çok 1 güçlendirici kaldıysa oyun sonunda tek bir
+      sessiz bağlantı paket sayfasını açar (bir sonraki oyun için; İstanbul gününde en çok 1, `packOfferDay`).
+      Seri kurtarma kartı Günlük ekranında "Başla"nın üstündedir; Ana ekranın Günlük kartı kurtarılabilir seriyi
+      söyler.
     - **Açıklama:** düğme yalnızca ödülü yazar; yanında REKLAM / AD / WERBUNG rozeti (ekran ve oynat simgesi
       hep yazıyla, en az 10,5 pt), ekran okuyucu "reklam gösterilir / shows an ad / zeigt Werbung" der. Hiçbir
       dilde ve hiçbir metinde "izle / watch / ansehen / video" yok, reklam "kısa" diye anılmaz:

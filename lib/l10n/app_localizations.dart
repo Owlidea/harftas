@@ -2270,6 +2270,30 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'{n} gün seri'**
   String unlockStreakDays(int n);
+
+  /// Line under the optional rewarded Continue button on the game-over sheet when the player lost within reach of their record: {n} points were missing; Continue clears the 2 fullest rows and play goes on.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rekora {n} puan kaldı · en dolu 2 satır temizlenir'**
+  String continueNearRecord(int n);
+
+  /// What Continue does, after the closest mission in the line under the Continue button (e.g. 'Mission: … · clears the 2 fullest rows'). Lower case: it follows a middle dot.
+  ///
+  /// In tr, this message translates to:
+  /// **'en dolu 2 satır temizlenir'**
+  String get continueClears;
+
+  /// Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir sonraki oyuna güçlendiricilerle başla'**
+  String get nextRunPacks;
+
+  /// Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n} günlük serini hâlâ kurtarabilirsin'**
+  String streakRepairHome(int n);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

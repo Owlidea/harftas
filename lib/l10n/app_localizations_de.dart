@@ -1350,4 +1350,21 @@ class L10nDe extends L10n {
   String unlockStreakDays(int n) {
     return '$n Tage Serie';
   }
+
+  @override
+  String continueNearRecord(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Noch $n Punkte', one: 'Noch 1 Punkt');
+    return '$_temp0 bis zum Rekord · leert die 2 vollsten Reihen';
+  }
+
+  @override
+  String get continueClears => 'leert die 2 vollsten Reihen';
+
+  @override
+  String get nextRunPacks => 'Starte die nächste Runde mit Power-ups';
+
+  @override
+  String streakRepairHome(int n) {
+    return 'Du kannst deine $n-Tage-Serie noch retten';
+  }
 }

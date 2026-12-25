@@ -1307,4 +1307,20 @@ class L10nTr extends L10n {
   String unlockStreakDays(int n) {
     return '$n gün seri';
   }
+
+  @override
+  String continueNearRecord(int n) {
+    return 'Rekora $n puan kaldı · en dolu 2 satır temizlenir';
+  }
+
+  @override
+  String get continueClears => 'en dolu 2 satır temizlenir';
+
+  @override
+  String get nextRunPacks => 'Bir sonraki oyuna güçlendiricilerle başla';
+
+  @override
+  String streakRepairHome(int n) {
+    return '$n günlük serini hâlâ kurtarabilirsin';
+  }
 }

@@ -55,6 +55,7 @@ class PlayerProfile {
     this.packLedgerSince,
     Map<String, int>? packsGranted,
     this.premiumWelcomeGiven = false,
+    this.packOfferDay,
   }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
        packsGranted = packsGranted ?? {},
        bestScores = bestScores ?? {},
@@ -114,6 +115,7 @@ class PlayerProfile {
         for (final e in ((j['packsGranted'] as Map<String, dynamic>?) ?? const {}).entries) e.key: e.value as int,
       },
       premiumWelcomeGiven: j['premiumGift'] as bool? ?? false,
+      packOfferDay: j['packOfferDay'] as String?,
     );
   }
 
@@ -191,6 +193,10 @@ class PlayerProfile {
   /// refund and a second purchase.
   bool premiumWelcomeGiven;
 
+  /// Day ([DayKey.toString]) the near-record link to the packs for the next
+  /// run was last shown on the game-over sheet: at most once a day.
+  String? packOfferDay;
+
   double get averageWordLength => totalWords == 0 ? 0 : totalLetters / totalWords;
 
   int bestScoreFor(String language) => language == 'tr' ? bestScore : (bestScores[language] ?? 0);
@@ -252,6 +258,7 @@ class PlayerProfile {
     'packSince': packLedgerSince?.toUtc().toIso8601String(),
     'packsGranted': packsGranted,
     'premiumGift': premiumWelcomeGiven,
+    'packOfferDay': packOfferDay,
   };
 }
 

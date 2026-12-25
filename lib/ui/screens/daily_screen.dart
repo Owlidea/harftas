@@ -112,6 +112,9 @@ class _DailyScreenState extends State<DailyScreen> {
                     ],
                   ),
                   const SizedBox(height: Space.s4),
+                  // A streak lost but still repairable: right above Start,
+                  // since playing today's puzzle first would lose it.
+                  if (app.repairableStreak > 0 && app.rewardOffersVisible) _StreakRepair(days: app.repairableStreak),
                   FutureBuilder(
                     // Today's puzzle in the word language, as dailyGame() opens it.
                     future: app.services.games.loadDaily(today, app.wordLanguage.code),
@@ -351,12 +354,10 @@ class _StreakPanel extends StatelessWidget {
     final current = streak.displayed(today);
     final next = streak.nextMilestone;
     final weekdays = l.weekdaysShort.split(',');
-    final repairable = app.dailyDoneToday ? 0 : app.repairableStreak;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (repairable > 0 && app.rewardOffersVisible) _StreakRepair(days: repairable),
         Row(
           children: [
             SizedBox(

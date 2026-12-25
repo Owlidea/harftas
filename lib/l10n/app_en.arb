@@ -497,5 +497,14 @@
   "aboutDictionaryEn": "English dictionary: derived from the SCOWL (© Kevin Atkinson) and 12dicts (Alan Beale) word lists. Details on the licenses page.",
   "aboutDictionaryDe": "German dictionary: derived from the german-wordlist word list (enz, CC0); common words from FrequencyWords (Hermit Dave, CC BY-SA 4.0). Details on the licenses page.",
   "unlockStreakDays": "{n}-day streak",
-  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}}
+  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}},
+
+  "continueNearRecord": "{n, plural, =1{1 point} other{{n} points}} from your best · clears the 2 fullest rows",
+  "@continueNearRecord": {"description": "Line under the optional rewarded Continue button on the game-over sheet when the player lost within reach of their record: {n} points were missing; Continue clears the 2 fullest rows and play goes on.", "placeholders": {"n": {"type": "int"}}},
+  "continueClears": "clears the 2 fullest rows",
+  "@continueClears": {"description": "What Continue does, after the closest mission in the line under the Continue button (e.g. 'Mission: … · clears the 2 fullest rows'). Lower case: it follows a middle dot."},
+  "nextRunPacks": "Start your next run with power-ups",
+  "@nextRunPacks": {"description": "Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day."},
+  "streakRepairHome": "You can still save your {n}-day streak",
+  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}}
 }

@@ -75,9 +75,16 @@ Premium'da rozet PREMİUM olur, ödül reklamsız ve anında gelir, sınır ayn�
 - [ ] Zorunlu reklam yok: 5 klasik oyunu bitir; "Ana menü", "Tekrar Oyna" ve geri tuşuyla çık, uygulamayı arka
       plana alıp geri aç. Hiçbir anda kendiliğinden reklam açılmaz (geçiş, banner, açılış reklamı yok).
 - [ ] Devam Et: klasik oyun sonunda, yalnızca yer kalmadığında; oyun başına 1. Günlük bulmacada ve öğreticide yok.
+      Rekora yakın kaybedince alt satır "Rekora 42 puan kaldı · en dolu 2 satır temizlenir" (İngilizce "42 points
+      from your best · clears the 2 fullest rows"); yakın bir görev varsa "Görev: … · en dolu 2 satır temizlenir".
+- [ ] Rekora yakın kayıp, Devam Et kullanılmış (ya da yok) ve oyunda en çok 1 güçlendirici: "Ana menü / Paylaş"
+      altında sessiz "Bir sonraki oyuna güçlendiricilerle başla" bağlantısı; dokununca paketler açılır, reklam
+      yok. İstanbul gününde en çok bir kez; Devam Et sunulurken ya da 2+ güçlendirici varken görünmez. Alınan
+      paket bir sonraki oyunun çubuğunda.
 - [ ] 2× XP: oyun sonunda (klasik ve günün ilk günlük bitişi), en az 10 XP varsa; oyun başına 1.
 - [ ] Günlük hediyenin ikincisi: Ana ekran "Hediye" çipi → "Bir tane daha al"; İstanbul gününde 1.
-- [ ] Seri kurtarma: Günlük ekranında, bozulan seri için "Seriyi kurtar"; haftada en çok 1.
+- [ ] Seri kurtarma: Günlük ekranında, bozulan seri için "Seriyi kurtar"; haftada en çok 1. Kart bugünün
+      panelinde, "Başla"nın hemen üstünde; Ana ekrandaki Günlük kartı "9 günlük serini hâlâ kurtarabilirsin" der.
 - [ ] Ücretsiz güçlendirici, Mağaza: "+1 {tür} · bugün {n} hak kaldı"; günde 3, oyun içi sayfayla ortak.
 - [ ] Ücretsiz güçlendirici, oyun içi: yalnızca boş bir güçlendiriciye dokununca açılan sayfadaki "+1 {tür}"
       satırı. Sayfayı açmak reklam göstermez; "Yer kalmadı" panelindeki hiçbir satır reklam başlatmaz.

@@ -1343,4 +1343,21 @@ class L10nEn extends L10n {
   String unlockStreakDays(int n) {
     return '$n-day streak';
   }
+
+  @override
+  String continueNearRecord(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n points', one: '1 point');
+    return '$_temp0 from your best · clears the 2 fullest rows';
+  }
+
+  @override
+  String get continueClears => 'clears the 2 fullest rows';
+
+  @override
+  String get nextRunPacks => 'Start your next run with power-ups';
+
+  @override
+  String streakRepairHome(int n) {
+    return 'You can still save your $n-day streak';
+  }
 }

@@ -498,5 +498,14 @@
   "aboutDictionaryEn": "İngilizce sözlük: SCOWL (© Kevin Atkinson) ve 12dicts (Alan Beale) kelime listelerinden türetildi. Ayrıntılar Lisanslar sayfasında.",
   "aboutDictionaryDe": "Almanca sözlük: german-wordlist (enz, CC0) kelime listesinden türetildi; yaygın kelimeler FrequencyWords'ten (Hermit Dave, CC BY-SA 4.0). Ayrıntılar Lisanslar sayfasında.",
   "unlockStreakDays": "{n} gün seri",
-  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}}
+  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}},
+
+  "continueNearRecord": "Rekora {n} puan kaldı · en dolu 2 satır temizlenir",
+  "@continueNearRecord": {"description": "Line under the optional rewarded Continue button on the game-over sheet when the player lost within reach of their record: {n} points were missing; Continue clears the 2 fullest rows and play goes on.", "placeholders": {"n": {"type": "int"}}},
+  "continueClears": "en dolu 2 satır temizlenir",
+  "@continueClears": {"description": "What Continue does, after the closest mission in the line under the Continue button (e.g. 'Mission: … · clears the 2 fullest rows'). Lower case: it follows a middle dot."},
+  "nextRunPacks": "Bir sonraki oyuna güçlendiricilerle başla",
+  "@nextRunPacks": {"description": "Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day."},
+  "streakRepairHome": "{n} günlük serini hâlâ kurtarabilirsin",
+  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}}
 }

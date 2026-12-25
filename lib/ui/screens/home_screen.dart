@@ -148,6 +148,8 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       final saved = app.savedClassic;
       final daily = app.profile.dailyFor(today, app.wordLanguage.code);
+      // A streak just lost can still be saved on the Daily screen today.
+      final repairable = daily == null && app.rewardOffersVisible ? app.repairableStreak : 0;
       actions = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -159,7 +161,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: Space.s3),
           _DailyCard(
             day: today,
-            subtitle: daily != null ? l.dailyDoneSub(daily.score) : l.dailyReadySub,
+            subtitle: daily != null
+                ? l.dailyDoneSub(daily.score)
+                : (repairable > 0 ? l.streakRepairHome(repairable) : l.dailyReadySub),
             done: daily != null,
             streak: streak,
             atRisk: app.profile.streak.atRisk(today),

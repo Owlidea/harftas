@@ -170,6 +170,35 @@ void main() {
         // Leaving records the result and opens nothing (no forced ads, karar 34).
         expect(tester.takeException(), isNull, reason: 'leaving the finished game');
 
+        // A near miss: Devam Et names the points to the record. Then, with
+        // Devam Et used and one power-up left, the quiet link to the packs.
+        final bestBefore = m.profile.bestScore;
+        final powerupsBefore = Map.of(m.profile.powerups);
+        m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
+        final near = finishedClassicGame(m, seed: 3);
+        m.profile.bestScore = near.score + 42;
+        await play(near);
+        expect(find.text(l.continueNearRecord(42)), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'game over near the record');
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        expect(m.profile.packOfferDay, isNull, reason: 'Devam Et was offered, and leaving shows no link');
+        m.profile.powerups.addAll({PowerupType.refresh: 1, PowerupType.joker: 0, PowerupType.hammer: 0});
+        final e = m.engine!;
+        var continued = e.apply(finishedClassicGame(m, seed: 4), const ContinueAction()).state;
+        while (!continued.isOver) {
+          continued = e.apply(continued, greedyPlacement(e, continued) ?? const EndAction()).state;
+        }
+        m.profile.bestScore = continued.score + 42;
+        await play(continued);
+        expect(find.text(l.nextRunPacks), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'game over with the link to the packs');
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        m.profile
+          ..bestScore = bestBefore
+          ..powerups.addAll(powerupsBefore);
+
         // The refill sheet from an empty slot, as tall as it gets: today's
         // gift, the free '+1', both packs and Premium.
         final hammer = l.powerupHammer;
@@ -209,6 +238,10 @@ void main() {
           lastPlayed: m.today.addDays(-3),
           shieldMonthUsed: m.today.monthKey,
         );
+        unawaited(m.saveProfile());
+        await tester.pump();
+        expect(find.text(l.streakRepairHome(9)), findsOneWidget, reason: "Home's Daily card");
+        expect(tester.takeException(), isNull, reason: 'home with a streak to save');
         await open(const DailyScreen(), 'daily with streak repair');
         await open(const MissionsScreen(), 'missions');
         await open(const StatsScreen(), 'stats');
