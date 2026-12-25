@@ -383,6 +383,16 @@ void main() {
 
     final crown = find.byWidgetPredicate((w) => w is SpriteAnim && w.asset == AssetPaths.fxNewRecord);
 
+    /// The 'Yeni rekor!' chip shows. It is laid out under the record line
+    /// from the start, so the line keeps its height, but unseen and unread
+    /// until the record falls.
+    bool chipShown(WidgetTester tester, String text) =>
+        find.text(text).evaluate().isNotEmpty &&
+        find
+            .ancestor(of: find.text(text), matching: find.byWidgetPredicate((w) => w is Visibility && !w.visible))
+            .evaluate()
+            .isEmpty;
+
     testWidgets('tr: the bar fills toward the record, then the line turns into the chip; nothing moves', (
       tester,
     ) async {
@@ -405,7 +415,8 @@ void main() {
       expect(opacityOf(tester, bar), 1, reason: 'shown from 70% of the record');
       expect(tester.widget<ProgressBar>(bar).value, closeTo(s.score / _record, 0.001));
       expect(tester.getSize(bar), const Size(64, 3));
-      expect(find.text(l.newRecord), findsNothing);
+      expect(chipShown(tester, l.newRecord), isFalse);
+      expect(find.bySemanticsLabel(l.newRecord), findsNothing, reason: 'not read out before');
       final board = tester.getRect(find.byType(BoardView));
 
       final t0 = fakeMs;
@@ -419,6 +430,7 @@ void main() {
 
       final chip = find.ancestor(of: find.text(l.newRecord), matching: find.byType(InfoChip));
       expect(chip, findsOneWidget);
+      expect(chipShown(tester, l.newRecord), isTrue);
       expect(tester.widget<InfoChip>(chip).highlight, isTrue);
       expect(tester.widget<InfoChip>(chip).icon, AppIconName.crown);
       expect(opacityOf(tester, line), 0, reason: 'the line gave way to the chip');
@@ -513,7 +525,7 @@ void main() {
       expect(c.runBest, score, reason: 'the record just set');
       expect(c.pastRecord, isFalse);
       expect(find.text('${l.best} $score'), findsOneWidget);
-      expect(find.text(l.newRecord), findsNothing);
+      expect(chipShown(tester, l.newRecord), isFalse);
       expect(tester.takeException(), isNull);
       m.dispose();
     });

@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/rendering.dart' show OverflowBoxFit;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -315,61 +316,73 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
               child: LayoutBuilder(
                 builder: (context, box) {
                   final width = math.min(box.maxWidth - 2 * Space.screenGutter, 560.0);
-                  final boardSize = math.min(width, box.maxHeight * 0.56);
-                  // Hand tray sits in the thumb zone; it takes spare height on tall phones.
-                  // On a short screen with enlarged text it gives some back (pieces scale
-                  // to the tray), so the score and powerup labels are never pushed off.
-                  final tight = box.maxHeight < 720 && MediaQuery.textScalerOf(context).scale(1) > 1.1;
-                  final trayHeight = math.max(
-                    boardSize * (tight ? 0.32 : 0.4),
-                    math.min(box.maxHeight * (tight ? 0.17 : 0.19), 188.0),
-                  );
                   return Center(
                     child: SizedBox(
-                      width: math.max(boardSize, math.min(width, 560)),
+                      width: width,
                       child: Column(
                         children: [
                           _Hud(controller: c, leftHanded: left, onPause: _pause),
-                          const Spacer(flex: 2),
-                          SizedBox.square(
-                            dimension: boardSize,
-                            child: Stack(
-                              fit: StackFit.expand,
-                              children: [
-                                BoardView(
-                                  controller: c,
-                                  renderer: _renderer!,
-                                  boardKey: _boardKey,
-                                  boardStyle: _boardStyle(context),
-                                ),
-                                // Fades in and, as the panel or result comes up, out.
-                                AnimatedSwitcher(
-                                  duration: OutOfMovesBeat.bannerIn,
-                                  child: c.showOutOfMoves ? const _OutOfMovesBanner() : const SizedBox.shrink(),
-                                ),
-                              ],
+                          // What the HUD leaves, measured: the status bar and the
+                          // text size have had their say. The HUD keeps one height
+                          // through a run, so the board stays put.
+                          Expanded(
+                            child: LayoutBuilder(
+                              builder: (context, rest) {
+                                final fit = _GameColumn.fit(width: width, screen: box.maxHeight, rest: rest.maxHeight);
+                                return Column(
+                                  children: [
+                                    const Spacer(flex: 2),
+                                    SizedBox.square(
+                                      dimension: fit.board,
+                                      child: Stack(
+                                        fit: StackFit.expand,
+                                        children: [
+                                          BoardView(
+                                            controller: c,
+                                            renderer: _renderer!,
+                                            boardKey: _boardKey,
+                                            boardStyle: _boardStyle(context),
+                                          ),
+                                          // Fades in and, as the panel or result comes up, out.
+                                          AnimatedSwitcher(
+                                            duration: OutOfMovesBeat.bannerIn,
+                                            child: c.showOutOfMoves
+                                                ? const _OutOfMovesBanner()
+                                                : const SizedBox.shrink(),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: fit.gap),
+                                    _PowerupBar(controller: c, leftHanded: left),
+                                    const Spacer(),
+                                    Container(
+                                      height: fit.tray,
+                                      decoration: BoxDecoration(
+                                        color: p.surface.withValues(alpha: 0.55),
+                                        borderRadius: BorderRadius.circular(Radii.xl + 4),
+                                        border: Border.all(color: p.divider.withValues(alpha: 0.7)),
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          for (var i = 0; i < 3; i++)
+                                            Expanded(
+                                              child: HandSlot(
+                                                key: _slotKeys[i],
+                                                controller: c,
+                                                index: i,
+                                                renderer: _renderer!,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                    SizedBox(height: fit.bottom),
+                                  ],
+                                );
+                              },
                             ),
                           ),
-                          const SizedBox(height: Space.s4),
-                          _PowerupBar(controller: c, leftHanded: left),
-                          const Spacer(),
-                          Container(
-                            height: trayHeight,
-                            decoration: BoxDecoration(
-                              color: p.surface.withValues(alpha: 0.55),
-                              borderRadius: BorderRadius.circular(Radii.xl + 4),
-                              border: Border.all(color: p.divider.withValues(alpha: 0.7)),
-                            ),
-                            child: Row(
-                              children: [
-                                for (var i = 0; i < 3; i++)
-                                  Expanded(
-                                    child: HandSlot(key: _slotKeys[i], controller: c, index: i, renderer: _renderer!),
-                                  ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: Space.s3),
                         ],
                       ),
                     ),
@@ -416,11 +429,55 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
 
 typedef AppSettingsUpdate = AppSettings Function(bool v);
 
+/// How the game column shares the height the HUD leaves (1.2): the board,
+/// the power-up bar and the hand tray. On a tall phone the board is as wide
+/// as the column, up to 56% of the screen, and the tray takes spare height
+/// in the thumb zone. Where that does not fit what the status bar and the
+/// text size leave, the column goes tight: the tray and the gaps give some
+/// back first (the pieces scale to the tray), and only then the board
+/// shrinks, so the power-ups and the hand are never pushed off.
+class _GameColumn {
+  const _GameColumn(this.board, this.tray, this.gap, this.bottom);
+
+  /// The board's side, the tray's height, the gap between the board and
+  /// the power-up bar, and the one under the tray.
+  final double board, tray, gap, bottom;
+
+  /// The power-up bar's height (also the daily's rules line).
+  static const double bar = 84;
+
+  /// The column [width] wide, on a safe area [screen] high, with [rest] of
+  /// it left under the HUD.
+  static _GameColumn fit({required double width, required double screen, required double rest}) {
+    double tray(double board, bool tight) =>
+        math.max(board * (tight ? 0.32 : 0.4), math.min(screen * (tight ? 0.17 : 0.19), 188.0));
+    final board = math.max(0.0, math.min(width, screen * 0.56));
+    if (board + tray(board, false) + bar + Space.s4 + Space.s3 <= rest) {
+      return _GameColumn(board, tray(board, false), Space.s4, Space.s3);
+    }
+    final room = rest - bar - 2 * Space.s2;
+    // The tray at its tight share (a third of the board, at least 17% of the
+    // screen) and the board must fit: whole pixels, so nothing overflows.
+    final small = math.min(board, math.min(room / 1.32, room - math.min(screen * 0.17, 188.0)));
+    final b = math.max(0.0, small.floorToDouble());
+    return _GameColumn(b, tray(b, true), Space.s2, Space.s2);
+  }
+}
+
 class _Hud extends StatelessWidget {
   const _Hud({required this.controller, required this.leftHanded, required this.onPause});
   final GameController controller;
   final bool leftHanded;
   final VoidCallback onPause;
+
+  /// Each side slot's width: the streak or hand chip on one, the pause
+  /// button on the other, each at the outer edge.
+  static const double sideWidth = 104;
+
+  /// How far the record chip may reach into the sides: up to the pause
+  /// button, with a gap. The sides sit level with the score's digits, the
+  /// chip under them, so it passes under the streak chip.
+  static const double chipReach = sideWidth - (Space.touch + Space.s1) - Space.s1;
 
   @override
   Widget build(BuildContext context) {
@@ -469,27 +526,29 @@ class _Hud extends StatelessWidget {
         // The record of the game's own word language (karar 30).
         if (s.mode == GameMode.classic)
           controller.runBest > 0
-              ? _RecordLine(controller: controller)
+              ? _RecordLine(controller: controller, reach: chipReach)
               : Text(
                   '${l.best} ${math.max(app.profile.bestScoreFor(s.language), s.score)}',
                   style: context.text.bodySmall,
                 ),
       ],
     );
+    // The sides sit at the top, level with the digits: the record line
+    // under the digits, and the chip it turns into, keep clear of them.
     final children = <Widget>[
       SizedBox(
-        width: 104,
-        child: Align(alignment: Alignment.centerLeft, child: leftHanded ? pause : side),
+        width: sideWidth,
+        child: Align(alignment: Alignment.topLeft, child: leftHanded ? pause : side),
       ),
       Expanded(child: score),
       SizedBox(
-        width: 104,
-        child: Align(alignment: Alignment.centerRight, child: leftHanded ? side : pause),
+        width: sideWidth,
+        child: Align(alignment: Alignment.topRight, child: leftHanded ? side : pause),
       ),
     ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(Space.s1, Space.s2, Space.s1, 0),
-      child: Row(children: children),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: children),
     );
   }
 }
@@ -498,19 +557,18 @@ class _Hud extends StatelessWidget {
 /// reads 'En iyi {record}'. From [barFrom] of the record on, a thin bar under
 /// it fills toward the record as the score counts (not with reduce motion).
 /// Once the record falls, the line turns into a highlighted 'Yeni rekor!'
-/// chip that pops in and is read out. The line keeps one height, so nothing
-/// below it moves; the chip may stand a little over it and to its sides.
+/// chip that pops in and is read out. The chip is laid out from the start,
+/// unseen, so the line is as tall as the chip all run long and nothing below
+/// it moves when it comes; it may reach [reach] past the line's column into
+/// the HUD's sides, under their content.
 class _RecordLine extends StatelessWidget {
-  const _RecordLine({required this.controller});
+  const _RecordLine({required this.controller, required this.reach});
   final GameController controller;
+  final double reach;
 
   /// The bar shows from this share of the record on.
   static const double barFrom = 0.7;
   static const Size barSize = Size(64, 3);
-
-  /// How far the chip may reach past the line's column, into the HUD's
-  /// sides (which keep their content at their outer edges).
-  static const double chipReach = 16;
 
   @override
   Widget build(BuildContext context) {
@@ -541,32 +599,37 @@ class _RecordLine extends StatelessWidget {
         ),
       ],
     );
-    final chip = Semantics(
-      liveRegion: true,
-      container: true,
-      child: InfoChip(icon: AppIconName.crown, text: l.newRecord, highlight: true),
-    );
-    return SizedBox(
-      width: double.infinity,
-      child: Stack(
-        alignment: Alignment.center,
-        clipBehavior: Clip.none,
-        children: [
-          AnimatedOpacity(opacity: past ? 0 : 1, duration: fade, child: line),
-          if (past)
-            Positioned(
-              left: -chipReach,
-              right: -chipReach,
-              top: 0,
-              bottom: 0,
-              child: OverflowBox(
+    return LayoutBuilder(
+      builder: (context, box) {
+        final shown = Semantics(
+          liveRegion: true,
+          container: true,
+          child: InfoChip(icon: AppIconName.crown, text: l.newRecord, highlight: true),
+        );
+        return SizedBox(
+          width: box.maxWidth,
+          child: Stack(
+            alignment: Alignment.center,
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedOpacity(opacity: past ? 0 : 1, duration: fade, child: line),
+              OverflowBox(
                 minWidth: 0,
-                minHeight: 0,
-                maxHeight: double.infinity,
-                // It pops in as the record falls; a game resumed past it
-                // shows it at once.
-                child: reduce || controller.recordBrokenAt <= GameController.never
-                    ? chip
+                maxWidth: box.maxWidth + 2 * reach,
+                fit: OverflowBoxFit.deferToChild,
+                child: !past
+                    // Unseen and unread until the record falls.
+                    ? Visibility(
+                        visible: false,
+                        maintainState: true,
+                        maintainAnimation: true,
+                        maintainSize: true,
+                        child: shown,
+                      )
+                    // It pops in as the record falls; a game resumed past it
+                    // shows it at once.
+                    : reduce || controller.recordBrokenAt <= GameController.never
+                    ? shown
                     : TweenAnimationBuilder<double>(
                         tween: Tween(begin: 0, end: 1),
                         duration: const Duration(milliseconds: 360),
@@ -575,12 +638,13 @@ class _RecordLine extends StatelessWidget {
                           scale: 0.6 + 0.4 * t,
                           child: Opacity(opacity: t.clamp(0, 1).toDouble(), child: child),
                         ),
-                        child: chip,
+                        child: shown,
                       ),
               ),
-            ),
-        ],
-      ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
@@ -596,7 +660,7 @@ class _PowerupBar extends StatelessWidget {
     final s = controller.state;
     if (s.mode == GameMode.daily) {
       return SizedBox(
-        height: 84,
+        height: _GameColumn.bar,
         child: Center(
           child: Text(l.dailyRules, textAlign: TextAlign.center, style: context.text.bodySmall),
         ),
@@ -695,7 +759,7 @@ class _PowerupBar extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 84,
+      height: _GameColumn.bar,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: leftHanded ? MainAxisAlignment.start : MainAxisAlignment.end,
