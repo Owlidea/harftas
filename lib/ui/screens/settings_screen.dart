@@ -266,6 +266,8 @@ class SettingsScreen extends StatelessWidget {
                         dailyBody: l.notifDailyBody,
                         streakTitle: l.notifStreakTitle,
                         streakBody: l.notifStreakBody,
+                        channelName: l.notifChannelName,
+                        channelDescription: l.notifChannelDesc,
                       );
                       if (v) {
                         await app.enableNotifications(texts);

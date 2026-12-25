@@ -35,8 +35,46 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _scheduled = false;
+  /// The language the reminder was last planned in (null: not yet).
+  Locale? _plannedIn;
   bool _introShown = false;
+
+  /// Back in the app, maybe on a later day: the reminder is planned again,
+  /// so it never announces a puzzle already solved or warns about a streak
+  /// already safe.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _planReminder);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _planReminder() {
+    if (!mounted) return;
+    final app = AppScope.read(context);
+    if (!app.ready) return;
+    final l = L10n.of(context);
+    _plannedIn = Localizations.localeOf(context);
+    unawaited(
+      app.rescheduleReminder(
+        ReminderTexts(
+          dailyTitle: l.notifDailyTitle,
+          dailyBody: l.notifDailyBody,
+          streakTitle: l.notifStreakTitle,
+          streakBody: l.notifStreakBody,
+          channelName: l.notifChannelName,
+          channelDescription: l.notifChannelDesc,
+        ),
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -49,20 +87,8 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) Navigator.of(context).push(IntroScreen.route(firstRun: true));
       });
     }
-    if (app.ready && !_scheduled) {
-      _scheduled = true;
-      final l = L10n.of(context);
-      unawaited(
-        app.rescheduleReminder(
-          ReminderTexts(
-            dailyTitle: l.notifDailyTitle,
-            dailyBody: l.notifDailyBody,
-            streakTitle: l.notifStreakTitle,
-            streakBody: l.notifStreakBody,
-          ),
-        ),
-      );
-    }
+    // Planned at launch, and again in the new language when it changes.
+    if (app.ready && _plannedIn != Localizations.localeOf(context)) _planReminder();
     // A pack paid for earlier has just arrived (a payment approved later, a
     // purchase the app was closed during): said once, over whatever screen
     // is open, since Home stays under every other one.

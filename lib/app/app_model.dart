@@ -55,11 +55,18 @@ class ReminderTexts {
     required this.dailyBody,
     required this.streakTitle,
     required this.streakBody,
+    required this.channelName,
+    required this.channelDescription,
   });
   final String dailyTitle;
   final String dailyBody;
   final String streakTitle;
   final String Function(int days) streakBody;
+
+  /// The Android notification channel's name and description in the
+  /// player's language (system settings show them).
+  final String channelName;
+  final String channelDescription;
 }
 
 /// What the pack ledger knew of one pack's purchases as a purchase of it
@@ -778,6 +785,7 @@ class AppModel extends ChangeNotifier {
     profile.streak = profile.streak.repair(today);
     services.analytics.log(AnalyticsEvent.streakRepaired, {'streak': profile.streak.current});
     await saveProfile();
+    _replanReminder(); // the streak is at risk again, not lost
     return outcome;
   }
 
@@ -799,6 +807,7 @@ class AppModel extends ChangeNotifier {
     profile.giftDay = today.toString();
     services.analytics.log(AnalyticsEvent.dailyGift, {'type': t.name, 'count': n});
     addPowerup(t, n);
+    _replanReminder();
     return t;
   }
 
@@ -1044,6 +1053,8 @@ class AppModel extends ChangeNotifier {
     }
     await services.profiles.saveWordbook(book, s.language);
     await saveProfile();
+    // Today's puzzle is solved: no "streak at risk" this evening.
+    if (r.dailyResult != null) _replanReminder();
     return r;
   }
 
@@ -1058,23 +1069,48 @@ class AppModel extends ChangeNotifier {
     return granted;
   }
 
-  /// At most one reminder per day (spec 8): "streak at risk" this evening if
-  /// today's daily is not done, otherwise "new puzzle" tomorrow morning.
+  /// The texts of the reminder planned last ([rescheduleReminder]), so the
+  /// model can plan it again by itself when what it says changes.
+  ReminderTexts? _reminderTexts;
+
+  /// Plans the reminder again with the last texts, if one was ever planned:
+  /// after today's daily, a streak repair, the gift.
+  void _replanReminder() {
+    final t = _reminderTexts;
+    if (t != null && !_disposed) unawaited(rescheduleReminder(t));
+  }
+
+  /// At most one reminder pending (spec 8), on the device's clock
+  /// ([ReminderTimes]): "streak at risk" this evening if a streak is alive
+  /// and today's daily is not done, otherwise "new puzzle" the morning after
+  /// it changes. Planned again whenever that changes, so a puzzle solved in
+  /// the morning never gets the evening alarm.
   Future<void> rescheduleReminder(ReminderTexts t) async {
+    _reminderTexts = t;
     if (!settings.notifications) {
       await services.notifications.cancelAll();
       return;
     }
     final now = clock().toUtc();
     final d = today;
-    final eveningUtc = DateTime.utc(d.year, d.month, d.day, 20).subtract(DayKey.istanbulOffset);
+    final evening = ReminderTimes.evening(now, d);
     final shown = profile.streak.displayed(d);
-    if (!dailyDoneToday && shown > 0 && eveningUtc.isAfter(now)) {
-      await services.notifications.scheduleOnce(atUtc: eveningUtc, title: t.streakTitle, body: t.streakBody(shown));
+    if (!dailyDoneToday && shown > 0 && evening != null && evening.isAfter(now)) {
+      await services.notifications.scheduleOnce(
+        atUtc: evening,
+        title: t.streakTitle,
+        body: t.streakBody(shown),
+        channelName: t.channelName,
+        channelDescription: t.channelDescription,
+      );
     } else {
-      final tomorrow = d.addDays(1);
-      final morningUtc = DateTime.utc(tomorrow.year, tomorrow.month, tomorrow.day, 9).subtract(DayKey.istanbulOffset);
-      await services.notifications.scheduleOnce(atUtc: morningUtc, title: t.dailyTitle, body: t.dailyBody);
+      await services.notifications.scheduleOnce(
+        atUtc: ReminderTimes.morning(d),
+        title: t.dailyTitle,
+        body: t.dailyBody,
+        channelName: t.channelName,
+        channelDescription: t.channelDescription,
+      );
     }
   }
 

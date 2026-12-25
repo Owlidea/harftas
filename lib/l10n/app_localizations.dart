@@ -2294,6 +2294,18 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'{n} günlük serini hâlâ kurtarabilirsin'**
   String streakRepairHome(int n);
+
+  /// Name of the reminders channel in Android notification settings (at most one reminder a day: streak at risk, or the new daily puzzle).
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük bulmaca'**
+  String get notifChannelName;
+
+  /// Description of the reminders channel in Android notification settings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günde en fazla bir hatırlatma'**
+  String get notifChannelDesc;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

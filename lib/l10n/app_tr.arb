@@ -507,5 +507,10 @@
   "nextRunPacks": "Bir sonraki oyuna güçlendiricilerle başla",
   "@nextRunPacks": {"description": "Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day."},
   "streakRepairHome": "{n} günlük serini hâlâ kurtarabilirsin",
-  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}}
+  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}},
+
+  "notifChannelName": "Günlük bulmaca",
+  "@notifChannelName": {"description": "Name of the reminders channel in Android notification settings (at most one reminder a day: streak at risk, or the new daily puzzle)."},
+  "notifChannelDesc": "Günde en fazla bir hatırlatma",
+  "@notifChannelDesc": {"description": "Description of the reminders channel in Android notification settings."}
 }

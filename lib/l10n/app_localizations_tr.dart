@@ -1323,4 +1323,10 @@ class L10nTr extends L10n {
   String streakRepairHome(int n) {
     return '$n günlük serini hâlâ kurtarabilirsin';
   }
+
+  @override
+  String get notifChannelName => 'Günlük bulmaca';
+
+  @override
+  String get notifChannelDesc => 'Günde en fazla bir hatırlatma';
 }

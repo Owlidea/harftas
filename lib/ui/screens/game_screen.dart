@@ -172,6 +172,8 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
           dailyBody: l.notifDailyBody,
           streakTitle: l.notifStreakTitle,
           streakBody: l.notifStreakBody,
+          channelName: l.notifChannelName,
+          channelDescription: l.notifChannelDesc,
         ),
       );
     }

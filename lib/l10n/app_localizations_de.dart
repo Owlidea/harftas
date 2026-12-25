@@ -1367,4 +1367,10 @@ class L10nDe extends L10n {
   String streakRepairHome(int n) {
     return 'Du kannst deine $n-Tage-Serie noch retten';
   }
+
+  @override
+  String get notifChannelName => 'Tagesrätsel';
+
+  @override
+  String get notifChannelDesc => 'Höchstens eine Erinnerung am Tag';
 }

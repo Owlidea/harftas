@@ -1360,4 +1360,10 @@ class L10nEn extends L10n {
   String streakRepairHome(int n) {
     return 'You can still save your $n-day streak';
   }
+
+  @override
+  String get notifChannelName => 'Daily puzzle';
+
+  @override
+  String get notifChannelDesc => 'At most one reminder a day';
 }

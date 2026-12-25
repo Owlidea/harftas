@@ -506,5 +506,10 @@
   "nextRunPacks": "Starte die nächste Runde mit Power-ups",
   "@nextRunPacks": {"description": "Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day."},
   "streakRepairHome": "Du kannst deine {n}-Tage-Serie noch retten",
-  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}}
+  "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}},
+
+  "notifChannelName": "Tagesrätsel",
+  "@notifChannelName": {"description": "Name of the reminders channel in Android notification settings (at most one reminder a day: streak at risk, or the new daily puzzle)."},
+  "notifChannelDesc": "Höchstens eine Erinnerung am Tag",
+  "@notifChannelDesc": {"description": "Description of the reminders channel in Android notification settings."}
 }

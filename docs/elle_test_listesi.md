@@ -22,6 +22,11 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
 - [ ] Günlük: kart, takvim (önceki aylara geçiş), seri, koruma hakkı, rozetler; bitince paylaşım
       kartında kelimeler yok, yalnızca en uzun kelimenin harf sayısı var.
 - [ ] İlk günlük bitince bildirim izni bağlamıyla sorulur (ilk açılışta değil).
+- [ ] Hatırlatma doğru söyler (1.2): canlı bir seriyle günlüğü sabah çöz → o akşam "Serin bozulmak üzere"
+      gelmez, ertesi sabah 09:00'da "Yeni bulmaca" gelir. Çözmeden bırakınca akşam 20:00'de seri hatırlatması.
+      Cihaz saat dilimi New York: yeni bulmaca hatırlatması gece 01:00'de değil, sabah 09:00'da; seri
+      hatırlatması en geç İstanbul gece yarısından 2 saat önce. Android → Ayarlar → Bildirimler → Harf Kombo:
+      kanal İngilizcede "Daily puzzle", Almancada "Tagesrätsel"; 1.1'in Türkçe "Günlük bulmaca" kanalı yok.
 - [ ] Ayarlar → Kelime dili English ya da Deutsch: ana ekrandaki rekor çipi, oyundaki "Best"/"Rekord" sayısı,
       duraklatma ve oyun sonu o dilin rekorunu gösterir, Türkçe rekoru değil; o dilde rekor yoksa çip görünmez.
       Rekorun yakınında bitince alt satır o dilin rekoruna kalanı yazar ("140 points to your best score").
