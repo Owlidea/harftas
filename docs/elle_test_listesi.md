@@ -132,6 +132,21 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       rozetli) satırına dokununca güçlendirici hemen gelir, sayfa açılmaz, reklam yok.
 - [ ] Günlük bulmacada güçlendirici yok (çubukta kural yazısı); öğreticide sayfa açılmaz.
 
+## Gizlilik ve inceleme (1.2)
+- [ ] Ayarlar → Gizlilik → "Uygunsuz bir reklamı bildir": posta uygulaması `support@owlidea.com` alıcılı, konusu
+      dolu bir taslakla açılır ("Reklam bildirimi · Harf Kombo 1.2.0 · iOS"; İngilizcede "Ad report · …",
+      Almancada "Werbung melden · …"). Gövde boş, kişisel bilgi yok. Satır "Reklam izin tercihleri"nin altında
+      (o satır yalnızca AEA / Birleşik Krallık / İsviçre'de görünür). Web sürümünde bu satır yok.
+- [ ] E-posta uygulaması olmayan cihaz (Android'de e-posta uygulamalarını devre dışı bırak; iPhone'da Mail'i
+      sil): "Uygunsuz bir reklamı bildir" ya da "Destek ekibine yaz" → "Posta uygulaması açılamadı. Adres
+      kopyalandı: support@owlidea.com" yazısı çıkar, adres panoya kopyalanır; hiçbir şey sessizce boşa gitmez.
+- [ ] iPhone dili English: temiz kurulumda iOS izin istemi (ATT) İngilizce ("This is only used to make ads more
+      relevant to you…"); Deutsch'ta Almanca ("Wird nur genutzt, um dir passendere Werbung zu zeigen…"); Türkçede
+      eski Türkçe metin. Ayarlar → Harf Kombo → Dil ile yalnızca uygulamanın dili değiştirilince de istem o dilde.
+- [ ] AB'den bir VPN ile, temiz kurulumda, İngilizce / Almanca cihazda Google'ın izin formu o dilde ve iş ortakları
+      listesinde Unity Ads ile Meta Audience Network var (AdMob'da diller ve iş ortakları eklendikten sonra; yayın
+      listesi A7).
+
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.
 - [ ] VoiceOver / TalkBack, ödüllü düğmeler: ücretsiz oyuncuda "Devam Et, reklam gösterilir. …" ve
@@ -148,6 +163,9 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
       ve çift dokunuşla sayfayı açar. Sayfada "+1 Çekiç, reklam gösterilir. Bugün 3 hak kaldı" (Premium'da
       "…, Premium ile anında. …"), başlık "Çekiç bitti" başlık olarak; Premium satırı "Harf Kombo Premium, Satın
       al, ₺…". "Yer kalmadı" panelinde satırlar "Joker, 1 adet. …" ya da "Çekiç: kalmadı. …" ve açıklamayla.
+- [ ] VoiceOver / TalkBack, Gizlilik: "Uygunsuz bir reklamı bildir. Ne gördüğünü kısaca yaz, inceleyelim." bağlantı
+      düğmesi olarak okunur ve çift dokunuşla posta taslağını açar; "Destek ekibine yaz" ve "Gizlilik politikasının
+      tamamı" da çift dokunuşla açılır.
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).
