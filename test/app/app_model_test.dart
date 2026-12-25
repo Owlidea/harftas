@@ -1014,31 +1014,110 @@ void main() {
       m.dispose();
     });
 
-    test('a refund brings consent and ads back', () async {
+    test('a refund brings consent and ads back, asked once Home is in front, never over a game', () async {
       final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
       final r = await launch(store: await saved(owner: true), purchases: purchases);
+      final m = r.m;
+      m.newClassicGame(); // refunded mid-game
       expect(r.consent.asked, 0);
       purchases.refund(AppInfo.productRemoveAds);
       await Future<void>.delayed(Duration.zero);
-      expect(r.m.profile.adsRemoved, isFalse);
+      expect(m.profile.adsRemoved, isFalse);
+
+      // The game's own triggers ask nothing: no form over the board.
+      m.newClassicGame();
+      await m.dailyGame();
+      expect(await m.watchRewarded(RewardPlacement.continueGame), RewardOutcome.unavailable);
+      await m.ensureAds();
+      await m.adsStarted;
+      expect((r.consent.asked, r.ads.initCalls), (0, 0));
+
+      // Back on Home.
+      m.homeInFront();
+      await m.adsStarted;
+      expect((r.consent.asked, r.ads.initCalls), (1, 1));
+      expect(m.rewardOffersVisible, isTrue);
+      m.homeInFront();
+      await m.ensureAds();
+      expect(r.consent.asked, 1, reason: 'once');
+      m.dispose();
+    });
+
+    test('refunded before the tutorial is done: asked when it ends, as for anyone', () async {
+      final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
+      final r = await launch(store: await saved(owner: true, tutorialDone: false), purchases: purchases);
+      purchases.refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      r.m.homeInFront();
       await r.m.adsStarted;
-      expect(r.consent.asked, 1);
-      expect(r.ads.initCalls, 1);
-      expect(r.m.rewardOffersVisible, isTrue);
+      expect(r.consent.asked, 0, reason: 'nothing over the first-run tutorial');
+      r.m.profile.tutorialDone = true;
+      await r.m.ensureAds(); // the tutorial ends
+      expect((r.consent.asked, r.ads.initCalls), (1, 1));
       r.m.dispose();
+    });
+
+    test('Premium bought after ads started stops them; a refund brings them back with no second form', () async {
+      final r = await launch(store: await saved());
+      final m = r.m;
+      expect((r.consent.asked, r.ads.initCalls, r.ads.suspended), (1, 1, false));
+      expect(await m.buy(AppInfo.productRemoveAds, entry: 'store'), PurchaseOutcome.purchased);
+      expect(r.ads.suspended, isTrue, reason: 'nothing more is loaded or retried for an owner');
+
+      (m.services.purchases as FakePurchaseService).refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      expect(r.ads.suspended, isFalse);
+      m.homeInFront();
+      await m.adsStarted;
+      expect((r.consent.asked, r.ads.initCalls), (1, 1));
+      expect(await m.watchRewarded(RewardPlacement.continueGame), RewardOutcome.rewarded);
+      expect(r.ads.rewardedShown, 1);
+      m.dispose();
+    });
+
+    test('Premium bought while the consent form is up: no ad SDK starts afterwards', () async {
+      final form = Completer<bool>();
+      final consent = _Consent(answer: form.future);
+      final purchases = FakePurchaseService(clock: () => _now);
+      final m = newTestModel(ads: FakeAdsService(), consent: consent, purchases: purchases, clock: () => _now);
+      await m.init(rootBundle);
+      await m.purchasesStarted;
+      final ads = m.services.ads as FakeAdsService;
+      m.profile.tutorialDone = true; // it ends; the form opens
+      final asking = m.ensureAds();
+      expect(consent.asked, 1);
+      purchases.deliverLater(AppInfo.productRemoveAds); // e.g. a payment approved now
+      await Future<void>.delayed(Duration.zero);
+      expect(m.profile.adsRemoved, isTrue);
+      form.complete(true);
+      await asking;
+      expect(ads.initCalls, 0);
+      expect(m.rewardOffersVisible, isTrue, reason: 'their rewards need no ad');
+
+      // Refunded later: asked again on Home, and the SDK starts then.
+      purchases.refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      m.homeInFront();
+      await m.adsStarted;
+      expect((consent.asked, ads.initCalls), (2, 1));
+      m.dispose();
     });
   });
 }
 
-/// The consent form, answered [allow]; counts how often it was shown.
+/// The consent form, answered [allow] (or, the first time, by [answer]);
+/// counts how often it was shown.
 class _Consent implements ConsentService {
-  _Consent({this.allow = true});
+  _Consent({this.allow = true, this.answer});
   final bool allow;
+  Future<bool>? answer;
   int asked = 0;
   @override
   Future<bool> gather() async {
     asked++;
-    return allow;
+    final first = answer;
+    answer = null;
+    return first != null ? await first : allow;
   }
 
   @override

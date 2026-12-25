@@ -52,6 +52,15 @@ abstract interface class AdsService {
   /// False where the platform has no ads at all (web release): rewarded
   /// entry points are hidden instead of failing.
   bool get supported;
+
+  /// Premium is on: stops loading ads and retrying, and drops the one kept
+  /// ready, so nothing more is fetched for an owner. Nothing shows until
+  /// [resume].
+  void suspend();
+
+  /// Premium was refunded: ads load again if the SDK has started, or as
+  /// soon as it does.
+  void resume();
 }
 
 /// Web / desktop release: no ads. Rewarded actions are hidden in the UI.
@@ -68,6 +77,10 @@ class NoAdsService implements AdsService {
     Duration wait = AdConfig.rewardedWait,
     bool Function()? stillWanted,
   }) async => RewardOutcome.unavailable;
+  @override
+  void suspend() {}
+  @override
+  void resume() {}
 }
 
 /// Development / test implementation: no SDK, and a shown ad pays its reward
@@ -75,7 +88,7 @@ class NoAdsService implements AdsService {
 /// the rest: [readyNotifier] (an ad is loaded; a tap waits for it like the
 /// real service), [fill] (false: no ad can be had), [earn] (false: the player
 /// closes the ad early) and [maxWait] (caps the wait, so the not-ready path
-/// takes milliseconds in a test).
+/// takes milliseconds in a test). While [suspended] no ad shows.
 class FakeAdsService implements AdsService {
   FakeAdsService({bool ready = true, this.maxWait}) : readyNotifier = ValueNotifier(ready);
 
@@ -85,9 +98,15 @@ class FakeAdsService implements AdsService {
   Duration? maxWait;
   int initCalls = 0;
   int rewardedShown = 0;
+  bool suspended = false;
 
   @override
   Future<void> init() async => initCalls++;
+
+  @override
+  void suspend() => suspended = true;
+  @override
+  void resume() => suspended = false;
 
   @override
   ValueListenable<bool> get rewardedReady => readyNotifier;
@@ -102,7 +121,7 @@ class FakeAdsService implements AdsService {
   }) async {
     final cap = maxWait;
     final ready = await _untilReady(readyNotifier, cap != null && cap < wait ? cap : wait);
-    if (!ready || !fill || !(stillWanted?.call() ?? true)) return RewardOutcome.unavailable;
+    if (!ready || suspended || !fill || !(stillWanted?.call() ?? true)) return RewardOutcome.unavailable;
     rewardedShown++;
     return earn ? RewardOutcome.rewarded : RewardOutcome.closedEarly;
   }
@@ -163,7 +182,8 @@ abstract interface class RewardedAdHandle {
 /// [init] runs only once consent allows ads (ConsentService), and nothing
 /// loads before it. One rewarded ad is kept ready: a failed load is tried
 /// again by [AdRetry], so an ad arrives without a tap once the network is
-/// back, and an ad older than [AdConfig.rewardedMaxAge] is replaced.
+/// back, and an ad older than [AdConfig.rewardedMaxAge] is replaced. All of
+/// it stops while [suspend]ed (Premium).
 class AdMobAdsService implements AdsService {
   AdMobAdsService({
     required this.crash,
@@ -183,6 +203,7 @@ class AdMobAdsService implements AdsService {
   final ValueNotifier<bool> _ready = ValueNotifier(false);
   bool _initialized = false;
   bool _disposed = false;
+  bool _suspended = false;
   bool _loading = false;
   RewardedAdHandle? _rewarded;
   DateTime? _loadedAt;
@@ -211,10 +232,10 @@ class AdMobAdsService implements AdsService {
   }
 
   /// Starts loading one ad, unless the SDK has not started (it never does
-  /// before consent), one is already loading or one is loaded. A pending
-  /// retry is brought forward.
+  /// before consent), ads are suspended, one is already loading or one is
+  /// loaded. A pending retry is brought forward.
   void _load() {
-    if (!_initialized || _disposed || _loading || _rewarded != null) return;
+    if (!_initialized || _disposed || _suspended || _loading || _rewarded != null) return;
     _retry?.cancel();
     _retry = null;
     _loading = true;
@@ -276,12 +297,32 @@ class AdMobAdsService implements AdsService {
   }
 
   @override
+  void suspend() {
+    if (_suspended) return;
+    _suspended = true;
+    _retry?.cancel();
+    _retry = null;
+    _attempt = 0;
+    // A load in flight is dropped when it answers ([_onLoaded]).
+    _loading = false;
+    _discard();
+    _settle(loaded: false);
+  }
+
+  @override
+  void resume() {
+    if (!_suspended) return;
+    _suspended = false;
+    _load();
+  }
+
+  @override
   Future<RewardOutcome> showRewarded(
     RewardPlacement placement, {
     Duration wait = AdConfig.rewardedWait,
     bool Function()? stillWanted,
   }) async {
-    if (!_initialized || _disposed) return RewardOutcome.unavailable;
+    if (!_initialized || _disposed || _suspended) return RewardOutcome.unavailable;
     if (_stale) _discard();
     if (_rewarded == null) {
       // Listen before the load starts, in case it settles at once. A failed
@@ -292,7 +333,7 @@ class AdMobAdsService implements AdsService {
     }
     final ad = _rewarded;
     // The player left while it loaded: keep the ad for their next tap.
-    if (ad == null || _disposed || !(stillWanted?.call() ?? true)) return RewardOutcome.unavailable;
+    if (ad == null || _disposed || _suspended || !(stillWanted?.call() ?? true)) return RewardOutcome.unavailable;
     _rewarded = null;
     _loadedAt = null;
     _expiry?.cancel();

@@ -142,8 +142,11 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
       hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; günde 3 ücretsiz
       güçlendirici oyun içinde de anında; yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
       her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). Sahiplere izin formu ve iOS izleme
-      istemi hiç gösterilmez, reklam SDK'sı başlatılmaz. İade Premium'u ve temayı kaldırır, verilmiş
-      güçlendiriciler kalır; iadeden sonra izin bir kez sorulur ve reklamlar döner.
+      istemi hiç gösterilmez, reklam SDK'sı başlatılmaz; oturum içinde Premium alınınca reklam yüklemesi ve
+      yeniden denemeleri durur, hazır tutulan reklam bırakılır; izin formu açıkken Premium gelirse ardından
+      reklam SDK'sı başlatılmaz. İade Premium'u ve temayı kaldırır, verilmiş güçlendiriciler kalır; reklamlar
+      döner. O açılışta izin daha önce sorulduysa reklamlar yeniden yüklenir; sorulmadıysa izin ve izleme
+      istemi süren oyunun üstünde açılmaz, Ana ekran yeniden öne gelince ya da sonraki açılışta bir kez sorulur.
     - **İzin ve izleme istemi (1.2):** ilk açılışta logo, dil ve öğretici sırasında hiçbir sistem penceresi açılmaz.
       Google'ın izin formu (AEA, Birleşik Krallık, İsviçre) ve ardından iOS izleme istemi (ATT) öğretici bitince
       ya da atlanınca bir kez çıkar; öğretici hiç açılmadıysa ilk oyun başlarken ya da ilk ödüllü reklamdan önce

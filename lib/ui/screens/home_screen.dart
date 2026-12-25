@@ -107,6 +107,12 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) showPremiumWelcome(context, quiet: !(ModalRoute.isCurrentOf(context) ?? true));
       });
     }
+    // After a Premium refund, consent waits until Home is in front again.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (ModalRoute.isCurrentOf(context) ?? true)) app.homeInFront();
+      });
+    }
   }
 
   void _packArrived() {

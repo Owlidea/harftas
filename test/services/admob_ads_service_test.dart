@@ -12,6 +12,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart' show MaxAdContentRating;
+import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/services/ads_service.dart';
 import 'package:harfblok/services/crash_reporter.dart';
 
@@ -271,6 +272,60 @@ void main() {
     fresh.dismiss();
     await tester.pump();
     expect(got, RewardOutcome.rewarded);
+  });
+
+  testWidgets('suspended (Premium): the ad kept ready is dropped, nothing loads or retries; resumed, it loads again', (
+    tester,
+  ) async {
+    setUpService();
+    await ads.init();
+    final kept = sdk.fill();
+    expect(ads.rewardedReady.value, isTrue);
+
+    ads.suspend();
+    expect(kept.disposed, isTrue, reason: 'the ad kept ready is dropped');
+    expect(ads.rewardedReady.value, isFalse);
+    expect(await ads.showRewarded(_p), RewardOutcome.unavailable);
+    expect(sdk.loads, 1, reason: 'a tap loads nothing');
+    await tester.pump(AdConfig.rewardedMaxAge * 2);
+    expect(sdk.loads, 1, reason: 'no refresh either');
+
+    ads.resume();
+    expect(sdk.loads, 2);
+    final next = sdk.fill();
+    tap();
+    await tester.pump();
+    expect(next.shows, 1);
+  });
+
+  testWidgets('suspended with a load failed or in flight: the retry is cancelled, a late answer is dropped', (
+    tester,
+  ) async {
+    setUpService();
+    await ads.init();
+    sdk.fail();
+    expect(log.lines.single, contains('retry in 15 s'));
+    ads.suspend();
+    await tester.pump(const Duration(minutes: 10));
+    expect(sdk.loads, 1, reason: 'the retry is cancelled');
+
+    ads.resume();
+    expect(sdk.loads, 2, reason: 'loads at once, from the first delay again');
+    ads.suspend(); // Premium again, with this load in flight
+    final late = sdk.fill();
+    expect(late.disposed, isTrue);
+    expect(ads.rewardedReady.value, isFalse);
+    await tester.pump(const Duration(minutes: 10));
+    expect(sdk.loads, 2);
+  });
+
+  testWidgets('suspended before the SDK starts: it starts, and loads only once resumed', (tester) async {
+    setUpService();
+    ads.suspend();
+    await ads.init();
+    expect((sdk.starts, sdk.loads), (1, 0));
+    ads.resume();
+    expect(sdk.loads, 1);
   });
 
   test('the real SDK is capped at G-rated ads before it starts, then loads', () async {

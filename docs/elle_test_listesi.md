@@ -186,7 +186,10 @@ Premium'da rozet PREMİUM olur, ödül reklamsız ve anında gelir, sınır ayn�
       yok. "Hazırsın!" sonrası (ya da "Atla" ile) izin formu, ardından ATT istemi bir kez çıkar; ilk oyun sonunda
       "Devam Et" zaten sunulur. Uygulamayı kapatıp aç: öğretici bitmiş olduğu için izin yine açılışta yenilenir.
 - [ ] Premium sahibi (satın al ya da geri yükle, sonra temiz kurulum + geri yükle): izin formu ve ATT istemi hiç
-      çıkmaz. Sandbox'ta iade edilince izin bir kez sorulur ve reklamlı teklifler döner.
+      çıkmaz. Sandbox'ta iade edilince izin bir kez sorulur ve reklamlı teklifler döner; iade oyun sırasında
+      gelirse izin formu oyunun üstünde açılmaz, Ana ekrana dönünce çıkar.
+- [ ] İzin formu açıkken Premium gelir (ör. bekleyen ödeme o an onaylanır): form kapanınca reklam yüklenmez
+      (Xcode/Logcat'te reklam isteği yok).
 
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.

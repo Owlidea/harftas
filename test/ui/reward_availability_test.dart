@@ -4,15 +4,23 @@
 // "Şu an hazır değil. Birazdan tekrar dene.", grants nothing and leaves the
 // game playable. An ad that arrives only after the player has moved on never
 // opens over the next screen. Where consent does not allow ads the offers
-// are hidden, except for Premium owners, who need no ad.
+// are hidden, except for Premium owners, who need no ad. After a Premium
+// refund the consent form waits for Home: never over a game.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
+import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/core/core.dart';
+import 'package:harfblok/data/repositories.dart';
+import 'package:harfblok/data/storage/json_store.dart';
+import 'package:harfblok/data/storage/storage_backend.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
+import 'package:harfblok/progress/profile.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/ads_service.dart';
 import 'package:harfblok/services/consent_service.dart';
+import 'package:harfblok/services/crash_reporter.dart';
+import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/reward_badges.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
@@ -34,6 +42,21 @@ class _NoConsent implements ConsentService {
   Future<bool> gather() async => false;
   @override
   Future<bool> get privacyOptionsRequired async => true;
+  @override
+  Future<void> showPrivacyOptions() async {}
+}
+
+/// The consent form, allowing ads; counts how often it opened.
+class _CountedConsent implements ConsentService {
+  int asked = 0;
+  @override
+  Future<bool> gather() async {
+    asked++;
+    return true;
+  }
+
+  @override
+  Future<bool> get privacyOptionsRequired async => false;
   @override
   Future<void> showPrivacyOptions() async {}
 }
@@ -328,5 +351,43 @@ void main() {
       m.dispose();
       await tester.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('refunded during a game: the consent form waits until Home is back in front', (tester) async {
+    tester.view.physicalSize = const Size(430, 932);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final consent = _CountedConsent();
+    final ads = FakeAdsService();
+    final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
+    final m = (await tester.runAsync(() async {
+      final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
+      await ProfileRepository(store).saveProfile(
+        PlayerProfile()
+          ..tutorialDone = true
+          ..introSeen = true
+          ..adsRemoved = true,
+      );
+      return buildTestApp(store: store, ads: ads, consent: consent, purchases: purchases, clock: () => _now);
+    }))!;
+    await tester.pumpWidget(HarfBlokApp(model: m, locale: _tr));
+    await tester.pump(const Duration(milliseconds: 1500));
+    expect(consent.asked, 0, reason: 'an owner is never asked');
+
+    await push(tester, GameScreen.route(m.newClassicGame()));
+    purchases.refund(AppInfo.productRemoveAds);
+    await settle(tester);
+    expect(m.profile.adsRemoved, isFalse);
+    expect(consent.asked, 0, reason: 'no form over the board');
+
+    await pop(tester);
+    expect(consent.asked, 1, reason: 'asked on Home');
+    expect(ads.initCalls, 1);
+    await push(tester, GameScreen.route(m.savedClassic!));
+    await pop(tester);
+    expect(consent.asked, 1, reason: 'once');
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    m.dispose();
   });
 }

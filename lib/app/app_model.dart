@@ -181,10 +181,11 @@ class AppModel extends ChangeNotifier {
   /// prompt) and, if it allows ads, starts the ad SDK: once per launch,
   /// however often it is called. Called at launch when the tutorial is
   /// already done, when it ends or is skipped, as a fallback when a game
-  /// starts, before a rewarded ad and after a Premium refund. Premium owners
-  /// see no ads: they are never asked, and no ad SDK starts for them.
+  /// starts and before a rewarded ad. Premium owners see no ads: they are
+  /// never asked, and no ad SDK starts for them. After a refund nobody is
+  /// asked until Home is in front ([homeInFront]) or the next launch.
   Future<void> ensureAds() {
-    if (profile.adsRemoved) return Future<void>.value();
+    if (profile.adsRemoved || _consentAfterRefund) return Future<void>.value();
     return _adsInit ??= _initAds();
   }
 
@@ -192,6 +193,12 @@ class AppModel extends ChangeNotifier {
     try {
       final allowed = await services.consent.gather();
       if (!allowed) return;
+      // Premium came while the form was up: no ad SDK for an owner. A
+      // refund later asks again ([_revokePremium]).
+      if (profile.adsRemoved) {
+        _adsInit = null;
+        return;
+      }
       await services.ads.init();
       _adsAllowed = true;
       if (!_disposed) notifyListeners();
@@ -204,6 +211,20 @@ class AppModel extends ChangeNotifier {
 
   /// [ensureAds] has finished: consent was asked and answered.
   bool _adsAsked = false;
+
+  /// Premium was refunded before consent was asked this launch: the form
+  /// and the tracking prompt wait for Home ([homeInFront]), never over a
+  /// game or a sheet.
+  bool _consentAfterRefund = false;
+
+  /// Home is the screen in front. After a Premium refund, consent is asked
+  /// now, as it would be at launch (only once the tutorial is done, which
+  /// asks itself otherwise).
+  void homeInFront() {
+    if (!_consentAfterRefund || _disposed) return;
+    _consentAfterRefund = false;
+    if (profile.tutorialDone) unawaited(ensureAds());
+  }
 
   Future<void> loadData(AssetBundle bundle) async {
     _bundle = bundle;
@@ -480,6 +501,8 @@ class AppModel extends ChangeNotifier {
   /// way it comes calls this; once on, a second call changes nothing.
   void _onPremium() {
     if (_disposed) return;
+    // No more ads are fetched or retried for an owner.
+    services.ads.suspend();
     if (_unlockPremium()) unawaited(saveProfile());
   }
 
@@ -539,8 +562,11 @@ class AppModel extends ChangeNotifier {
     if (!wasOwner && !themeRemoved) return;
     services.analytics.log(AnalyticsEvent.premiumRevoked);
     unawaited(saveProfile());
-    // Ads are back: consent is asked now, as for anyone else.
-    unawaited(ensureAds());
+    // Ads are back: they load again where consent allowed them this launch.
+    // If nobody was asked yet, the form waits for Home ([homeInFront]): a
+    // refund may arrive mid-game.
+    services.ads.resume();
+    if (_adsInit == null) _consentAfterRefund = true;
   }
 
   // ---------------------------------------------------------- pack ledger
