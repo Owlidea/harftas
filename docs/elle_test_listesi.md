@@ -69,6 +69,22 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Günlük ekranında seri varken alev canlıdır; "Hareketi azalt" açıkken sabittir.
 - [ ] Küçük telefon + en büyük yazı: oyun sonu paneli taşmaz, gerekirse kayar.
 
+## Reklam kuralı, yerleşim yerleşim (1.2, karar 34)
+Her satırda: reklam yalnızca o düğmeye dokununca açılır, düğme ödülü yazar ve yanında REKLAM rozeti durur;
+Premium'da rozet PREMİUM olur, ödül reklamsız ve anında gelir, sınır aynı kalır.
+- [ ] Zorunlu reklam yok: 5 klasik oyunu bitir; "Ana menü", "Tekrar Oyna" ve geri tuşuyla çık, uygulamayı arka
+      plana alıp geri aç. Hiçbir anda kendiliğinden reklam açılmaz (geçiş, banner, açılış reklamı yok).
+- [ ] Devam Et: klasik oyun sonunda, yalnızca yer kalmadığında; oyun başına 1. Günlük bulmacada ve öğreticide yok.
+- [ ] 2× XP: oyun sonunda (klasik ve günün ilk günlük bitişi), en az 10 XP varsa; oyun başına 1.
+- [ ] Günlük hediyenin ikincisi: Ana ekran "Hediye" çipi → "Bir tane daha al"; İstanbul gününde 1.
+- [ ] Seri kurtarma: Günlük ekranında, bozulan seri için "Seriyi kurtar"; haftada en çok 1.
+- [ ] Ücretsiz güçlendirici, Mağaza: "+1 {tür} · bugün {n} hak kaldı"; günde 3, oyun içi sayfayla ortak.
+- [ ] Ücretsiz güçlendirici, oyun içi: yalnızca boş bir güçlendiriciye dokununca açılan sayfadaki "+1 {tür}"
+      satırı. Sayfayı açmak reklam göstermez; "Yer kalmadı" panelindeki hiçbir satır reklam başlatmaz.
+- [ ] Herkese açık metinler: App Store / Play açıklamasında "Zorunlu reklam yok" ve "Reklam asla kendiliğinden
+      açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar."; Ayarlar → Gizlilik → Reklamlar özeti aynı
+      sözle başlar ve Unity Ads ile Meta Audience Network'ü anar (İngilizce ve Almanca da). Ayarlar'da sürüm 1.2.0.
+
 ## Mağaza ve satın alma (1.2)
 - [ ] Fiyatlar mağazadan gelir; her paketin altında tek güçlendiricinin fiyatı yazar ("tanesi ₺1,67" gibi).
       Büyük pakette "EN AVANTAJLI" etiketi yalnızca tanesi en az %10 ucuzsa görünür; "EN BÜYÜK" etiketi yok.

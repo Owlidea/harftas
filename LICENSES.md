@@ -37,7 +37,7 @@ uygulamada Açık kaynak lisansları ekranında gösterilir.
 | share_plus | Paylaşım kartı | BSD-3-Clause |
 | flutter_local_notifications | Günlük hatırlatma | BSD-3-Clause |
 | timezone | Bildirim zamanlama (TZDateTime) | BSD-2-Clause |
-| google_mobile_ads | Ödüllü/geçiş reklamı + UMP onay formu | Apache License 2.0 |
+| google_mobile_ads | Ödüllü reklam (yalnızca oyuncu seçince) + UMP onay formu | Apache License 2.0 |
 | purchases_flutter (RevenueCat) | Satın almalar, makbuz doğrulama, premium yetkisi | MIT |
 | app_tracking_transparency | iOS izleme izni (ATT) | MIT |
 

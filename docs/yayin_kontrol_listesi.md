@@ -1,6 +1,6 @@
 # Yayın yapılacaklar listesi
 
-Son güncelleme: 25 Kasım 2026
+Son güncelleme: 25 Aralık 2026 (1.2.0+5)
 
 **Otomatik kontrol:** `dart tool/release_check.dart` (kod kontrolleriyle birlikte: `--tests`).
 Hiçbir şey derlemez, yalnızca okur; `✗` = yayın engeli, `!` = öneri. Aşağıda **[oto]** işaretli
@@ -39,26 +39,56 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | # | İş | Kim | Kontrol |
 |---|---|---|---|
 | B1 | ✓ AAB **Dahili test** kanalında yayında (26 Kasım 2026; 1.0.0, test grubu "Ekip") | Birlikte ✓ | [elle] |
-| B2 | ✓ Play **tek seferlik ürünler** etkin (26 Kasım 2026), satın alma seçeneği `buy` (eski sürümlerle uyumlu), iOS ile aynı fiyat: `remove_ads` "Reklamsız Oyun" $3,99 / ₺49,99 · `powerups_small` "Küçük güçlendirici paketi" $1,99 / ₺19,99 · `powerups_large` "Büyük güçlendirici paketi" $3,99 / ₺49,99 (baz ABD, Türkiye elle sabit; 174 ülke) | Claude ✓ | [elle] |
+| B2 | ✓ Play **tek seferlik ürünler** etkin (26 Kasım 2026), satın alma seçeneği `buy` (eski sürümlerle uyumlu), iOS ile aynı fiyat: `remove_ads` "Reklamsız Oyun" (1.2'de **"Harf Kombo Premium"**, B6) $3,99 / ₺49,99 · `powerups_small` "Küçük güçlendirici paketi" $1,99 / ₺19,99 · `powerups_large` "Büyük güçlendirici paketi" $3,99 / ₺49,99 (baz ABD, Türkiye elle sabit; 174 ülke) | Claude ✓ | [elle] |
 | B3 | ✓ RevenueCat → Harftaş (Play Store): hizmet hesabı **Valid credentials**; üç Play ürünü **Published** (`remove_ads` Non-consumable → `premium`, paketler Consumable), `default` teklifinde her paket iOS + Play ürününe bağlı. Google gerçek zamanlı geliştirici bildirimleri bağlı (30 Kasım 2026): Pub/Sub konusu `Play-Store-Notifications`, Play'de "tüm tek seferlik ürünler" açık, test bildirimi RevenueCat'e ulaştı | Claude ✓ | [elle] |
 | B4 | Play **lisans testi** hesabıyla satın alma + geri yükleme denemesi | Birlikte | [elle] |
 | B5 | ✓ **Play üretim incelemesine gönderildi** (26 Kasım 2026): sürüm 1 (1.0.0) tam kullanıma sunma, sürüm notları tr-TR + en-US, 177 ülke + "dünyanın geri kalanı", mağaza girişleri ve uygulama içeriği beyanları (14 değişiklik). **Yönetilen yayınlama kapalı:** onaylanınca kendiliğinden yayına girer. Varsayılan ayarla "Google Play Games on PC" form faktörü de açık | Claude ✓ | [elle] |
 | B6 | **1.2: Premium ürün bilgisi (Play)**: `remove_ads` adı "Reklamsız Oyun" → **"Harf Kombo Premium"**, tr/en/de açıklama: "Reklamsız; tüm bonuslar anında, günlük hediye iki kat, günde 3 ücretsiz güçlendirici, Kraliyet teması ve hoş geldin hediyesi. Tek seferlik." · "No ads; every bonus instantly, a doubled daily gift, 3 free power-ups a day, the Royal theme and a welcome gift. One-time purchase." · "Keine Werbung; jeder Bonus sofort, doppeltes Tagesgeschenk, 3 Gratis-Power-ups am Tag, das Royal-Design und ein Willkommensgeschenk. Einmaliger Kauf." Fiyat aynı kalır. 1.2 sürümüyle birlikte kaydedilir: uygulama içi metin ile ürün bilgisi aynı anda değişir | Sen | [elle] |
+| B7 | **1.2: Play mağaza metni ve sürüm notu**: tr-TR, en-US ve de-DE tam açıklamasını `docs/store/listing.json`'daki `tr`, `en-US` ve `de-DE` açıklamasıyla değiştir ("Zorunlu reklam yok", kapanış paragrafı "Reklam asla kendiliğinden açılmaz…", ürün adı Harf Kombo Premium); sürüm notu aynı dosyadaki `whatsNew`. 1.2 AAB'siyle aynı gönderimde | Sen | [elle] |
 
 ## C. iOS (A13 gerekli)
 
 | # | İş | Kim | Kontrol |
 |---|---|---|---|
 | C1 | ✓ App Store Connect kaydı **"Harf Kombo: Kelime Bulmaca"** (25 Kasım 2026'da yeniden adlandırıldı; Apple ID 6835361847, ekip 7ULGPGPVQ3, bundle `com.owlidea.harftas`), kategori Oyunlar › Kelime + Bulmaca, yaş derecelendirmesi **4+** (yeni sorular da yanıtlandı: konum paylaşımı yok, flört yok; "Çocuklar için" seçilmedi) | Claude ✓ | [elle] |
-| C2 | ✓ Uygulama içi ürünler: `harftas.remove_ads` ₺49,99/$3,99 · `harftas.powerups_small` ₺19,99/$1,99 · `harftas.powerups_large` ₺49,99/$3,99 (baz ABD, Türkiye sabit) (Türkçe ad, tüm ülkeler; RevenueCat'e bağlandı, RevenueCat'te In-App Purchase anahtarı geçerli). **Kalan:** üç ürüne de inceleme ekran görüntüsü yüklenmesi — hazır: `docs/magaza-gorselleri-v6/iap-inceleme-ios.png` (1320×2868, simülatörden; üç ürün aynı ekranda) — ve ilk derleme gelince sürüme eklenmeleri | Claude ✓ / Birlikte | [elle] |
+| C2 | ✓ Uygulama içi ürünler: `harftas.remove_ads` ₺49,99/$3,99 (1.2'de **"Harf Kombo Premium"**, C10) · `harftas.powerups_small` ₺19,99/$1,99 · `harftas.powerups_large` ₺49,99/$3,99 (baz ABD, Türkiye sabit) (Türkçe ad, tüm ülkeler; RevenueCat'e bağlandı, RevenueCat'te In-App Purchase anahtarı geçerli). **Kalan:** üç ürüne de inceleme ekran görüntüsü yüklenmesi — hazır: `docs/magaza-gorselleri-v6/iap-inceleme-ios.png` (1320×2868, simülatörden; üç ürün aynı ekranda) — ve ilk derleme gelince sürüme eklenmeleri | Claude ✓ / Birlikte | [elle] |
 | C3 | ✓ **App Store Connect'e yüklendi** (26 Kasım 2026): 1.0.0 (1) ve dil beyanı düzeltilmiş **1.0.0 (2)** (karar 32), yalnız iPhone, gerçek AdMob/RevenueCat kimlikleri; `tool/release.sh ios` + `tool/release.sh ios-upload` (Xcode hesabıyla otomatik imza). GoogleMobileAds/UMP için dSYM uyarısı zararsız. TestFlight dahili grup "Ekip" kurulu. **Kalan:** **Sandbox** hesabıyla satın alma + geri yükleme | Claude | [elle] |
 | C4 | ✓ App Store **App Privacy** yayınlandı (8 veri türü, gizlilik URL'si GitHub Pages) | Claude ✓ | [elle] |
 | C5 | ✓ App Store: alt başlık, açıklama (25 Kasım 2026'da haftalık hedef/başarım/zemin satırıyla güncellendi), tanıtım metni, anahtar kelimeler (rakip adı "kelimelik" çıkarıldı → "kelimeoyunu"), destek ve pazarlama URL'si, telif, sürüm 1.0.0, İçerik Hakları (üçüncü taraf içerik var, haklar mevcut: Zemberek Apache 2.0) | Claude ✓ | [elle] |
 | C6 | ✓ Fiyat **Ücretsiz**; erişim **174 ülke** — Çin anakarası hariç (orada Güvenlik Değerlendirmesi + AIGC beyanı isteniyor). Ücretli Uygulamalar ve Ücretsiz Uygulamalar sözleşmeleri, banka hesabı, vergi formları ve AB DSA tacir kaydı **Active** (25 Kasım 2026) | Claude ✓ | [elle] |
-| C7 | App Review bilgileri: "Oturum açma gerekli" kaldırıldı, İngilizce inceleme notu yazıldı (satın almalar, reklam kuralları, UMP → ATT sırası), yayın **elle** (onaydan sonra "Release This Version" ile), inceleme iletişim kişisi girildi (Kaan Güçlü) | Claude ✓ | [elle] |
+| C7 | App Review bilgileri: "Oturum açma gerekli" kaldırıldı, İngilizce inceleme notu yazıldı (satın almalar, reklam kuralları, UMP → ATT sırası), yayın **elle** (onaydan sonra "Release This Version" ile), inceleme iletişim kişisi girildi (Kaan Güçlü). **1.2:** inceleme notunu aşağıdaki "C7 · 1.2 App Review notu" ile değiştir (geçiş reklamı yok; ödüllü reklam yalnızca dokununca, Ad rozetli; Premium'da anında; reklam bildirme satırı) | Claude ✓ / Sen (1.2 notu) | [elle] |
 | C8 | ✓ **App Store incelemesine gönderildi** (26 Kasım 2026, 23:34): sürüm 1.0.0 (2) + üç uygulama içi satın alma tek gönderimde → **Waiting for Review** (Apple: en çok 48 saat, sonuç e-postayla gelir). Onaylanınca App Store Connect → sürüm sayfası → **Release This Version** ile elle yayınlanır | Claude ✓ / Sen (yayınla) | [elle] |
 | C9 | ✓ **1.1.0 (3) App Store incelemesine gönderildi** (29 Kasım 2026): kelime dilleri Türkçe + İngilizce + Almanca (karar 33); 20 dilde metin ve sürüm notu, dil başına 7 ekran görüntüsü (6,3″), önizleme videosu, ürün sayfası başlığı ve arama sonucu görseli (`docs/magaza-son/`, `docs/store/`). Yayın **elle**: onaydan sonra Release This Version. Play tarafı henüz güncellenmedi | Claude ✓ / Sen (yayınla) | [elle] |
 | C10 | **1.2: Premium ürün bilgisi (App Store)**: `harftas.remove_ads` görünen adı **"Harf Kombo Premium"**, en ve de yerelleştirmeleri eklenir. App Store Connect ürün açıklamasına en çok 45 karakter izin verir, B6'daki uzun metin sığmaz; kısa öneri: "Reklamsız ödüller, ×2 hediye, Kraliyet teması" · "No ads, every bonus instantly, Royal theme" · "Ohne Werbung, Boni sofort, Royal-Design". Yeni inceleme ekran görüntüsü: Mağaza'daki dört ayrıcalıklı Premium kartı (`docs/magaza-gorselleri-v6/iap-inceleme-ios.png` hâlâ 1.1'in eski Mağaza ekranını gösteriyor). Ürün bilgisi 1.2 sürümüyle aynı gönderimde incelemeye gider; App Review notuna Premium ayrıcalıkları eklenir (ödüller reklamsız ve anında, günlük hediye iki kat, Kraliyet teması, bir kerelik hoş geldin hediyesi; iade edilince tema ve reklamsızlık kalkar). Fiyat aynı kalır | Sen | [elle] |
+| C11 | **1.2: App Store metinleri**: 20 dilde açıklama ve "What's New" `docs/store/listing.json`'dan (`python3 tool/store/translations.py` üretir ve Apple sınırlarını denetler). Açıklama yalnızca yeni sürümle değişebildiği için 1.2 gönderiminde girilir. tr, en ve de dışındaki 17 dilin yeni reklam cümlesi ve sürüm notu anadili konuşan birine okutulur (hiçbir dilde "izle / watch / video" fiili yok) | Sen | [elle] |
+
+### C7 · 1.2 App Review notu (İngilizce, App Store Connect → App Review Information → Notes)
+
+```
+Harf Kombo 1.2 – notes for review
+
+No sign-in is needed and the game works offline.
+
+ADS. There are no interstitial, banner, app-open or native ads. The app shows only rewarded ads
+(Google AdMob, mediated with Unity Ads and Meta Audience Network), and an ad starts only after the
+player taps an optional bonus. Every such button names its reward and carries an "Ad" badge
+("Reklam" in Turkish, "Werbung" in German); VoiceOver reads "shows an ad". Nothing opens on its own,
+on a timer, or during a drag or a move. Rewarded bonuses: Continue and 2x XP on the game-over
+screen (each once per game), a second daily gift (once a day), streak repair (at most once a week),
+and +1 free power-up (3 a day in total) from the Shop or from the power-up sheet that opens when the
+player taps a power-up that has run out. Closing an ad early gives no reward. Ads are requested
+with the maximum ad content rating G. An inappropriate ad can be reported in Settings > Privacy >
+"Report an inappropriate ad" (opens an email to support@owlidea.com). In the EEA, UK and
+Switzerland Google's consent form comes first, then the App Tracking Transparency prompt; when
+consent does not allow ads, the rewarded offers are hidden.
+
+IN-APP PURCHASES. Harf Kombo Premium (harftas.remove_ads, non-consumable, formerly "Reklamsız Oyun"):
+no ads at all, every bonus above is granted instantly with the same limits, a doubled daily gift,
+3 free power-ups a day, the exclusive Royal theme and a one-time welcome gift of 5 of each power-up.
+A refund removes Premium and the Royal theme. Power-up packs: harftas.powerups_small (3 of each)
+and harftas.powerups_large (10 of each), consumables. "Restore purchases" is in the Shop and in
+Settings.
+```
 
 ## D. Mağaza kayıtları (paralel yürür)
 
@@ -97,7 +127,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 - [x] RevenueCat: Harftaş projesi, iOS/Android uygulamaları, 6 ürün, `premium` yetkisi, `default` teklifi, SDK anahtarları `config/prod.json`'da (`docs/revenuecat.md`)
 - [x] Play Console: Harftaş uygulaması (`com.owlidea.harftas`, Türkçe, Oyun, Ücretsiz)
 - [x] Play servis hesabı RevenueCat'e bağlandı (hesap düzeyi izinler; anahtar kuralı geri açıldı)
-- [x] Sürüm: `pubspec.yaml` 1.0.0+1 = `AppInfo.version`
+- [x] Sürüm: `pubspec.yaml` 1.2.0+5 = `AppInfo.version` (25 Aralık 2026; 1.0.0+1 ile başladı)
 - [x] `SKAdNetworkItems`: Google'ın güncel 50 kimliği (`ios/Runner/Info.plist`, kaynak: AdMob 3p-skadnetworks, 30 Ocak 2026)
 - [x] `ios/Runner/PrivacyInfo.xcprivacy` eklendi ve Xcode projesine kaydedildi (Xcode olmadığı için derlemeyle doğrulanmadı — ilk iOS arşivinde Privacy Report'a bak)
 - [x] Mağaza belgesi güncellendi: açıklamadaki "kişisel veri yok" kaldırıldı, derecelendirme (4+/PEGI 3) ile hedef kitle (13+) ayrıştırıldı, RevenueCat beyanları ve form yanıtları eklendi

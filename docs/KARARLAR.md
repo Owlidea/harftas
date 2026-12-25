@@ -44,12 +44,13 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     güçlendiriciden 1. Günlük görevlerden ayrı tutulur ve hafta bitince sıfırlanır.
 24. Başarımlar: 10 tür, 24 kademe; ilerleme kalıcı istatistiklerden türetilir, yalnızca kazanılan
     kimlikler saklanır. Oyun sonunda verilir; ödül 100 / 200 / 400 XP (kademe I / II / III).
-25. Ödüllü reklam yerleri (24 Kasım 2026). İlke: zorunlu reklam sayısı artmaz; yeni yerlerin hepsi
-    oyuncunun kendi isteğiyle izlediği reklamlardır ve "Reklamsız oyna" sahiplerinde reklamsız çalışır.
+25. Ödüllü reklam yerleri (24 Kasım 2026). İlke: ~~zorunlu reklam sayısı artmaz~~ (**karar 34 ile değişti:**
+    zorunlu reklam yok); yeni yerlerin hepsi oyuncunun kendi isteğiyle açtığı reklamlardır ve "Reklamsız oyna"
+    (1.2'de Harf Kombo Premium) sahiplerinde reklamsız çalışır.
     - **2× XP:** oyun sonunda XP rakamının altında küçük düğme; oyun başına bir kez, en az 10 XP varsa.
     - **Seri kurtarma:** en az 3 günlük seri bozulduysa, son oyundan en çok 4 gün geçtiyse ve bugünün
       bulmacası oynanmadıysa; haftada en fazla bir kez. Ayda bir ücretsiz koruma hakkı aynen duruyor.
-    - **Günlük hediye:** günde bir güçlendirici **ücretsiz** (tür her gün değişir); reklam izlenirse
+    - **Günlük hediye:** günde bir güçlendirici **ücretsiz** (tür her gün değişir); isteğe bağlı bir reklamla
       ikincisi verilir. Ana ekranda "Hediye" çipi, alınınca kaybolur.
 26. Envanter kuralı: klasik oyun sürerken güçlendirici sayılarının sahibi oyundur. Oyun dışından gelen
     her güçlendirici (görev, seviye, haftalık ödül, satın alma, hediye) oyuna `GrantAction` olarak
@@ -109,12 +110,38 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     karo değerleri, ağırlıklar yaygın kelimelerdeki harf sıklığı; sesli %30–45, kolaylaştırma 1 (denge raporu).
     iOS dil beyanı tr + en + de. Mağaza: 20 App Store dili (`tool/store/translations.py`), her açıklama oyunun
     üç dilini söyler; ekran görüntüleri ve önizleme videosu dil başına (`docs/store/README.md`).
-34. Zorunlu reklam yok (24 Aralık 2026, 1.2): oyun sonundaki geçiş reklamı, kuralları (spec 12: üçüncü
-    oturumdan sonra her üç klasik oyunda bir), profil sayacı ve iki reklam birimiyle birlikte koddan kaldırıldı;
-    birimler AdMob'da arşivlenir. Reklam yalnızca oyuncu isteğe bağlı bir ödüle dokunduğunda açılır; geçiş,
-    ödüllü geçiş, uygulama açılışı, banner ve yerel reklam biçimlerinin geri gelmesini
-    `test/app/no_forced_ads_test.dart` engeller. Ödüllü yerleşimler, rozet, sınırlar ve Premium ayrıntıları
-    1.2 tamamlanınca bu karara eklenir.
+34. Zorunlu reklam yok (24 Aralık 2026, 1.2; ayrıntılar 25 Aralık 2026). Spec 12'nin geçiş reklamı kurallarının
+    ve karar 25'teki "zorunlu reklam sayısı artmaz" ilkesinin yerine geçer.
+    - **Kural:** reklam asla kendiliğinden açılmaz; yalnızca oyuncu adı yazılı bir ödüle dokunduğunda oynar.
+      Oyun sonundaki geçiş reklamı (spec 12: üçüncü oturumdan sonra her üç klasik oyunda bir), profil sayacı ve
+      iki geçiş birimi koddan kaldırıldı; birimler AdMob'da arşivlenir. Geçiş, ödüllü geçiş, uygulama açılışı,
+      banner ve yerel reklam biçimlerinin geri gelmesini `test/app/no_forced_ads_test.dart` engeller. Hiçbir şey
+      zamanlayıcıyla, sürükleme ya da hamle sırasında açılmaz; teklifler ve satın almalar da yalnızca bir
+      dokunuştan sonra görünür, geri sayım ve sahte indirim yok.
+    - **Yerleşimler ve sınırlar:** "Devam Et" (klasik oyun sonu, yer kalmadığında; oyun başına 1; günlük bulmacada
+      ve öğreticide yok, karar 15), "2× XP" (oyun sonu, en az 10 XP; oyun başına 1), günlük hediyenin ikincisi
+      (İstanbul gününde 1), seri kurtarma (haftada 1), ücretsiz güçlendirici (Mağaza satırı ve oyun içi güçlendirici
+      sayfasındaki "+1 {ad}" satırı; ikisi aynı bütçeden, İstanbul gününde herkese 3, Premium dahil:
+      `AdConfig.freePowerupsPerDay`). Süren oyunda tek reklam bu "+1" satırıdır ve yalnızca boş bir güçlendiriciye
+      dokunup sayfayı açan oyuncu ona dokunursa oynar (`AdConfig.rewardedInGame`; `false` olursa süren oyunda
+      reklam kalmaz). "Yer kalmadı" paneli reklam başlatmaz, biten satırı sayfayı açar.
+    - **Açıklama:** düğme yalnızca ödülü yazar; yanında REKLAM / AD / WERBUNG rozeti (ekran ve oynat simgesi
+      hep yazıyla, en az 10,5 pt), ekran okuyucu "reklam gösterilir / shows an ad / zeigt Werbung" der. Hiçbir
+      dilde ve hiçbir metinde "izle / watch / ansehen / video" yok, reklam "kısa" diye anılmaz:
+      `test/ui/ad_wording_test.dart` ARB'leri, 20 dildeki mağaza metnini ve web sayfalarını denetler. Reklam
+      hazır değilse rozette küçük gösterge döner; dokununca en çok 4 sn beklenir, sonra "Şu an hazır değil.
+      Birazdan tekrar dene." yazar. Erken kapatılan reklam ödül vermez, uyarı da çıkmaz. Gizlilik izni reklama
+      izin vermiyorsa teklifler görünmez. İçerik derecesi G; Ayarlar → Gizlilik → "Uygunsuz bir reklamı bildir"
+      (Apple 2.5.18).
+    - **Harf Kombo Premium** (`remove_ads` / `harftas.remove_ads`, `premium` yetkisi; eski adı "Reklamsız Oyun"):
+      hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; günde 3 ücretsiz
+      güçlendirici oyun içinde de anında; yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
+      her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). İade Premium'u ve temayı kaldırır,
+      verilmiş güçlendiriciler kalır.
+    - **Başlangıç:** yeni profil her güçlendiriciden 3 ile başlar; eski profillerin sayıları değişmez.
+    - **Herkese açık metin:** mağaza (20 dil), gizlilik sayfası ve uygulamadaki gizlilik özeti aynı sözü verir:
+      "Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar." 1.1'in "Oyun
+      sırasında asla reklam yok" sözü, süren oyundaki "+1" satırı nedeniyle kaldırıldı; yerine "Zorunlu reklam yok".
 35. Paket defteri (25 Aralık 2026, 1.2): güçlendirici paketleri satın alma anında değil, mağazanın satın alma
     geçmişinden verilir; böylece parası ödenmiş paket kaybolmaz ve iki kez verilmez. RevenueCat'in her müşteri
     bilgisi (açılışta, satın almada, geri yüklemede, dinleyicide) tüketilebilir alımların tamamını listeler

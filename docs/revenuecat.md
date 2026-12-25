@@ -52,7 +52,7 @@ Kimlikler koddakiyle birebir aynı olmalı.
 
 | Paket / Play kimliği | App Store kimliği | Tür | Ne verir | Fiyat (TR / ABD) |
 |---|---|---|---|---|
-| `remove_ads` | `harftas.remove_ads` | Tüketilmeyen (Non-Consumable / tek seferlik) | Reklamsız oyun (kalıcı) | ₺49,99 / $3,99 |
+| `remove_ads` | `harftas.remove_ads` | Tüketilmeyen (Non-Consumable / tek seferlik) | Harf Kombo Premium (kalıcı; 1.1'e kadar adı "Reklamsız Oyun") | ₺49,99 / $3,99 |
 | `powerups_small` | `harftas.powerups_small` | Tüketilen (Consumable) | Her güçlendiriciden 3 | ₺19,99 / $1,99 |
 | `powerups_large` | `harftas.powerups_large` | Tüketilen (Consumable) | Her güçlendiriciden 10 | ₺49,99 / $3,99 |
 
