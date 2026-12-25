@@ -56,7 +56,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | C4 | ✓ App Store **App Privacy** yayınlandı (8 veri türü, gizlilik URL'si GitHub Pages) | Claude ✓ | [elle] |
 | C5 | ✓ App Store: alt başlık, açıklama (25 Kasım 2026'da haftalık hedef/başarım/zemin satırıyla güncellendi), tanıtım metni, anahtar kelimeler (rakip adı "kelimelik" çıkarıldı → "kelimeoyunu"), destek ve pazarlama URL'si, telif, sürüm 1.0.0, İçerik Hakları (üçüncü taraf içerik var, haklar mevcut: Zemberek Apache 2.0) | Claude ✓ | [elle] |
 | C6 | ✓ Fiyat **Ücretsiz**; erişim **174 ülke** — Çin anakarası hariç (orada Güvenlik Değerlendirmesi + AIGC beyanı isteniyor). Ücretli Uygulamalar ve Ücretsiz Uygulamalar sözleşmeleri, banka hesabı, vergi formları ve AB DSA tacir kaydı **Active** (25 Kasım 2026) | Claude ✓ | [elle] |
-| C7 | App Review bilgileri: "Oturum açma gerekli" kaldırıldı, İngilizce inceleme notu yazıldı (satın almalar, reklam kuralları, UMP → ATT sırası), yayın **elle** (onaydan sonra "Release This Version" ile), inceleme iletişim kişisi girildi (Kaan Güçlü). **1.2:** inceleme notunu aşağıdaki "C7 · 1.2 App Review notu" ile değiştir (geçiş reklamı yok; ödüllü reklam yalnızca dokununca, Ad rozetli; Premium'da anında; reklam bildirme satırı) | Claude ✓ / Sen (1.2 notu) | [elle] |
+| C7 | App Review bilgileri: "Oturum açma gerekli" kaldırıldı, İngilizce inceleme notu yazıldı (satın almalar, reklam kuralları, UMP → ATT sırası; 1.2'de ikisi öğreticiden sonra), yayın **elle** (onaydan sonra "Release This Version" ile), inceleme iletişim kişisi girildi (Kaan Güçlü). **1.2:** inceleme notunu aşağıdaki "C7 · 1.2 App Review notu" ile değiştir (geçiş reklamı yok; ödüllü reklam yalnızca dokununca, Ad rozetli; Premium'da anında; reklam bildirme satırı) | Claude ✓ / Sen (1.2 notu) | [elle] |
 | C8 | ✓ **App Store incelemesine gönderildi** (26 Kasım 2026, 23:34): sürüm 1.0.0 (2) + üç uygulama içi satın alma tek gönderimde → **Waiting for Review** (Apple: en çok 48 saat, sonuç e-postayla gelir). Onaylanınca App Store Connect → sürüm sayfası → **Release This Version** ile elle yayınlanır | Claude ✓ / Sen (yayınla) | [elle] |
 | C9 | ✓ **1.1.0 (3) App Store incelemesine gönderildi** (29 Kasım 2026): kelime dilleri Türkçe + İngilizce + Almanca (karar 33); 20 dilde metin ve sürüm notu, dil başına 7 ekran görüntüsü (6,3″), önizleme videosu, ürün sayfası başlığı ve arama sonucu görseli (`docs/magaza-son/`, `docs/store/`). Yayın **elle**: onaydan sonra Release This Version. Play tarafı henüz güncellenmedi | Claude ✓ / Sen (yayınla) | [elle] |
 | C10 | **1.2: Premium ürün bilgisi (App Store)**: `harftas.remove_ads` görünen adı **"Harf Kombo Premium"**, en ve de yerelleştirmeleri eklenir. App Store Connect ürün açıklamasına en çok 45 karakter izin verir, B6'daki uzun metin sığmaz; kısa öneri: "Reklamsız ödüller, ×2 hediye, Kraliyet teması" · "No ads, every bonus instantly, Royal theme" · "Ohne Werbung, Boni sofort, Royal-Design". Yeni inceleme ekran görüntüsü: Mağaza'daki dört ayrıcalıklı Premium kartı (`docs/magaza-gorselleri-v6/iap-inceleme-ios.png` hâlâ 1.1'in eski Mağaza ekranını gösteriyor). Ürün bilgisi 1.2 sürümüyle aynı gönderimde incelemeye gider; App Review notuna Premium ayrıcalıkları eklenir (ödüller reklamsız ve anında, günlük hediye iki kat, Kraliyet teması, bir kerelik hoş geldin hediyesi; iade edilince tema ve reklamsızlık kalkar). Fiyat aynı kalır | Sen | [elle] |
@@ -78,9 +78,11 @@ screen (each once per game), a second daily gift (once a day), streak repair (at
 and +1 free power-up (3 a day in total) from the Shop or from the power-up sheet that opens when the
 player taps a power-up that has run out. Closing an ad early gives no reward. Ads are requested
 with the maximum ad content rating G. An inappropriate ad can be reported in Settings > Privacy >
-"Report an inappropriate ad" (opens an email to support@owlidea.com). In the EEA, UK and
-Switzerland Google's consent form comes first, then the App Tracking Transparency prompt; when
-consent does not allow ads, the rewarded offers are hidden.
+"Report an inappropriate ad" (opens an email to support@owlidea.com). Nothing is asked at first
+launch: Google's consent form (EEA, UK and Switzerland) and then the App Tracking Transparency
+prompt appear once the short tutorial is finished or skipped (to see them, finish or skip the
+tutorial on a fresh install). Harf Kombo Premium owners are never shown either prompt, and no ad
+SDK starts for them. When consent does not allow ads, the rewarded offers are hidden.
 
 IN-APP PURCHASES. Harf Kombo Premium (harftas.remove_ads, non-consumable, formerly "Reklamsız Oyun"):
 no ads at all, every bonus above is granted instantly with the same limits, a doubled daily gift,

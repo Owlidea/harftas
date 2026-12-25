@@ -8,7 +8,8 @@ import 'crash_reporter.dart';
 
 /// KVKK/GDPR consent (Google UMP) and iOS App Tracking Transparency
 /// (spec 16, Aşama 5). Order: UMP form (if required) -> ATT prompt (iOS) ->
-/// ads may initialise.
+/// ads may initialise. Asked through AppModel.ensureAds: once the tutorial
+/// is done (karar 34), never for Premium owners.
 abstract interface class ConsentService {
   /// Returns whether ads may be requested.
   Future<bool> gather();

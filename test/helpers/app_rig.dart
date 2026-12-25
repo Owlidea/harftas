@@ -27,9 +27,11 @@ import 'package:harfblok/services/purchase_service.dart';
 /// [crash] reporter, and a [JsonStore] over a fresh [MemoryBackend]. Pass the
 /// ones a test inspects or scripts, and a [store] to start from saved data.
 /// [clock] defaults to the wall clock. Consent has been asked and the ad SDK
-/// started ([AppModel.adsStarted]), so rewarded offers show as they would in
-/// play, and the store's products are fetched ([AppModel.purchasesStarted]),
-/// as they are soon after launch.
+/// started ([AppModel.ensureAds]), as for a player past the tutorial, so
+/// rewarded offers show as they would in play (a test of the first run, when
+/// nothing is asked yet, starts a [newTestModel] itself), and the store's
+/// products are fetched ([AppModel.purchasesStarted]), as they are soon
+/// after launch.
 Future<AppModel> buildTestApp({
   AdsService? ads,
   PurchaseService? purchases,
@@ -55,7 +57,7 @@ Future<AppModel> buildTestApp({
     store: store,
   );
   await m.init(rootBundle);
-  await m.adsStarted;
+  await m.ensureAds();
   await m.purchasesStarted;
   return m;
 }

@@ -141,8 +141,13 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     - **Harf Kombo Premium** (`remove_ads` / `harftas.remove_ads`, `premium` yetkisi; eski adı "Reklamsız Oyun"):
       hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; günde 3 ücretsiz
       güçlendirici oyun içinde de anında; yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
-      her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). İade Premium'u ve temayı kaldırır,
-      verilmiş güçlendiriciler kalır.
+      her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). Sahiplere izin formu ve iOS izleme
+      istemi hiç gösterilmez, reklam SDK'sı başlatılmaz. İade Premium'u ve temayı kaldırır, verilmiş
+      güçlendiriciler kalır; iadeden sonra izin bir kez sorulur ve reklamlar döner.
+    - **İzin ve izleme istemi (1.2):** ilk açılışta logo, dil ve öğretici sırasında hiçbir sistem penceresi açılmaz.
+      Google'ın izin formu (AEA, Birleşik Krallık, İsviçre) ve ardından iOS izleme istemi (ATT) öğretici bitince
+      ya da atlanınca bir kez çıkar; öğretici hiç açılmadıysa ilk oyun başlarken ya da ilk ödüllü reklamdan önce
+      (`AppModel.ensureAds`). Öğreticiyi bitirmiş oyuncuya her açılışta önceki gibi açılışta sorulur.
     - **Başlangıç:** yeni profil her güçlendiriciden 3 ile başlar; eski profillerin sayıları değişmez.
     - **Herkese açık metin:** mağaza (20 dil), gizlilik sayfası ve uygulamadaki gizlilik özeti aynı sözü verir:
       "Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar." 1.1'in "Oyun

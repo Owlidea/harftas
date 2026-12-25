@@ -169,6 +169,11 @@ Premium'da rozet PREMİUM olur, ödül reklamsız ve anında gelir, sınır ayn�
 - [ ] AB'den bir VPN ile, temiz kurulumda, İngilizce / Almanca cihazda Google'ın izin formu o dilde ve iş ortakları
       listesinde Unity Ads ile Meta Audience Network var (AdMob'da diller ve iş ortakları eklendikten sonra; yayın
       listesi A7).
+- [ ] Sakin ilk açılış (iOS, AEA'dan VPN, temiz kurulum): logo → dil → öğretici sırasında hiçbir sistem penceresi
+      yok. "Hazırsın!" sonrası (ya da "Atla" ile) izin formu, ardından ATT istemi bir kez çıkar; ilk oyun sonunda
+      "Devam Et" zaten sunulur. Uygulamayı kapatıp aç: öğretici bitmiş olduğu için izin yine açılışta yenilenir.
+- [ ] Premium sahibi (satın al ya da geri yükle, sonra temiz kurulum + geri yükle): izin formu ve ATT istemi hiç
+      çıkmaz. Sandbox'ta iade edilince izin bir kez sorulur ve reklamlı teklifler döner.
 
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.

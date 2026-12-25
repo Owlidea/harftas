@@ -108,8 +108,9 @@ yok; `UserDefaults` CA92.1 ve `FileTimestamp` C617.1 nedenleri beyan edildi). Xc
 - Hedef kitle: yalnızca 18+ (Play beyanı). "Aileler" programına **katılmayın** (reklam kısıtları).
 
 ### KVKK / GDPR
-- AB/EEA/BK kullanıcıları için Google UMP onay formu ilk açılışta gösterilir; Ayarlar → Gizlilik →
-  "Reklam izin tercihleri" ile tekrar açılır.
+- AB/EEA/BK kullanıcıları için Google UMP onay formu (1.2'den beri) öğretici bitince ya da atlanınca gösterilir,
+  iOS izleme istemi (ATT) hemen ardından; Premium sahiplerine hiçbiri. Ayarlar → Gizlilik → "Reklam izin
+  tercihleri" ile tekrar açılır.
 - Türkiye (KVKK): gizlilik politikasında veri sorumlusu, işleme amacı (reklam), aktarım (Google,
   yurtdışı) ve başvuru yolu belirtilmelidir. Uygulama içi metin: Ayarlar → Gizlilik.
 - Gizlilik politikası URL'si (zorunlu) — `AppInfo.shareUrl` alanıyla aynı alan adında yayınlanmalı.

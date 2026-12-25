@@ -163,7 +163,9 @@ class AppModel extends ChangeNotifier {
     _purchasesInit = _startStore();
     unawaited(services.audio.init().then((_) => _applySettings()));
     unawaited(services.notifications.init());
-    _adsInit = _initAds();
+    // Consent and the iOS tracking prompt wait until the tutorial is done,
+    // so nothing covers the first-run intro ([ensureAds]).
+    if (profile.tutorialDone) unawaited(ensureAds());
     await loadData(bundle);
   }
 
@@ -172,8 +174,20 @@ class AppModel extends ChangeNotifier {
   bool _disposed = false;
 
   /// Completes once consent was asked and, if it allows ads, the ad SDK has
-  /// started. The app never waits for it; tests do.
+  /// started ([ensureAds]); at once while nobody has asked yet. The app
+  /// never waits for it; tests do.
   Future<void> get adsStarted => _adsInit ?? Future<void>.value();
+
+  /// Asks for consent (Google's form where required, then the iOS tracking
+  /// prompt) and, if it allows ads, starts the ad SDK: once per launch,
+  /// however often it is called. Called at launch when the tutorial is
+  /// already done, when it ends or is skipped, as a fallback when a game
+  /// starts, before a rewarded ad and after a Premium refund. Premium owners
+  /// see no ads: they are never asked, and no ad SDK starts for them.
+  Future<void> ensureAds() {
+    if (profile.adsRemoved) return Future<void>.value();
+    return _adsInit ??= _initAds();
+  }
 
   Future<void> _initAds() async {
     try {
@@ -184,8 +198,13 @@ class AppModel extends ChangeNotifier {
       if (!_disposed) notifyListeners();
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'consent/ads');
+    } finally {
+      _adsAsked = true;
     }
   }
+
+  /// [ensureAds] has finished: consent was asked and answered.
+  bool _adsAsked = false;
 
   Future<void> loadData(AssetBundle bundle) async {
     _bundle = bundle;
@@ -517,6 +536,8 @@ class AppModel extends ChangeNotifier {
     if (!wasOwner && !themeRemoved) return;
     services.analytics.log(AnalyticsEvent.premiumRevoked);
     unawaited(saveProfile());
+    // Ads are back: consent is asked now, as for anyone else.
+    unawaited(ensureAds());
   }
 
   // ---------------------------------------------------------- pack ledger
@@ -857,8 +878,16 @@ class AppModel extends ChangeNotifier {
   /// [stillWanted]: see [AdsService.showRewarded].
   Future<RewardOutcome> watchRewarded(RewardPlacement placement, {bool Function()? stillWanted}) async {
     if (profile.adsRemoved) return RewardOutcome.rewarded;
-    final outcome = await services.ads.showRewarded(placement, stillWanted: stillWanted);
     final where = {'placement': placement.name};
+    // Consent comes before any ad; a player not asked yet is asked now. No
+    // ad is requested where it does not allow them. (Once answered, not
+    // awaited again: the tap goes straight to the ad.)
+    if (!_adsAsked) await ensureAds();
+    if (!_adsAllowed) {
+      services.analytics.log(AnalyticsEvent.adUnavailable, where);
+      return RewardOutcome.unavailable;
+    }
+    final outcome = await services.ads.showRewarded(placement, stillWanted: stillWanted);
     // 'ad_shown' only when an ad really opened.
     if (outcome == RewardOutcome.unavailable) {
       services.analytics.log(AnalyticsEvent.adUnavailable, where);
@@ -879,10 +908,12 @@ class AppModel extends ChangeNotifier {
     savedClassic = s;
     services.analytics.log(AnalyticsEvent.gameStart, {'mode': 'classic', 'lang': wordLanguage.code});
     unawaited(services.games.saveClassic(s));
+    unawaited(ensureAds()); // in case the tutorial never asked
     return s;
   }
 
   Future<GameState> dailyGame() async {
+    unawaited(ensureAds()); // in case the tutorial never asked
     final e = engine!;
     final language = wordLanguage.code;
     final d = today;

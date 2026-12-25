@@ -99,6 +99,8 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
     if (skipped) app.services.analytics.log(AnalyticsEvent.tutorialSkip, {'step': _step + 1});
     app.profile.tutorialDone = true;
     unawaited(app.saveProfile());
+    // Only now consent and the tracking prompt, once (none for Premium).
+    unawaited(app.ensureAds());
     if (!mounted) return;
     if (widget.thenPlay) {
       final s = app.savedClassic ?? app.newClassicGame();

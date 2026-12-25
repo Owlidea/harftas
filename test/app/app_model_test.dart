@@ -3,6 +3,7 @@
 // daily free power-ups, the rewarded extras and the store.
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
@@ -914,6 +915,137 @@ void main() {
       expect(m.profile.powerups[t], before + 2);
     });
   });
+
+  group('consent and the tracking prompt wait for the tutorial; none for Premium', () {
+    /// A model started the way the app starts it, over [store] (a fresh one
+    /// by default: a first launch), without asking anything itself.
+    Future<({AppModel m, FakeAdsService ads, _Consent consent})> launch({
+      JsonStore? store,
+      _Consent? consent,
+      FakePurchaseService? purchases,
+    }) async {
+      _now = _start;
+      final ads = FakeAdsService();
+      final c = consent ?? _Consent();
+      final m = newTestModel(ads: ads, consent: c, store: store, purchases: purchases, clock: () => _now);
+      await m.init(rootBundle);
+      await m.adsStarted;
+      await m.purchasesStarted;
+      return (m: m, ads: ads, consent: c);
+    }
+
+    /// A store holding a saved profile: [tutorialDone], [owner].
+    Future<JsonStore> saved({bool tutorialDone = true, bool owner = false}) async {
+      final store = JsonStore(MemoryBackend(), crash: const ConsoleCrashReporter());
+      await ProfileRepository(store).saveProfile(
+        PlayerProfile()
+          ..tutorialDone = tutorialDone
+          ..introSeen = true
+          ..adsRemoved = owner,
+      );
+      return store;
+    }
+
+    test('a first launch asks nothing; ensureAds asks once, however often it is called', () async {
+      final r = await launch();
+      expect(r.consent.asked, 0, reason: 'nothing covers the intro and the tutorial');
+      expect(r.ads.initCalls, 0, reason: 'no ad SDK before consent');
+      expect(r.m.rewardOffersVisible, isFalse);
+
+      await Future.wait([r.m.ensureAds(), r.m.ensureAds()]);
+      await r.m.ensureAds();
+      expect(r.consent.asked, 1);
+      expect(r.ads.initCalls, 1);
+      expect(r.m.rewardOffersVisible, isTrue);
+      r.m.dispose();
+    });
+
+    test('a player past the tutorial is asked at launch, once', () async {
+      final r = await launch(store: await saved());
+      expect(r.consent.asked, 1);
+      expect(r.ads.initCalls, 1);
+      expect(r.m.rewardOffersVisible, isTrue);
+      r.m.newClassicGame();
+      await r.m.dailyGame();
+      await r.m.ensureAds();
+      expect(r.consent.asked, 1, reason: 'once per launch');
+      r.m.dispose();
+    });
+
+    test('a game started before the tutorial asks, as a fallback', () async {
+      final classic = await launch();
+      classic.m.newClassicGame();
+      await classic.m.adsStarted;
+      expect(classic.consent.asked, 1);
+      classic.m.dispose();
+
+      final daily = await launch();
+      await daily.m.dailyGame();
+      await daily.m.adsStarted;
+      expect(daily.consent.asked, 1);
+      expect(daily.ads.initCalls, 1);
+      daily.m.dispose();
+    });
+
+    test('a rewarded ad asked for before consent asks first; refused, no ad is requested', () async {
+      final r = await launch();
+      expect(await r.m.watchRewarded(RewardPlacement.dailyGift), RewardOutcome.rewarded);
+      expect((r.consent.asked, r.ads.initCalls, r.ads.rewardedShown), (1, 1, 1));
+      r.m.dispose();
+
+      final refused = await launch(consent: _Consent(allow: false));
+      expect(await refused.m.watchRewarded(RewardPlacement.dailyGift), RewardOutcome.unavailable);
+      expect((refused.consent.asked, refused.ads.initCalls, refused.ads.rewardedShown), (1, 0, 0));
+      refused.m.dispose();
+    });
+
+    test('a Premium owner is never asked and no ad SDK starts, whatever they play', () async {
+      final r = await launch(store: await saved(owner: true));
+      final m = r.m;
+      await m.ensureAds();
+      m.newClassicGame();
+      await m.dailyGame();
+      expect(await m.watchRewarded(RewardPlacement.continueGame), RewardOutcome.rewarded);
+      expect(await m.claimFreePowerup(), RewardOutcome.rewarded);
+      await m.adsStarted;
+      expect(r.consent.asked, 0, reason: 'no consent form, no tracking prompt');
+      expect(r.ads.initCalls, 0);
+      expect(r.ads.rewardedShown, 0);
+      expect(m.rewardOffersVisible, isTrue, reason: 'their rewards need no ad');
+      m.dispose();
+    });
+
+    test('a refund brings consent and ads back', () async {
+      final purchases = FakePurchaseService(grantOnInit: [AppInfo.productRemoveAds], clock: () => _now);
+      final r = await launch(store: await saved(owner: true), purchases: purchases);
+      expect(r.consent.asked, 0);
+      purchases.refund(AppInfo.productRemoveAds);
+      await Future<void>.delayed(Duration.zero);
+      expect(r.m.profile.adsRemoved, isFalse);
+      await r.m.adsStarted;
+      expect(r.consent.asked, 1);
+      expect(r.ads.initCalls, 1);
+      expect(r.m.rewardOffersVisible, isTrue);
+      r.m.dispose();
+    });
+  });
+}
+
+/// The consent form, answered [allow]; counts how often it was shown.
+class _Consent implements ConsentService {
+  _Consent({this.allow = true});
+  final bool allow;
+  int asked = 0;
+  @override
+  Future<bool> gather() async {
+    asked++;
+    return allow;
+  }
+
+  @override
+  Future<bool> get privacyOptionsRequired async => false;
+  @override
+  Future<void> showPrivacyOptions() async {}
 }
 
 /// The store at launch says Premium was refunded (RevenueCat's customer info
