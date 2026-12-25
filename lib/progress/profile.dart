@@ -21,6 +21,31 @@ class DailyResult {
   Map<String, dynamic> toJson() => {'score': score, 'words': words, 'longest': longestLength, 'streak': streakAfter};
 }
 
+/// A pack purchase this install started (AppModel.buy) and has not granted
+/// yet: saved before the store's sheet opens, closed by its grant or by a
+/// cancel. A pending, failed or interrupted one stays open (for
+/// AppInfo.packAttemptLifetime), so its pack still arrives when the store's
+/// history lists it. One purchase in the history is granted per attempt;
+/// purchases with none (1.1's, another device's, a restored account's) never
+/// are (karar 35).
+class PackAttempt {
+  PackAttempt({required this.id, required this.productId, required DateTime startedAt}) : startedAt = startedAt.toUtc();
+
+  factory PackAttempt.fromJson(Map<String, dynamic> j) => PackAttempt(
+    id: j['id'] as String,
+    productId: j['product'] as String,
+    startedAt: DateTime.parse(j['at'] as String),
+  );
+
+  final String id;
+  final String productId;
+
+  /// In UTC, on the device's clock: only to let an attempt expire.
+  final DateTime startedAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'product': productId, 'at': startedAt.toIso8601String()};
+}
+
 /// Everything persistent about the player except the wordbook and saved games.
 class PlayerProfile {
   PlayerProfile({
@@ -52,12 +77,13 @@ class PlayerProfile {
     this.giftDay,
     this.freePowerupDay,
     this.freePowerupsUsed = 0,
-    this.packLedgerSince,
-    Map<String, int>? packsGranted,
+    List<PackAttempt>? packAttempts,
+    Set<String>? packsSeen,
     this.premiumWelcomeGiven = false,
     this.packOfferDay,
   }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
-       packsGranted = packsGranted ?? {},
+       packAttempts = packAttempts ?? [],
+       packsSeen = packsSeen ?? {},
        bestScores = bestScores ?? {},
        daily = daily ?? {},
        badges = badges ?? {},
@@ -107,13 +133,10 @@ class PlayerProfile {
       giftDay: j['giftDay'] as String?,
       freePowerupDay: j['freePuDay'] as String?,
       freePowerupsUsed: j['freePuUsed'] as int? ?? 0,
-      packLedgerSince: switch (j['packSince']) {
-        final String s => DateTime.tryParse(s)?.toUtc(),
-        _ => null,
-      },
-      packsGranted: {
-        for (final e in ((j['packsGranted'] as Map<String, dynamic>?) ?? const {}).entries) e.key: e.value as int,
-      },
+      packAttempts: [
+        for (final a in (j['packAttempts'] as List? ?? const [])) PackAttempt.fromJson(a as Map<String, dynamic>),
+      ],
+      packsSeen: strings(j['packsSeen']),
       premiumWelcomeGiven: j['premiumGift'] as bool? ?? false,
       packOfferDay: j['packOfferDay'] as String?,
     );
@@ -178,15 +201,14 @@ class PlayerProfile {
   String? freePowerupDay;
   int freePowerupsUsed;
 
-  /// When this install's pack ledger began (UTC): its first launch of 1.2
-  /// or later. Pack purchases the store dates before it, less a short grace
-  /// (`AppInfo.packLedgerGrace`), were granted by an older version or belong
-  /// to an earlier install, and are never granted again (karar 35).
-  DateTime? packLedgerSince;
+  /// Pack purchases this install started and has not granted yet, oldest
+  /// first (karar 35).
+  final List<PackAttempt> packAttempts;
 
-  /// Purchases of each pack (by product id) granted since [packLedgerSince]:
-  /// whatever the store's history lists beyond this is owed. Never lowered.
-  final Map<String, int> packsGranted;
+  /// Store transaction ids of pack purchases the ledger has dealt with:
+  /// granted, or listed with no attempt of this install waiting for them
+  /// and so never granted here. Each purchase is dealt with once.
+  final Set<String> packsSeen;
 
   /// Harf Kombo Premium's welcome gift (`PremiumPerks.welcomeEach` of each
   /// power-up) was given: once per profile, never again, not even after a
@@ -255,8 +277,8 @@ class PlayerProfile {
     'giftDay': giftDay,
     'freePuDay': freePowerupDay,
     'freePuUsed': freePowerupsUsed,
-    'packSince': packLedgerSince?.toUtc().toIso8601String(),
-    'packsGranted': packsGranted,
+    'packAttempts': [for (final a in packAttempts) a.toJson()],
+    'packsSeen': packsSeen.toList()..sort(),
     'premiumGift': premiumWelcomeGiven,
     'packOfferDay': packOfferDay,
   };

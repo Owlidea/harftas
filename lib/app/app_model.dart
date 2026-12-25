@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
@@ -69,15 +70,6 @@ class ReminderTexts {
   final String channelDescription;
 }
 
-/// What the pack ledger knew of one pack's purchases as a purchase of it
-/// began: [known] purchases granted or about to be, [listed] in the history.
-typedef _PackMark = ({int known, int listed});
-
-/// How a bought pack showed up in the store's history: [owed], so the
-/// ledger grants it, or listed but [unowed]: a refund left the history
-/// shorter than what was granted.
-enum _PackSeen { owed, unowed }
-
 /// App-wide state: settings, profile, wordbook, dictionary, saved games.
 class AppModel extends ChangeNotifier {
   AppModel(this.services, {DateTime Function()? clock}) : clock = clock ?? DateTime.now;
@@ -145,10 +137,10 @@ class AppModel extends ChangeNotifier {
   Future<void> init(AssetBundle bundle) async {
     settings = await services.profiles.loadSettings();
     profile = await services.profiles.loadProfile();
-    // The pack ledger begins with this install's first launch of 1.2, saved
-    // below before the store starts: packs its history shows from before
-    // were granted by an older version or belong to an earlier install.
-    profile.packLedgerSince ??= clock().toUtc();
+    // Pack purchases started here long ago and never ended are given up
+    // (saved below, before the store starts).
+    final started = clock().toUtc();
+    profile.packAttempts.removeWhere((a) => started.difference(a.startedAt) > AppInfo.packAttemptLifetime);
     Progression.syncLevelUnlocks(profile);
     // Owners from before 1.2 get Premium's perks on their first launch of it,
     // offline too: the theme now, the welcome gift once the saved game is
@@ -226,12 +218,12 @@ class AppModel extends ChangeNotifier {
       if (saved == null) {
         savedClassic = null;
       } else if (savedLanguage == null) {
-        await services.games.clearClassic(); // a language this version cannot play
+        await _writeClassic(null, profileFirst: false); // a language this version cannot play
       } else {
         final e = await _ensureLanguage(savedLanguage);
         if (saved.isOver) {
           recoveredResult = await recordGameEnd(saved);
-          await services.games.clearClassic();
+          await _writeClassic(null, profileFirst: false);
         } else {
           savedClassic = e.revalidate(saved);
         }
@@ -251,23 +243,18 @@ class AppModel extends ChangeNotifier {
   // ------------------------------------------------ grants during startup
 
   /// True once [loadData] has restored the saved classic game, or found none
-  /// to restore. Before that a power-up given to the profile alone would be
-  /// lost: the saved game comes back with its old counts, and its next move
-  /// copies them over the profile.
+  /// to restore. Power-ups given before that (the gift, the Shop and the
+  /// store work while the dictionaries load) go to the profile alone, which
+  /// is saved with them; the saved game gets them once it is back
+  /// ([_onGamesRestored]).
   bool _gamesRestored = false;
 
-  /// Store grants that arrived before that, in order ([_whenGamesRestored]).
+  /// Grants that arrived before that, in order ([_whenGamesRestored]).
   final List<void Function()> _queuedGrants = [];
 
-  /// Power-ups given before that (the gift and the Shop work while the
-  /// dictionaries load). The profile has them already; the saved game gets
-  /// them as soon as it is restored.
-  final Map<PowerupType, int> _heldForSavedGame = {};
-
   /// Runs [grant] once the saved classic game is restored, or at once when
-  /// it already is. Packs the store delivers go through here: nothing of
-  /// them is applied or saved before that, so the app closing meanwhile
-  /// never leaves one half-granted. Flags such as Premium do not wait.
+  /// it already is: Premium's welcome gift, said by whoever is on screen
+  /// then. Flags such as Premium do not wait.
   void _whenGamesRestored(void Function() grant) {
     if (_gamesRestored) {
       grant();
@@ -276,12 +263,15 @@ class AppModel extends ChangeNotifier {
     }
   }
 
-  /// The saved classic game is back, or there is none: the power-ups held
-  /// for it go in, then the queued grants, in the order they came.
+  /// The saved classic game is back, or there is none. What the profile
+  /// holds beyond it goes in: power-ups given while it was away, this launch
+  /// or one closed before the game was saved with them (the profile is saved
+  /// first, [_writeClassic]). Then the queued grants, in the order they came.
   void _onGamesRestored() {
-    if (_heldForSavedGame.isNotEmpty) {
-      _grantRunningGame(Map.of(_heldForSavedGame));
-      _heldForSavedGame.clear();
+    final running = savedClassic;
+    if (running != null) {
+      final extra = _surplusOver(running);
+      if (extra.isNotEmpty) _grantRunningGame(extra);
     }
     _gamesRestored = true;
     final queued = List.of(_queuedGrants);
@@ -416,30 +406,36 @@ class AppModel extends ChangeNotifier {
   String? get purchasing => _purchasing;
 
   /// Buys [id] ([PurchaseService.buy]). Premium is on once the purchase
-  /// returns (its grant from the store changes nothing more); a pack comes
-  /// through the store's history ([_onPackHistory]), and its purchase ends
-  /// only once the history has listed it, or it was granted without
-  /// ([_receivePack]). Logged with [entry], the place the offer was opened
-  /// from ('store', ...) and how it ended. While another purchase runs
-  /// nothing is asked of the store: cancelled.
+  /// returns (its grant from the store changes nothing more). A pack is
+  /// granted once it is purchased, or later, when the store's history lists
+  /// it, if it was left pending or the app was closed during it (the pack
+  /// ledger: [_startAttempt], [_endAttempt], [_onPackHistory]). Logged with
+  /// [entry], the place the offer was opened from ('store', ...) and how it
+  /// ended. While another purchase runs nothing is asked of the store:
+  /// cancelled.
   Future<PurchaseOutcome> buy(String id, {required String entry}) async {
     if (_purchasing != null) return PurchaseOutcome.cancelled;
     _purchasing = id;
     if (!_disposed) notifyListeners();
-    final before = (known: _packsKnown(id), listed: _packsListed[id] ?? 0);
     var outcome = PurchaseOutcome.failed;
+    PackAttempt? attempt;
+    var asked = false;
     try {
-      outcome = await services.purchases.buy(id);
-      if (outcome == PurchaseOutcome.purchased) {
-        // Premium is purchased only with its entitlement active: on at once,
-        // so whoever says how the purchase went finds its perks in place.
-        if (id == AppInfo.productRemoveAds) _onPremium();
-        if (AppInfo.packEach(id) != null) await _receivePack(id, before);
-      }
+      if (AppInfo.packEach(id) != null) attempt = await _startAttempt(id);
+      asked = true;
+      final result = await services.purchases.buy(id);
+      outcome = result.outcome;
+      // Premium is purchased only with its entitlement active: on at once,
+      // so whoever says how the purchase went finds its perks in place.
+      if (outcome == PurchaseOutcome.purchased && id == AppInfo.productRemoveAds) _onPremium();
+      if (attempt != null) _endAttempt(attempt, outcome, result.transactionId);
     } on Object catch (e, st) {
       services.crash.record(e, st, reason: 'purchase $id');
+      // Not saved, so the store was never asked: nothing to wait for.
+      if (attempt != null && !asked) profile.packAttempts.remove(attempt);
     } finally {
       _purchasing = null;
+      _buying = null;
       if (!_disposed) notifyListeners();
     }
     services.analytics.log(AnalyticsEvent.purchase, {'product': id, 'entry': entry, 'outcome': outcome.name});
@@ -488,8 +484,8 @@ class AppModel extends ChangeNotifier {
   }
 
   /// Turns Premium's perks on: no ads, the Royal theme and, unless given
-  /// before, the welcome gift, which waits for the saved game as every store
-  /// grant does ([_whenGamesRestored]). Returns whether the profile changed.
+  /// before, the welcome gift, which waits for the saved game
+  /// ([_whenGamesRestored]). Returns whether the profile changed.
   bool _unlockPremium() {
     final wasOwner = profile.adsRemoved;
     profile.adsRemoved = true;
@@ -549,20 +545,24 @@ class AppModel extends ChangeNotifier {
 
   // ---------------------------------------------------------- pack ledger
   //
-  // A paid pack is never lost and never granted twice (karar 35). Every pack
-  // purchase the store's history lists since [PlayerProfile.packLedgerSince]
-  // is owed once: what the history holds beyond [PlayerProfile.packsGranted]
-  // is granted, however often the same purchase is listed (by the purchase,
-  // the store's listener, the next launch). So a payment approved later or
-  // a purchase the app was closed during arrives by itself, and history
-  // from before 1.2 or before a reinstall never does.
+  // A paid pack is never lost and never granted twice, and this install
+  // grants only packs it set out to buy (karar 35). Before the store's sheet
+  // opens, [buy] saves an open attempt ([PlayerProfile.packAttempts]). A
+  // purchase that ends here is granted at once and closes it; a cancel
+  // closes it with nothing; a pending, failed or interrupted one stays open
+  // ([AppInfo.packAttemptLifetime]). Each purchase in the store's history is
+  // dealt with once, by its transaction id ([PlayerProfile.packsSeen]): an
+  // open attempt for that pack takes it and is granted (one purchase per
+  // attempt); with none open it is only marked as seen. So a payment
+  // approved later or a purchase the app was closed during arrives by
+  // itself, purchases from 1.1, another device or a restored account are
+  // never granted here, and a refund that shortens the history owes
+  // nothing. No date is compared with the device's clock.
 
-  /// Each pack's purchases in the latest history, counted as the ledger
-  /// does ([_ledgerCounts]); granted once the saved game is restored.
-  final Map<String, int> _packsListed = {};
+  /// The attempt of the purchase running now ([buy]), once saved.
+  PackAttempt? _buying;
 
-  /// Purchases waiting for the history to list them ([_packSeen]).
-  final List<VoidCallback> _historyWaiters = [];
+  final _attemptIds = Random();
 
   int _recoveredPacks = 0;
 
@@ -579,129 +579,83 @@ class AppModel extends ChangeNotifier {
     return n;
   }
 
-  /// How long a bought pack may take to show up in the history before it is
-  /// asked for again ([AppInfo.packHistoryWait]); a test shortens it.
-  @visibleForTesting
-  Duration packHistoryWait = AppInfo.packHistoryWait;
+  /// Opens and saves the attempt of buying pack [productId], before the
+  /// store is asked: a purchase the app is closed during is still known at
+  /// the next launch as one this install started.
+  Future<PackAttempt> _startAttempt(String productId) async {
+    final now = clock().toUtc();
+    final attempt = PackAttempt(
+      id: '${now.microsecondsSinceEpoch.toRadixString(36)}-${_attemptIds.nextInt(1 << 32).toRadixString(36)}',
+      productId: productId,
+      startedAt: now,
+    );
+    profile.packAttempts.add(attempt);
+    _buying = attempt;
+    await services.profiles.saveProfile(profile);
+    return attempt;
+  }
 
-  /// The store's history ([PurchaseService.packHistory]): what it lists
-  /// beyond what was granted is granted, like every pack once the saved game
-  /// is back ([_whenGamesRestored]).
+  /// The purchase of [attempt] ended here with [outcome]. Purchased: the pack
+  /// is granted now, unless the history this very purchase brought has
+  /// granted it already ([_onPackHistory]), and the store's [transactionId]
+  /// is marked as seen, should the history list the purchase under it.
+  /// Cancelled: nothing was bought. Pending or failed (the store may still
+  /// charge it): left open for the history.
+  void _endAttempt(PackAttempt attempt, PurchaseOutcome outcome, String? transactionId) {
+    if (_disposed) return;
+    switch (outcome) {
+      case PurchaseOutcome.purchased:
+        if (transactionId != null) profile.packsSeen.add(transactionId);
+        // The ledger first, so the save the grant makes holds it too.
+        if (profile.packAttempts.remove(attempt)) _addAllPowerups(AppInfo.packEach(attempt.productId)!);
+        unawaited(saveProfile());
+      case PurchaseOutcome.cancelled:
+        if (profile.packAttempts.remove(attempt)) unawaited(saveProfile());
+      case PurchaseOutcome.pending || PurchaseOutcome.failed:
+        break;
+    }
+  }
+
+  /// The store's history ([PurchaseService.packHistory]): each purchase not
+  /// seen before is taken by an open attempt for its pack and granted, or
+  /// only marked as seen. Granted to the profile at once, saved with the
+  /// ledger, and into the saved game as soon as it is back.
   void _onPackHistory(List<PackRecord> history) {
-    final counts = _ledgerCounts(history);
-    // A history that comes while a pack is being bought brings that purchase
-    // (asked now: the grant may wait for the saved game, the purchase not).
-    final buying = _purchasing;
-    _packsListed
-      ..clear()
-      ..addAll(counts);
-    _whenGamesRestored(() => _settlePacks(counts, buying: buying));
-    for (final waiter in List.of(_historyWaiters)) {
-      waiter();
-    }
-  }
-
-  /// Purchases of each pack in [history] dated from the ledger's start (less
-  /// [AppInfo.packLedgerGrace]) on.
-  Map<String, int> _ledgerCounts(List<PackRecord> history) {
-    final from = (profile.packLedgerSince ?? clock().toUtc()).subtract(AppInfo.packLedgerGrace);
-    final counts = <String, int>{};
-    for (final r in history) {
-      if (AppInfo.packEach(r.productId) == null || r.purchasedAt.isBefore(from)) continue;
-      counts[r.productId] = (counts[r.productId] ?? 0) + 1;
-    }
-    return counts;
-  }
-
-  /// Grants what [counts] holds beyond [PlayerProfile.packsGranted], and
-  /// saves the ledger with the power-ups. A shorter history (a refund) takes
-  /// nothing back: the count is never lowered. Every pack granted is
-  /// [recoveredPacks] but one of [buying], which its purchase announces.
-  void _settlePacks(Map<String, int> counts, {String? buying}) {
+    if (_disposed) return;
     var each = 0;
-    for (final MapEntry(key: id, value: count) in counts.entries) {
-      final owed = count - (profile.packsGranted[id] ?? 0);
-      if (owed <= 0) continue;
-      profile.packsGranted[id] = count;
-      each += AppInfo.packEach(id)! * owed;
-      final recovered = id == buying ? owed - 1 : owed;
-      if (recovered > 0) {
-        _recoveredPacks += recovered;
-        services.analytics.log(AnalyticsEvent.packRecovered, {'product': id, 'count': recovered});
-      }
+    var changed = false;
+    final recovered = <String, int>{};
+    for (final r in history) {
+      final n = AppInfo.packEach(r.productId);
+      if (n == null || !profile.packsSeen.add(r.transactionId)) continue;
+      changed = true;
+      final attempt = _openAttempt(r.productId);
+      if (attempt == null) continue; // not bought here: seen, never granted
+      profile.packAttempts.remove(attempt);
+      each += n;
+      // The purchase running now says so itself; any other was waiting.
+      if (!identical(attempt, _buying)) recovered.update(r.productId, (c) => c + 1, ifAbsent: () => 1);
     }
-    if (each == 0) return;
-    _addAllPowerups(each);
+    if (!changed) return;
+    for (final MapEntry(key: id, value: count) in recovered.entries) {
+      _recoveredPacks += count;
+      services.analytics.log(AnalyticsEvent.packRecovered, {'product': id, 'count': count});
+    }
+    // The ledger first, so the save the grant makes holds it too.
+    if (each > 0) _addAllPowerups(each);
     unawaited(saveProfile());
   }
 
-  /// Purchases of pack [id] the ledger knows of: granted, or listed by the
-  /// latest history and granted once the saved game is restored.
-  int _packsKnown(String id) {
-    final listed = _packsListed[id] ?? 0;
-    final granted = profile.packsGranted[id] ?? 0;
-    return listed > granted ? listed : granted;
-  }
-
-  /// Pack [id] was bought ([buy]); [before] is what the ledger knew of it as
-  /// the purchase began. It comes in the history the purchase brings. A
-  /// store slow to list it gets [packHistoryWait] and is asked once more;
-  /// should its history still not list it (one that leaves consumables out),
-  /// the pack is granted here, once, and counted as granted: when the
-  /// history catches up, it owes nothing. So is one the history lists but
-  /// the ledger does not owe: a refund left the history shorter than what
-  /// was granted.
-  Future<void> _receivePack(String id, _PackMark before) async {
-    var seen = await _packSeen(id, before, packHistoryWait);
-    if (seen == null && !_disposed) {
-      try {
-        await services.purchases.refreshHistory();
-      } on Object catch (e, st) {
-        services.crash.record(e, st, reason: 'pack history');
-      }
-      // What the refresh found comes through the history stream: let it in.
-      seen = await _packSeen(id, before, Duration.zero);
+  /// The open attempt a new purchase of [productId] in the history belongs
+  /// to: the one being bought now, else the oldest.
+  PackAttempt? _openAttempt(String productId) {
+    PackAttempt? oldest;
+    for (final a in profile.packAttempts) {
+      if (a.productId != productId) continue;
+      if (identical(a, _buying)) return a;
+      oldest ??= a;
     }
-    if (_disposed || seen == _PackSeen.owed) return;
-    if (seen == null) {
-      services.crash.log('pack history missing: $id');
-      services.analytics.log(AnalyticsEvent.packHistoryMissing, {'product': id});
-    }
-    _whenGamesRestored(() {
-      profile.packsGranted[id] = (profile.packsGranted[id] ?? 0) + 1;
-      _addAllPowerups(AppInfo.packEach(id)!);
-      unawaited(saveProfile());
-    });
-  }
-
-  /// How a history after [before] shows pack [id]'s purchase, as soon as one
-  /// does: owed (the ledger grants it), or listed but [_PackSeen.unowed];
-  /// null if none did within [wait] (zero still lets in a history already
-  /// on its way). Decided as the history comes, as its grant is.
-  Future<_PackSeen?> _packSeen(String id, _PackMark before, Duration wait) async {
-    _PackSeen? seen() => _packsKnown(id) > before.known
-        ? _PackSeen.owed
-        : (_packsListed[id] ?? 0) > before.listed
-        ? _PackSeen.unowed
-        : null;
-    final now = seen();
-    if (now != null) return now;
-    final done = Completer<_PackSeen?>();
-    void check() {
-      final s = seen();
-      if (s != null && !done.isCompleted) done.complete(s);
-    }
-
-    _historyWaiters.add(check);
-    final timer = Timer(wait, () {
-      if (!done.isCompleted) done.complete(null);
-    });
-    try {
-      return await done.future;
-    } finally {
-      timer.cancel();
-      _historyWaiters.remove(check);
-    }
+    return oldest;
   }
 
   void _addAllPowerups(int n) => _inventory(() {
@@ -719,8 +673,9 @@ class AppModel extends ChangeNotifier {
   /// whatever it added in the classic game in progress. That game owns the
   /// counts while it runs ([saveGame] copies them back after every move), so
   /// without this a reward or purchase would vanish on the next move. Until
-  /// init has restored the saved game they are held for it instead. Either
-  /// way [inventoryVersion] tells an open game screen.
+  /// init has restored the saved game they stay in the profile, and the
+  /// restore hands them over ([_onGamesRestored]). Either way
+  /// [inventoryVersion] tells an open game screen.
   T _inventory<T>(T Function() change) {
     final before = Map.of(profile.powerups);
     final out = change();
@@ -729,23 +684,55 @@ class AppModel extends ChangeNotifier {
         if ((profile.powerups[t] ?? 0) > (before[t] ?? 0)) t: (profile.powerups[t] ?? 0) - (before[t] ?? 0),
     };
     if (added.isEmpty) return out;
-    if (_gamesRestored) {
-      _grantRunningGame(added);
-    } else {
-      added.forEach((t, n) => _heldForSavedGame[t] = (_heldForSavedGame[t] ?? 0) + n);
-    }
+    if (_gamesRestored) _grantRunningGame(added);
     if (!_disposed) inventoryVersion.value++;
     return out;
   }
 
-  /// Records [added] in the classic game in progress, if there is one.
+  /// Records [added] in the classic game in progress, if there is one, and
+  /// saves the profile, then that game ([_writeClassic]).
   void _grantRunningGame(Map<PowerupType, int> added) {
     final running = savedClassic;
     final e = running == null ? null : _engines[running.language];
     if (running == null || running.isOver || e == null) return;
     final next = e.apply(running, GrantAction(added)).state;
     savedClassic = next;
-    unawaited(services.games.saveClassic(next));
+    unawaited(_writeClassic(next));
+  }
+
+  /// The last write of the classic game still running, if any.
+  Future<void>? _classicWrites;
+
+  /// Saves [game] as the classic game (null clears it), after every write of
+  /// it asked for before. With [profileFirst], the profile as it is now is
+  /// saved first, and the game only once that has landed. The profile holds
+  /// the pack ledger and the power-up counts, so an app closed between the
+  /// two leaves a profile ahead of the saved game, whose surplus the next
+  /// restore hands to the game ([_onGamesRestored]): never a game ahead of a
+  /// ledger that would grant the same pack again, or of counts that would
+  /// give back a power-up just used.
+  Future<void> _writeClassic(GameState? game, {bool profileFirst = true}) {
+    final profileSaved = profileFirst ? (services.profiles.saveProfile(profile)..ignore()) : null;
+    final before = _classicWrites;
+    Future<void> write() async {
+      // Waits only while a write runs, so an idle model starts at once.
+      if (before != null) await before;
+      await profileSaved;
+      await (game == null ? services.games.clearClassic() : services.games.saveClassic(game));
+    }
+
+    final written = write();
+    late final Future<void> settled;
+    settled = written.then(
+      (_) {
+        if (identical(_classicWrites, settled)) _classicWrites = null;
+      },
+      onError: (Object _) {
+        if (identical(_classicWrites, settled)) _classicWrites = null;
+      },
+    );
+    _classicWrites = settled;
+    return written;
   }
 
   /// XP earned outside a game result (rewarded "2x XP", gifts). Returns the
@@ -916,7 +903,7 @@ class AppModel extends ChangeNotifier {
     final s = e.newGame(seed: seed, mode: GameMode.classic, startedAt: clock(), powerups: Map.of(profile.powerups));
     savedClassic = s;
     services.analytics.log(AnalyticsEvent.gameStart, {'mode': 'classic', 'lang': wordLanguage.code});
-    unawaited(services.games.saveClassic(s));
+    unawaited(_writeClassic(s, profileFirst: false));
     unawaited(ensureAds()); // in case the tutorial never asked
     return s;
   }
@@ -940,23 +927,22 @@ class AppModel extends ChangeNotifier {
 
   bool get dailyDoneToday => profile.dailyFor(today, wordLanguage.code) != null;
 
-  /// Persists an in-progress game and syncs the classic powerup inventory.
-  /// A game that Devam Et brought back is saved with what the profile gained
-  /// meanwhile: the state saved may then be [s] plus a grant, which the game
-  /// screen takes over at once (GameController.adoptGrants).
+  /// Persists an in-progress game and syncs the classic powerup inventory:
+  /// the profile is saved first, then the game ([_writeClassic]). A game that
+  /// Devam Et brought back is saved with what the profile gained meanwhile:
+  /// the state saved may then be [s] plus a grant, which the game screen
+  /// takes over at once (GameController.adoptGrants).
   Future<void> saveGame(GameState s, DayKey? dailyDay) async {
     var game = s;
-    if (game.mode == GameMode.classic) {
-      if (savedClassic == null && !game.isOver && game.actions.lastOrNull is ContinueAction) {
-        game = _withProfileSurplus(game);
-      }
-      savedClassic = game.isOver ? null : game;
-      for (final t in PowerupType.values) {
-        profile.powerups[t] = game.powerup(t);
-      }
-      unawaited(services.profiles.saveProfile(profile));
+    if (game.mode != GameMode.classic) return services.games.save(game, dailyDay);
+    if (savedClassic == null && !game.isOver && game.actions.lastOrNull is ContinueAction) {
+      game = _withProfileSurplus(game);
     }
-    await services.games.save(game, dailyDay);
+    savedClassic = game.isOver ? null : game;
+    for (final t in PowerupType.values) {
+      profile.powerups[t] = game.powerup(t);
+    }
+    await _writeClassic(game);
   }
 
   /// [s] with a grant of whatever the profile holds beyond it. While a game
@@ -965,12 +951,15 @@ class AppModel extends ChangeNotifier {
   /// profile, which had the game's counts; Devam Et must not undo it.
   GameState _withProfileSurplus(GameState s) {
     final e = _engines[s.language];
-    final extra = {
-      for (final t in PowerupType.values)
-        if ((profile.powerups[t] ?? 0) > s.powerup(t)) t: (profile.powerups[t] ?? 0) - s.powerup(t),
-    };
+    final extra = _surplusOver(s);
     return e == null || extra.isEmpty ? s : e.apply(s, GrantAction(extra)).state;
   }
+
+  /// What the profile holds of each power-up beyond the game [s].
+  Map<PowerupType, int> _surplusOver(GameState s) => {
+    for (final t in PowerupType.values)
+      if ((profile.powerups[t] ?? 0) > s.powerup(t)) t: (profile.powerups[t] ?? 0) - s.powerup(t),
+  };
 
   /// Missions progress after each action.
   ({List<Mission> missions, WeeklyGoal? weekly, List<LevelUpReward> levelUps}) recordMove(MoveSummary m) {
@@ -1049,7 +1038,9 @@ class AppModel extends ChangeNotifier {
     }
     if (s.mode == GameMode.classic) {
       savedClassic = null;
-      await services.games.clearClassic();
+      // Cleared before the rewards are saved: closed in between, the game is
+      // lost, never recorded twice.
+      await _writeClassic(null, profileFirst: false);
     }
     await services.profiles.saveWordbook(book, s.language);
     await saveProfile();
@@ -1133,7 +1124,6 @@ class AppModel extends ChangeNotifier {
     _disposed = true;
     _purchaseSub?.cancel();
     _historySub?.cancel();
-    _historyWaiters.clear();
     services.audio.dispose();
     inventoryVersion.dispose();
     super.dispose();

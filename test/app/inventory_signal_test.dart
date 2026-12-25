@@ -13,6 +13,7 @@ import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
 import 'package:harfblok/core/core.dart';
+import 'package:harfblok/data/repositories.dart';
 import 'package:harfblok/data/storage/json_store.dart';
 import 'package:harfblok/data/storage/storage_backend.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
@@ -82,6 +83,35 @@ Future<GameState> _leaveGameInProgress(JsonStore store) async {
   final s = await playOneMove(first);
   first.dispose();
   return s;
+}
+
+/// A pack purchase of [productId] an earlier launch started and left open
+/// (its payment waited for approval), saved in [store]'s profile: the store's
+/// history grants one purchase of it ([_approved]).
+Future<void> _openAttempt(JsonStore store, String productId) async {
+  final profiles = ProfileRepository(store);
+  final p = await profiles.loadProfile();
+  p.packAttempts.add(PackAttempt(id: 'pending-$productId', productId: productId, startedAt: _now));
+  await profiles.saveProfile(p);
+}
+
+/// The purchase the store's history lists once that payment is approved.
+PackRecord _approved(String productId) =>
+    PackRecord(productId, transactionId: 'approved-$productId', purchasedAt: _now);
+
+/// Storage that stops writing once [writesLeft] runs out, as an app closed
+/// right then would: what was written stays, the rest never lands.
+class _ClosingBackend extends MemoryBackend {
+  int? writesLeft;
+  @override
+  Future<void> write(String name, String value) async {
+    final left = writesLeft;
+    if (left != null) {
+      if (left <= 0) return;
+      writesLeft = left - 1;
+    }
+    await super.write(name, value);
+  }
 }
 
 /// Lets [init] run until [done] (it may wait on real dictionary decoding).
@@ -188,14 +218,14 @@ void main() {
       m.dispose();
     });
 
-    test('a pack the store delivers while the game is open reaches it', () async {
+    test('a pack bought while the game is open reaches it', () async {
       final purchases = FakePurchaseService(clock: () => _now);
       final m = await buildTestApp(purchases: purchases, clock: () => _now);
       final c = GameController(app: m, state: m.newClassicGame());
       addTearDown(c.dispose);
       final start = Map.of(c.state.powerups);
 
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'refill'), PurchaseOutcome.purchased);
       await Future<void>.delayed(Duration.zero);
       for (final t in PowerupType.values) {
         expect(c.state.powerup(t), start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
@@ -356,14 +386,14 @@ void main() {
     test('a pack the store delivers at launch lands in the restored game and survives its next move', () async {
       final store = _store();
       final left = await _leaveGameInProgress(store);
+      await _openAttempt(store, AppInfo.productPowerupsSmall);
       final crashes = _Crashes();
       final m = await buildTestApp(
         store: store,
         crash: crashes,
-        // The store's history at launch lists a pack bought since the ledger
-        // began (on the first launch): a payment approved while the app was
-        // closed.
-        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
+        // The store's history at launch lists the pack whose payment was
+        // approved while the app was closed.
+        purchases: FakePurchaseService(history: [_approved(AppInfo.productPowerupsSmall)]),
         clock: () => _now,
       );
       final s = m.savedClassic!;
@@ -399,18 +429,18 @@ void main() {
 
       // The gift chip and the Shop work meanwhile.
       final gift = m.openDailyGift()!;
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'store'), PurchaseOutcome.purchased);
       await Future<void>.delayed(Duration.zero);
       final other = PowerupType.values.firstWhere((t) => t != gift);
       expect(
         m.profile.powerups[gift],
-        left.powerup(gift) + PremiumPerks.dailyGift,
-        reason: "the gift is in the profile at once: an owner's two",
+        left.powerup(gift) + PremiumPerks.dailyGift + AppInfo.powerupsSmallAmount,
+        reason: "the gift (an owner's two) and the pack are in the profile at once",
       );
       expect(
         m.profile.powerups[other],
-        left.powerup(other),
-        reason: 'the welcome gift and the pack wait for the saved game',
+        left.powerup(other) + AppInfo.powerupsSmallAmount,
+        reason: 'the welcome gift waits for the saved game',
       );
       expect(m.premiumWelcomePending, isFalse);
 
@@ -419,7 +449,11 @@ void main() {
       expect(m.ready, isTrue);
       final s = m.savedClassic!;
       expect(s.seed, left.seed);
-      expect(s.actions.whereType<GrantAction>(), hasLength(3), reason: 'the gift, the welcome gift, then the pack');
+      expect(
+        s.actions.whereType<GrantAction>(),
+        hasLength(2),
+        reason: 'what the profile gained meanwhile (the gift, the pack), then the welcome gift',
+      );
       expect(m.premiumWelcomePending, isTrue, reason: 'Home says it');
       int want(PowerupType t) =>
           left.powerup(t) +
@@ -460,21 +494,24 @@ void main() {
       m.dispose();
     });
 
-    test('a failed load keeps the grant for the retry that restores the game', () async {
+    test('a grant during a failed load reaches the game the retry restores', () async {
       final store = _store();
       final left = await _leaveGameInProgress(store);
+      await _openAttempt(store, AppInfo.productPowerupsSmall);
       final crashes = _Crashes();
       final m = newTestModel(
         store: store,
         crash: crashes,
-        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
+        purchases: FakePurchaseService(history: [_approved(AppInfo.productPowerupsSmall)]),
         clock: () => _now,
       );
       await m.init(_BrokenBundle());
       expect(m.loadError, isNotNull);
       expect(crashes.reasons, ['data load']);
       expect(m.ready, isFalse);
-      expect(m.profile.powerups, left.powerups, reason: 'it waits: in the profile alone it would be undone');
+      for (final t in PowerupType.values) {
+        expect(m.profile.powerups[t], left.powerup(t) + AppInfo.powerupsSmallAmount, reason: 'saved with the ledger');
+      }
 
       await m.loadData(rootBundle); // Tekrar dene
       expect(m.loadError, isNull);
@@ -497,9 +534,10 @@ void main() {
       final copy = MemoryBackend()..data.addAll(backend.data);
 
       final without = await buildTestApp(store: _store(copy), clock: () => _now);
+      await _openAttempt(_store(backend), AppInfo.productPowerupsLarge);
       final m = await buildTestApp(
         store: _store(backend),
-        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsLarge, _now)]),
+        purchases: FakePurchaseService(history: [_approved(AppInfo.productPowerupsLarge)]),
         clock: () => _now,
       );
       expect(m.recoveredResult, isNotNull, reason: 'recorded on launch');
@@ -513,16 +551,89 @@ void main() {
       without.dispose();
       m.dispose();
 
-      // And with no saved game at all: a new install whose first launch the
-      // store answers with a pack bought just then.
+      // And with no saved game at all: a new install whose pack, bought
+      // during its first launch, the store lists at the next one.
+      final freshStore = _store();
+      await _openAttempt(freshStore, AppInfo.productPowerupsSmall);
       final fresh = await buildTestApp(
-        purchases: FakePurchaseService(history: [PackRecord(AppInfo.productPowerupsSmall, _now)]),
+        store: freshStore,
+        purchases: FakePurchaseService(history: [_approved(AppInfo.productPowerupsSmall)]),
         clock: () => _now,
       );
       final starter = PlayerProfile.starterPowerups + AppInfo.powerupsSmallAmount;
       expect(fresh.profile.powerups.values, everyElement(starter));
       expect(fresh.newClassicGame().powerups.values, everyElement(starter));
       fresh.dispose();
+    });
+
+    test('a gift taken while the dictionaries load survives the app closing before the game is back', () async {
+      final backend = MemoryBackend();
+      final left = await _leaveGameInProgress(_store(backend));
+      final bundle = _HeldBundle();
+      final m = newTestModel(store: _store(backend), clock: () => _now);
+      unawaited(m.init(bundle));
+      await _until(() => m.profileLoaded);
+      final gift = m.openDailyGift()!;
+      await pumpEventQueue();
+      m.dispose(); // closed while the dictionaries still load
+
+      final next = await buildTestApp(store: _store(backend), clock: () => _now);
+      final s = next.savedClassic!;
+      expect(s.seed, left.seed);
+      expect(s.powerup(gift), left.powerup(gift) + 1, reason: 'the restore hands the game what the profile holds');
+      await playOneMove(next);
+      expect(next.profile.powerups[gift], left.powerup(gift) + 1, reason: 'not undone by the next move');
+      expect(next.dailyGiftAvailable, isFalse, reason: 'taken once');
+      next.dispose();
+    });
+
+    test('closed right after the grant\'s first write: the pack is in, once, at the next launch', () async {
+      final backend = _ClosingBackend();
+      final left = await _leaveGameInProgress(_store(backend));
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
+      final m = await buildTestApp(store: _store(backend), purchases: purchases, clock: () => _now);
+      expect(m.savedClassic!.seed, left.seed);
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'store'), PurchaseOutcome.pending);
+      await pumpEventQueue();
+
+      backend.writesLeft = 1; // the app is closed as the grant is saved
+      purchases.deliverLater(AppInfo.productPowerupsSmall);
+      await pumpEventQueue();
+      m.dispose();
+      backend.writesLeft = null;
+
+      final next = await buildTestApp(
+        store: _store(backend),
+        purchases: FakePurchaseService(history: purchases.history, clock: () => _now),
+        clock: () => _now,
+      );
+      final s = next.savedClassic!;
+      expect(s.seed, left.seed);
+      for (final t in PowerupType.values) {
+        expect(s.powerup(t), left.powerup(t) + AppInfo.powerupsSmallAmount, reason: 'once, in the game: ${t.name}');
+      }
+      expect(next.profile.packAttempts, isEmpty);
+      next.dispose();
+    });
+
+    test('closed right after a power-up is used: it is never given back', () async {
+      final backend = _ClosingBackend();
+      final left = await _leaveGameInProgress(_store(backend));
+      final m = await buildTestApp(store: _store(backend), clock: () => _now);
+      final had = m.savedClassic!.powerup(PowerupType.refresh);
+      expect(had, greaterThan(0));
+      final used = m.engineFor(left.language)!.apply(m.savedClassic!, const RefreshAction()).state;
+      backend.writesLeft = 1; // closed as the move is saved
+      unawaited(m.saveGame(used, null));
+      await pumpEventQueue();
+      m.dispose();
+      backend.writesLeft = null;
+
+      final next = await buildTestApp(store: _store(backend), clock: () => _now);
+      final s = next.savedClassic!;
+      final spent = s.actions.whereType<RefreshAction>().length - left.actions.whereType<RefreshAction>().length;
+      expect(s.powerup(PowerupType.refresh) + spent, had, reason: 'used and gone, or not used: never both');
+      next.dispose();
     });
   });
 
@@ -570,8 +681,8 @@ void main() {
       Finder hammer(int n) => find.bySemanticsLabel(_l.a11yPowerup(_l.powerupHammer, n));
       expect(hammer(start), findsOneWidget);
 
-      // An in-game offer sells it; the store delivers it with the game open.
-      expect(await purchases.buy(AppInfo.productPowerupsSmall), PurchaseOutcome.purchased);
+      // An in-game offer sells it with the game open.
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'refill'), PurchaseOutcome.purchased);
       await tester.pump();
       final now = start + AppInfo.powerupsSmallAmount;
       expect(hammer(now), findsOneWidget, reason: 'on the bar without a move');

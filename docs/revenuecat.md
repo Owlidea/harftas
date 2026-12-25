@@ -150,10 +150,11 @@ Anahtar yoksa mağaza ekranı "şu an kullanılamıyor" durumunu gösterir; oyun
     yükle'de ya da müşteri bilgisi güncellenince) uygulama Premium'u ve Kraliyet temasını kaldırır,
     görünüm Klasik'e döner; verilmiş güçlendiriciler kalır. Hata ya da çevrimdışı açılış hiçbir şeyi
     kaldırmaz. Yeniden satın alınca hoş geldin hediyesi tekrar verilmez.
-- Paketler satın alma anında değil, RevenueCat'in satın alma geçmişinden (müşteri bilgisinin
-  `nonSubscriptionTransactions` listesi) verilir. İki sandbox'ta da RevenueCat → Customers'ta test
-  hesabının paket alımlarının tüketilebilir işlem olarak listelendiğini doğrula. Listelenmezse uygulama
-  paketi yine verir ama `pack_history_missing` olayı kaydedilir: bu olay görülürse geçmiş eksik demektir.
+- Paket burada biten satın almada hemen verilir; bekleyen ya da yarıda kalan satın almanın paketi
+  RevenueCat'in satın alma geçmişinden (müşteri bilgisinin `nonSubscriptionTransactions` listesi) gelir,
+  yalnız o satın almayı bu kurulum başlattıysa (karar 35). İki sandbox'ta da RevenueCat → Customers'ta
+  test hesabının paket alımlarının tüketilebilir işlem olarak listelendiğini doğrula: listelenmezse
+  bekleyen ödemenin paketi hiç gelmez.
 - Fiyatlar: her paketin altındaki "tanesi …" satırı mağazanın para birimiyle yazılır; "En avantajlı"
   etiketi yalnızca büyük paketin tanesi küçüğünkinden en az %10 ucuzsa çıkar. Fiyatları
   değiştirirsen bu oranı yeniden kontrol et.

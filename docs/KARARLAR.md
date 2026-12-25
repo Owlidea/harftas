@@ -152,15 +152,18 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     - **Herkese açık metin:** mağaza (20 dil), gizlilik sayfası ve uygulamadaki gizlilik özeti aynı sözü verir:
       "Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar." 1.1'in "Oyun
       sırasında asla reklam yok" sözü, süren oyundaki "+1" satırı nedeniyle kaldırıldı; yerine "Zorunlu reklam yok".
-35. Paket defteri (25 Aralık 2026, 1.2): güçlendirici paketleri satın alma anında değil, mağazanın satın alma
-    geçmişinden verilir; böylece parası ödenmiş paket kaybolmaz ve iki kez verilmez. RevenueCat'in her müşteri
-    bilgisi (açılışta, satın almada, geri yüklemede, dinleyicide) tüketilebilir alımların tamamını listeler
-    (`nonSubscriptionTransactions`, uygulamada `PurchaseService.packHistory`). Profil paket başına kaç alım
-    verildiğini tutar (`packsGranted`); geçmişte bundan fazlası varsa fark verilir ve sayı hiç azalmaz (iade
-    edilen paket geri alınmaz). Defter bu kurulumun 1.2'deki ilk açılışında başlar (`packSince`); ondan 10
-    dakikadan eski alımlar (cihaz ile mağaza saati farkına pay) sayılmaz: onları eski sürüm vermişti ya da
-    önceki bir kurulumundandır, paketler yeniden kurulumla geri gelmez (Premium geri yüklenir). Sonradan
-    onaylanan ödeme (Ask to Buy, yavaş kart) ya da satın alma sırasında kapanan uygulama: paket kendiliğinden
-    gelir, oyuncuya bir kez "Bekleyen satın alman eklendi." denir. Satın alınan paket 3 saniye içinde
-    geçmişte görünmezse geçmiş bir kez daha istenir; yine yoksa paket doğrudan verilir, deftere işlenir ve
-    `pack_history_missing` kaydedilir.
+35. Paket defteri (25 Aralık 2026, 1.2; 1.2 incelemesinde yeniden yazıldı): parası ödenmiş paket kaybolmaz,
+    iki kez verilmez ve bir kurulum yalnız kendi başlattığı satın almaların paketini verir. Mağaza penceresi
+    açılmadan önce satın alma profile "açık deneme" olarak kaydedilir (`packAttempts`: ürün, deneme kimliği,
+    başlama anı). Satın alma burada biterse paket hemen verilir ve deneme kapanır; vazgeçilirse paketsiz
+    kapanır. Bekleyen (Ask to Buy, yavaş kart), hata veren ya da uygulama kapanırken yarıda kalan deneme açık
+    kalır. RevenueCat'in her müşteri bilgisi (açılışta, satın almada, geri yüklemede, dinleyicide) tüketilebilir
+    alımların tamamını işlem kimlikleriyle listeler (`nonSubscriptionTransactions`, uygulamada
+    `PurchaseService.packHistory`). Her işlem kimliği bir kez işlenir (`packsSeen`): o ürün için açık bir deneme
+    varsa (önce o an sürmekte olan, yoksa en eskisi) deneme kapanır ve paket verilir, her denemeye tek alım;
+    yoksa işlem yalnız görüldü sayılır. Böylece 1.1'de alınmış, başka cihazda alınmış ya da geri yüklemeyle
+    gelen alımlar yeniden verilmez; paketler yeniden kurulumla geri gelmez (Premium geri yüklenir). Hiçbir
+    tarih cihaz saatiyle karşılaştırılmaz; geçmişin kısalması (iade) borç doğurmaz, verilmiş paket geri
+    alınmaz. Açık deneme 30 gün sonra bırakılır. 1.1 profili hiçbir şey borçlu olmadan açılır. Sonradan gelen
+    paket için oyuncuya bir kez "Bekleyen satın alman eklendi." denir. Profil, süren klasik oyundan önce
+    kaydedilir; ikisinin arasında kapanan uygulamada profilin fazlası oyun geri yüklenince oyuna eklenir.

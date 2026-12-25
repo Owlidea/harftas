@@ -1,11 +1,15 @@
-// A paid pack is never lost and never granted twice (karar 35). Packs are
-// granted from the store's purchase history, never by the purchase itself:
-// every purchase it lists since the ledger began (this install's first
-// launch of 1.2) is owed once, however often it is listed (by the purchase,
-// the store's listener, the next launch). So a payment approved later or a
-// purchase the app was closed during arrives by itself, and Home says so
-// once; history from before 1.2 or before a reinstall is never granted; and
-// a pack the history does not list is granted anyway, once.
+// A paid pack is never lost and never granted twice, and an install grants
+// only the packs it set out to buy (karar 35). Before the store's sheet
+// opens, the purchase is saved as an open attempt. A purchase that ends here
+// is granted at once and closes it; a cancel closes it with nothing; a
+// pending, failed or interrupted one stays open, and the store's history
+// grants it once it lists the purchase (one purchase per attempt), at this
+// launch or the next; Home says so once. Every purchase in the history is
+// dealt with once, by its transaction id: purchases with no attempt waiting
+// (1.1's, another device's, a restored account's) are only marked as seen,
+// and a refund that shortens the history owes nothing. No date is compared
+// with the device's clock.
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/services.dart';
@@ -54,24 +58,22 @@ List<Map<String, Object?>> _logged(MemoryAnalytics a, String event) => [
     if (name == event) params,
 ];
 
-/// What the crash reporter was told.
-class _Log implements CrashReporter {
-  final lines = <String>[];
-  @override
-  void log(String message) => lines.add(message);
-  @override
-  void record(Object error, StackTrace? stack, {String? reason, bool fatal = false}) => lines.add('$reason: $error');
-}
+/// A purchase of [productId] the store lists (bought elsewhere, or long ago).
+PackRecord _record(String id, String productId) => PackRecord(productId, transactionId: id, purchasedAt: _now);
 
 /// A store holding a profile as 1.1 saved it: power-ups, no pack ledger.
-Future<JsonStore> _storeFrom11({required int powerups}) async {
-  final store = _store(MemoryBackend());
+Future<JsonStore> _storeFrom11(MemoryBackend backend, {required int powerups}) async {
+  final store = _store(backend);
   final json = PlayerProfile(powerups: _each(powerups)).toJson()
-    ..remove('packSince')
-    ..remove('packsGranted');
+    ..remove('packAttempts')
+    ..remove('packsSeen');
   await store.write('profile', json);
   return store;
 }
+
+/// The profile [backend] holds, as saved.
+Map<String, dynamic> _savedProfile(MemoryBackend backend) =>
+    jsonDecode(backend.data['profile']!) as Map<String, dynamic>;
 
 /// Places the first piece that fits, with the taps a player makes.
 void _tapFirstFit(GameController c) {
@@ -94,15 +96,16 @@ void _tapFirstFit(GameController c) {
 
 const _rcChannel = MethodChannel('purchases_flutter');
 
-/// RevenueCat's customer info listing [packs] as (store product id, date).
-Map<String, Object?> _rcInfo(List<(String, String)> packs) => {
+/// RevenueCat's customer info listing [packs] as (RevenueCat's id, store
+/// product id, date).
+Map<String, Object?> _rcInfo(List<(String, String, String)> packs) => {
   'entitlements': {'all': <String, Object?>{}, 'active': <String, Object?>{}, 'verification': 'NOT_REQUESTED'},
   'allPurchaseDates': <String, Object?>{},
   'activeSubscriptions': <Object?>[],
   'allPurchasedProductIdentifiers': <Object?>[],
   'nonSubscriptionTransactions': [
-    for (final (i, (id, date)) in packs.indexed)
-      {'transactionIdentifier': 'history-$i', 'productIdentifier': id, 'purchaseDate': date},
+    for (final (id, product, date) in packs)
+      {'transactionIdentifier': id, 'productIdentifier': product, 'purchaseDate': date},
   ],
   'firstSeen': '2026-12-01T10:00:00Z',
   'originalAppUserId': 'test-user',
@@ -144,149 +147,60 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('the ledger', () {
-    test('purchases from before it began are never granted: the first launch of 1.2, a reinstall', () async {
-      // 1.1 granted these at purchase; the last one 11 minutes before the
-      // update.
-      final old = [
-        PackRecord(_small, DateTime.utc(2026, 10, 2, 18)),
-        PackRecord(_large, _now.subtract(const Duration(minutes: 11))),
-      ];
-      final analytics = MemoryAnalytics();
-      final updated = await buildTestApp(
-        store: await _storeFrom11(powerups: 5),
-        analytics: analytics,
-        purchases: FakePurchaseService(history: old, clock: () => _now),
-        clock: () => _now,
-      );
-      expect(updated.profile.powerups, _each(5));
-      expect(updated.profile.packLedgerSince, _now, reason: 'begins with this launch');
-      expect(updated.profile.packsGranted, isEmpty);
-      expect(updated.recoveredPacks, 0);
-      expect(_logged(analytics, AnalyticsEvent.packRecovered), isEmpty);
-      updated.dispose();
+    for (final sameId in [true, false]) {
+      test('a pack bought here is granted once, as its purchase ends: not again by the history, its listener '
+          'or the next launch (${sameId ? 'the same id' : 'another id'} in the history)', () async {
+        final backend = MemoryBackend();
+        final analytics = MemoryAnalytics();
+        final purchases = FakePurchaseService(clock: () => _now)..sameIdInReceipt = sameId;
+        final m = await buildTestApp(
+          store: _store(backend),
+          analytics: analytics,
+          purchases: purchases,
+          clock: () => _now,
+        );
+        final start = Map.of(m.profile.powerups);
 
-      // A new install over the same account: what it bought before stays
-      // with the old install.
-      final reinstalled = await buildTestApp(
-        purchases: FakePurchaseService(history: old, clock: () => _now),
-        clock: () => _now,
-      );
-      expect(reinstalled.profile.powerups, PlayerProfile().powerups);
-      expect(reinstalled.profile.packsGranted, isEmpty);
-      expect(reinstalled.recoveredPacks, 0);
-      reinstalled.dispose();
-    });
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+        expect(_added(m, start), _each(AppInfo.powerupsSmallAmount), reason: 'in when the purchase ends');
+        expect(m.profile.packAttempts, isEmpty, reason: 'closed');
+        expect(m.recoveredPacks, 0, reason: 'the purchase says so itself');
+        expect(m.purchasing, isNull);
 
-    test('it begins once and keeps that start; a purchase up to 10 minutes before it counts', () async {
-      final backend = MemoryBackend();
-      final first = await buildTestApp(store: _store(backend), clock: () => _now);
-      final start = Map.of(first.profile.powerups);
-      first.dispose();
-      final saved = jsonDecode(backend.data['profile']!) as Map<String, dynamic>;
-      expect(saved['packSince'], '2026-12-24T09:00:00.000Z', reason: 'saved as the app starts, in UTC');
+        // The store's listener reports the same purchase again.
+        purchases.emitHistory();
+        await pumpEventQueue();
+        expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
+        expect(_logged(analytics, AnalyticsEvent.packRecovered), isEmpty);
+        expect(_logged(analytics, AnalyticsEvent.purchase), [
+          {'product': _small, 'entry': 'store', 'outcome': 'purchased'},
+        ]);
+        m.dispose();
 
-      final later = _now.add(const Duration(days: 3));
-      final m = await buildTestApp(
-        store: _store(backend),
-        purchases: FakePurchaseService(
-          history: [
-            PackRecord(_large, _now.subtract(const Duration(minutes: 11))),
-            // The device's clock ran ahead of the store's.
-            PackRecord(_small, _now.subtract(const Duration(minutes: 9))),
-          ],
-          clock: () => later,
-        ),
-        clock: () => later,
-      );
-      expect(m.profile.packLedgerSince, _now, reason: 'not moved to this launch');
-      expect(m.profile.packsGranted, {_small: 1});
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      m.dispose();
-    });
+        // The next launch's store lists it once more.
+        final next = await buildTestApp(
+          store: _store(backend),
+          purchases: FakePurchaseService(history: purchases.history, clock: () => _now),
+          clock: () => _now,
+        );
+        expect(_added(next, start), _each(AppInfo.powerupsSmallAmount));
+        expect(next.recoveredPacks, 0);
+        next.dispose();
+      });
+    }
 
-    test('a pack bought here is granted once: by its purchase, not by the listener or the next launch', () async {
+    test('a payment approved later (Ask to Buy) arrives once, in the classic game being played', () async {
       final backend = MemoryBackend();
       final analytics = MemoryAnalytics();
-      final purchases = FakePurchaseService(clock: () => _now);
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
       final m = await buildTestApp(
         store: _store(backend),
         analytics: analytics,
         purchases: purchases,
         clock: () => _now,
       );
-      final start = Map.of(m.profile.powerups);
-
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount), reason: 'in when the purchase ends');
-      expect(m.profile.packsGranted, {_small: 1});
-      expect(m.recoveredPacks, 0, reason: 'the purchase says so itself');
-      expect(m.purchasing, isNull);
-
-      // The store's listener reports the same purchase again.
-      purchases.emitHistory();
-      await pumpEventQueue();
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      expect(purchases.refreshCalls, 0, reason: 'listed at once: nothing asked again');
-      expect(_logged(analytics, AnalyticsEvent.packRecovered), isEmpty);
-      expect(_logged(analytics, AnalyticsEvent.packHistoryMissing), isEmpty);
-      expect(_logged(analytics, AnalyticsEvent.purchase), [
-        {'product': _small, 'entry': 'store', 'outcome': 'purchased'},
-      ]);
-      await pumpEventQueue();
-      m.dispose();
-
-      // The next launch's store lists it once more.
-      final next = await buildTestApp(
-        store: _store(backend),
-        purchases: FakePurchaseService(history: purchases.history, clock: () => _now),
-        clock: () => _now,
-      );
-      expect(_added(next, start), _each(AppInfo.powerupsSmallAmount));
-      expect(next.profile.packsGranted, {_small: 1});
-      expect(next.recoveredPacks, 0);
-      next.dispose();
-    });
-
-    test('the same history again grants nothing; each pack is counted on its own', () async {
-      final analytics = MemoryAnalytics();
-      final purchases = FakePurchaseService(clock: () => _now);
-      final m = await buildTestApp(analytics: analytics, purchases: purchases, clock: () => _now);
-      final start = Map.of(m.profile.powerups);
-      final history = [
-        PackRecord(_small, _now),
-        PackRecord(_large, _now.add(const Duration(minutes: 1))),
-        PackRecord(_small, _now.add(const Duration(minutes: 2))),
-      ];
-      const each = 2 * AppInfo.powerupsSmallAmount + AppInfo.powerupsLargeAmount;
-
-      purchases.emitHistory(history);
-      await pumpEventQueue();
-      expect(_added(m, start), _each(each));
-      expect(m.profile.packsGranted, {_small: 2, _large: 1});
-      expect(m.recoveredPacks, 3, reason: 'none of them was being bought');
-      expect(_logged(analytics, AnalyticsEvent.packRecovered), [
-        {'product': _small, 'count': 2},
-        {'product': _large, 'count': 1},
-      ]);
-
-      purchases
-        ..emitHistory()
-        ..emitHistory(List.of(history));
-      await pumpEventQueue();
-      expect(_added(m, start), _each(each));
-      expect(m.profile.packsGranted, {_small: 2, _large: 1});
-      expect(m.takeRecoveredPacks(), 3);
-      expect(m.recoveredPacks, 0, reason: 'said once');
-      expect(_logged(analytics, AnalyticsEvent.packRecovered), hasLength(2));
-      m.dispose();
-    });
-
-    test('a payment approved later arrives once, in the classic game being played', () async {
-      final analytics = MemoryAnalytics();
-      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
-      final m = await buildTestApp(analytics: analytics, purchases: purchases, clock: () => _now);
       expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.pending);
-      expect(m.profile.packsGranted, isEmpty, reason: 'nothing until it is approved');
+      expect(m.profile.packAttempts.single.productId, _small, reason: 'open until approved');
 
       final c = GameController(app: m, state: m.newClassicGame());
       addTearDown(c.dispose);
@@ -296,7 +210,8 @@ void main() {
       for (final t in PowerupType.values) {
         expect(c.state.powerup(t), inGame[t]! + AppInfo.powerupsSmallAmount, reason: 'in the game now: ${t.name}');
       }
-      expect(m.recoveredPacks, 1);
+      expect(m.profile.packAttempts, isEmpty);
+      expect(m.recoveredPacks, 1, reason: 'Home says so');
       expect(_logged(analytics, AnalyticsEvent.packRecovered), [
         {'product': _small, 'count': 1},
       ]);
@@ -310,158 +225,6 @@ void main() {
       for (final t in PowerupType.values) {
         expect(c.state.powerup(t), inGame[t]! + AppInfo.powerupsSmallAmount, reason: 'once: ${t.name}');
       }
-      expect(m.profile.packsGranted, {_small: 1});
-      m.dispose();
-    });
-
-    test('approved while the app was closed, or bought as it closed: in at the next launch, once', () async {
-      final backend = MemoryBackend();
-      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
-      final m = await buildTestApp(store: _store(backend), purchases: purchases, clock: () => _now);
-      final start = Map.of(m.profile.powerups);
-      expect(await m.buy(_large, entry: 'store'), PurchaseOutcome.pending);
-      m.dispose();
-
-      final later = _now.add(const Duration(hours: 2));
-      final history = [PackRecord(_large, _now.add(const Duration(minutes: 5)))];
-      Future<AppModel> launch() => buildTestApp(
-        store: _store(backend),
-        purchases: FakePurchaseService(history: history, clock: () => later),
-        clock: () => later,
-      );
-      final next = await launch();
-      expect(_added(next, start), _each(AppInfo.powerupsLargeAmount));
-      expect(next.recoveredPacks, 1, reason: 'Home says so');
-      await pumpEventQueue();
-      next.dispose();
-
-      final third = await launch();
-      expect(_added(third, start), _each(AppInfo.powerupsLargeAmount));
-      expect(third.recoveredPacks, 0);
-      third.dispose();
-    });
-
-    test('a shorter history takes nothing back, and a pack bought after it is still granted at once', () async {
-      final analytics = MemoryAnalytics();
-      final purchases = FakePurchaseService(clock: () => _now);
-      final m = await buildTestApp(analytics: analytics, purchases: purchases, clock: () => _now);
-      final start = Map.of(m.profile.powerups);
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(_added(m, start), _each(2 * AppInfo.powerupsSmallAmount));
-
-      // One is refunded; the store no longer lists it.
-      purchases.emitHistory([purchases.history.first]);
-      await pumpEventQueue();
-      expect(_added(m, start), _each(2 * AppInfo.powerupsSmallAmount), reason: 'nothing taken back');
-      expect(m.profile.packsGranted, {_small: 2}, reason: 'never lowered');
-
-      // Bought again: listed (two now), though the ledger had granted two.
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(_added(m, start), _each(3 * AppInfo.powerupsSmallAmount));
-      expect(m.profile.packsGranted, {_small: 3});
-      expect(purchases.refreshCalls, 0, reason: 'not waited for');
-      expect(_logged(analytics, AnalyticsEvent.packHistoryMissing), isEmpty);
-
-      purchases.emitHistory();
-      await pumpEventQueue();
-      expect(_added(m, start), _each(3 * AppInfo.powerupsSmallAmount));
-      m.dispose();
-    });
-
-    test('the ledger survives saving: UTC start and counts; a 1.1 profile has none yet', () {
-      // Through JSON text, as the profile is stored.
-      PlayerProfile reloaded(Map<String, dynamic> json) =>
-          PlayerProfile.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
-
-      final p = PlayerProfile(packLedgerSince: DateTime.utc(2026, 12, 24, 9, 30), packsGranted: {_small: 2, _large: 1});
-      final json = p.toJson();
-      expect(json['packSince'], '2026-12-24T09:30:00.000Z');
-      final back = reloaded(json);
-      expect(back.packLedgerSince, DateTime.utc(2026, 12, 24, 9, 30));
-      expect(back.packLedgerSince!.isUtc, isTrue);
-      expect(back.packsGranted, {_small: 2, _large: 1});
-
-      final local = DateTime(2026, 12, 24, 12, 30);
-      final fromLocal = reloaded(PlayerProfile(packLedgerSince: local).toJson());
-      expect(fromLocal.packLedgerSince, local.toUtc(), reason: 'a local time is saved as the same instant');
-      expect(fromLocal.packLedgerSince!.isUtc, isTrue);
-
-      final old = reloaded(
-        PlayerProfile().toJson()
-          ..remove('packSince')
-          ..remove('packsGranted'),
-      );
-      expect(old.packLedgerSince, isNull);
-      expect(old.packsGranted, isEmpty);
-    });
-  });
-
-  group('a pack the history is slow to list', () {
-    test('listed within the wait: in then, nothing asked again', () async {
-      final purchases = FakePurchaseService(clock: () => _now)..listPurchases = false;
-      final m = await buildTestApp(purchases: purchases, clock: () => _now);
-      final start = Map.of(m.profile.powerups);
-      final bought = m.buy(_small, entry: 'store');
-      await pumpEventQueue();
-      expect(m.purchasing, _small, reason: 'the purchase waits for the history');
-      expect(_added(m, start), _each(0));
-
-      purchases.deliverLater(_small); // the store lists it a moment later
-      expect(await bought, PurchaseOutcome.purchased);
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      expect(purchases.refreshCalls, 0);
-      expect(m.recoveredPacks, 0, reason: 'its purchase says so');
-      m.dispose();
-    });
-
-    test('listed only when asked again: the refresh brings it', () async {
-      final analytics = MemoryAnalytics();
-      final purchases = FakePurchaseService(clock: () => _now)..listPurchases = false;
-      purchases.onRefresh = () => purchases.history.add(PackRecord(_small, _now));
-      final m = await buildTestApp(analytics: analytics, purchases: purchases, clock: () => _now);
-      m.packHistoryWait = const Duration(milliseconds: 20);
-      final start = Map.of(m.profile.powerups);
-
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(purchases.refreshCalls, 1);
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      expect(m.profile.packsGranted, {_small: 1});
-      expect(m.recoveredPacks, 0);
-      expect(_logged(analytics, AnalyticsEvent.packHistoryMissing), isEmpty);
-      m.dispose();
-    });
-
-    test('never listed: granted once anyway and logged; not again when the history catches up', () async {
-      final backend = MemoryBackend();
-      final analytics = MemoryAnalytics();
-      final crash = _Log();
-      final purchases = FakePurchaseService(clock: () => _now)..listPurchases = false;
-      final m = await buildTestApp(
-        store: _store(backend),
-        analytics: analytics,
-        crash: crash,
-        purchases: purchases,
-        clock: () => _now,
-      );
-      m.packHistoryWait = const Duration(milliseconds: 20);
-      final start = Map.of(m.profile.powerups);
-
-      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
-      expect(purchases.refreshCalls, 1, reason: 'asked once more, no more');
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      expect(m.profile.packsGranted, {_small: 1}, reason: 'counted, as if listed');
-      expect(m.recoveredPacks, 0);
-      expect(_logged(analytics, AnalyticsEvent.packHistoryMissing), [
-        {'product': _small},
-      ]);
-      expect(crash.lines, contains('pack history missing: $_small'));
-
-      // The history catches up.
-      purchases.deliverLater(_small);
-      await pumpEventQueue();
-      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-      expect(m.recoveredPacks, 0);
       await pumpEventQueue();
       m.dispose();
 
@@ -470,15 +233,282 @@ void main() {
         purchases: FakePurchaseService(history: purchases.history, clock: () => _now),
         clock: () => _now,
       );
-      expect(_added(next, start), _each(AppInfo.powerupsSmallAmount));
+      for (final t in PowerupType.values) {
+        expect(
+          next.savedClassic!.powerup(t),
+          inGame[t]! + AppInfo.powerupsSmallAmount,
+          reason: 'next launch: ${t.name}',
+        );
+      }
       expect(next.recoveredPacks, 0);
       next.dispose();
     });
+
+    test('approved while the app was closed: in at the next launch, once', () async {
+      final backend = MemoryBackend();
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
+      final m = await buildTestApp(store: _store(backend), purchases: purchases, clock: () => _now);
+      final start = Map.of(m.profile.powerups);
+      expect(await m.buy(_large, entry: 'store'), PurchaseOutcome.pending);
+      await pumpEventQueue();
+      m.dispose();
+
+      // Approved hours later, whatever the device's clock says by then.
+      final history = [_record('approved', _large)];
+      Future<AppModel> launch(DateTime at) => buildTestApp(
+        store: _store(backend),
+        purchases: FakePurchaseService(history: history, clock: () => at),
+        clock: () => at,
+      );
+      final next = await launch(_now.subtract(const Duration(days: 2)));
+      expect(_added(next, start), _each(AppInfo.powerupsLargeAmount));
+      expect(next.recoveredPacks, 1, reason: 'Home says so');
+      await pumpEventQueue();
+      next.dispose();
+
+      final third = await launch(_now.add(const Duration(hours: 3)));
+      expect(_added(third, start), _each(AppInfo.powerupsLargeAmount));
+      expect(third.recoveredPacks, 0);
+      third.dispose();
+    });
+
+    test('closed during the purchase: saved as started before the store was asked, granted at relaunch', () async {
+      final backend = MemoryBackend();
+      final purchases = FakePurchaseService(clock: () => _now);
+      final m = await buildTestApp(store: _store(backend), purchases: purchases, clock: () => _now);
+      final start = Map.of(m.profile.powerups);
+      purchases.hold = Completer<void>().future; // the store never answers
+      unawaited(m.buy(_small, entry: 'store'));
+      await pumpEventQueue();
+      expect(purchases.buyCalls, 1, reason: 'the store sheet is up');
+      expect(
+        [for (final a in _savedProfile(backend)['packAttempts'] as List) (a as Map)['product']],
+        [_small],
+        reason: 'saved before the store was asked',
+      );
+      m.dispose(); // the app is closed; the store charges the purchase
+
+      final history = [_record('bought-as-it-closed', _small)];
+      final next = await buildTestApp(
+        store: _store(backend),
+        purchases: FakePurchaseService(history: history, clock: () => _now),
+        clock: () => _now,
+      );
+      expect(_added(next, start), _each(AppInfo.powerupsSmallAmount));
+      expect(next.recoveredPacks, 1);
+      expect(next.profile.packAttempts, isEmpty);
+      await pumpEventQueue();
+      next.dispose();
+
+      final third = await buildTestApp(
+        store: _store(backend),
+        purchases: FakePurchaseService(history: history, clock: () => _now),
+        clock: () => _now,
+      );
+      expect(_added(third, start), _each(AppInfo.powerupsSmallAmount));
+      third.dispose();
+    });
+
+    test(
+      'a refund that shortens the history takes nothing and owes nothing; a pack approved after it is granted',
+      () async {
+        final purchases = FakePurchaseService(clock: () => _now);
+        final m = await buildTestApp(purchases: purchases, clock: () => _now);
+        final start = Map.of(m.profile.powerups);
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+        expect(_added(m, start), _each(2 * AppInfo.powerupsSmallAmount));
+
+        // One is refunded; the store no longer lists it.
+        purchases.emitHistory([purchases.history.first]);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(2 * AppInfo.powerupsSmallAmount), reason: 'nothing taken back');
+
+        // Bought again, left pending, approved later: in.
+        purchases.nextOutcome = PurchaseOutcome.pending;
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.pending);
+        purchases.deliverLater(_small);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(3 * AppInfo.powerupsSmallAmount), reason: 'no debt from the refund');
+
+        // And one bought outright.
+        purchases.nextOutcome = PurchaseOutcome.purchased;
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+        expect(_added(m, start), _each(4 * AppInfo.powerupsSmallAmount));
+        purchases.emitHistory();
+        await pumpEventQueue();
+        expect(_added(m, start), _each(4 * AppInfo.powerupsSmallAmount));
+        m.dispose();
+      },
+    );
+
+    test(
+      "another device's purchases and a restored account's are never granted here; one purchase per attempt",
+      () async {
+        final analytics = MemoryAnalytics();
+        final purchases = FakePurchaseService(clock: () => _now);
+        final m = await buildTestApp(analytics: analytics, purchases: purchases, clock: () => _now);
+        final start = Map.of(m.profile.powerups);
+
+        // Bought on the phone; the tablet's history lists them after a sync.
+        purchases.emitHistory([_record('phone-1', _small), _record('phone-2', _large)]);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(0));
+        expect(m.profile.packsSeen, {'phone-1', 'phone-2'});
+
+        // A restore (also run by buying Premium owned already) lists more.
+        purchases.history.add(_record('phone-3', _small));
+        expect(await m.restorePurchases(), RestoreOutcome.none);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(0));
+
+        // A purchase left pending here takes one purchase of its own pack, no
+        // more, and none of another.
+        purchases.nextOutcome = PurchaseOutcome.pending;
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.pending);
+        purchases.emitHistory([...purchases.history, _record('phone-4', _large)]);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(0), reason: 'a large pack is not the small one waiting');
+        purchases.emitHistory([...purchases.history, _record('approved', _small), _record('phone-5', _small)]);
+        await pumpEventQueue();
+        expect(_added(m, start), _each(AppInfo.powerupsSmallAmount), reason: 'one purchase for one attempt');
+        expect(m.profile.packAttempts, isEmpty);
+        expect(m.recoveredPacks, 1);
+        expect(_logged(analytics, AnalyticsEvent.packRecovered), [
+          {'product': _small, 'count': 1},
+        ]);
+        m.dispose();
+      },
+    );
+
+    test("1.1's purchases at the first launch of 1.2 are not granted again; its profile loads owing nothing", () async {
+      final backend = MemoryBackend();
+      final history = [_record('bought-on-1.1', _small), _record('bought-on-1.1-too', _large)];
+      final analytics = MemoryAnalytics();
+      final updated = await buildTestApp(
+        store: await _storeFrom11(backend, powerups: 5),
+        analytics: analytics,
+        purchases: FakePurchaseService(history: history, clock: () => _now),
+        clock: () => _now,
+      );
+      expect(updated.profile.powerups, _each(5));
+      expect(updated.profile.packAttempts, isEmpty);
+      expect(updated.profile.packsSeen, {'bought-on-1.1', 'bought-on-1.1-too'});
+      expect(updated.recoveredPacks, 0);
+      expect(_logged(analytics, AnalyticsEvent.packRecovered), isEmpty);
+      await pumpEventQueue();
+      updated.dispose();
+
+      // A reinstall over the same account: what it bought before stays with
+      // the old install.
+      final reinstalled = await buildTestApp(
+        purchases: FakePurchaseService(history: history, clock: () => _now),
+        clock: () => _now,
+      );
+      expect(reinstalled.profile.powerups, PlayerProfile().powerups);
+      reinstalled.dispose();
+    });
+
+    test('a second tap while a purchase runs asks the store nothing: one attempt, one pack', () async {
+      final purchases = FakePurchaseService(clock: () => _now);
+      final m = await buildTestApp(purchases: purchases, clock: () => _now);
+      final start = Map.of(m.profile.powerups);
+      final gate = Completer<void>();
+      purchases.hold = gate.future;
+      final first = m.buy(_small, entry: 'store');
+      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.cancelled);
+      await pumpEventQueue();
+      expect(m.profile.packAttempts, hasLength(1));
+      gate.complete();
+      expect(await first, PurchaseOutcome.purchased);
+      expect(purchases.buyCalls, 1);
+      expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
+      expect(m.profile.packAttempts, isEmpty);
+      m.dispose();
+    });
+
+    test('a cancel closes the attempt; a failure keeps it a while; one 30 days old is given up', () async {
+      final backend = MemoryBackend();
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.cancelled;
+      final m = await buildTestApp(store: _store(backend), purchases: purchases, clock: () => _now);
+      final start = Map.of(m.profile.powerups);
+      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.cancelled);
+      expect(m.profile.packAttempts, isEmpty);
+      purchases.nextOutcome = PurchaseOutcome.failed;
+      expect(await m.buy(_large, entry: 'store'), PurchaseOutcome.failed);
+      expect(m.profile.packAttempts.single.productId, _large, reason: 'the store may still charge it');
+      await pumpEventQueue();
+      m.dispose();
+
+      // Charged after all, and listed at a launch within 30 days.
+      final soon = _now.add(const Duration(days: 29));
+      final next = await buildTestApp(
+        store: _store(MemoryBackend()..data.addAll(backend.data)),
+        purchases: FakePurchaseService(history: [_record('late', _large)], clock: () => soon),
+        clock: () => soon,
+      );
+      expect(_added(next, start), _each(AppInfo.powerupsLargeAmount));
+      next.dispose();
+
+      // Listed only after that: given up.
+      final late = _now.add(const Duration(days: 31));
+      final last = await buildTestApp(
+        store: _store(backend),
+        purchases: FakePurchaseService(history: [_record('late', _large)], clock: () => late),
+        clock: () => late,
+      );
+      expect(last.profile.packAttempts, isEmpty);
+      expect(_added(last, start), _each(0));
+      last.dispose();
+    });
+
+    for (final sameId in [true, false]) {
+      test('a store slow to list a purchase: granted as it ends, not again once listed '
+          '(${sameId ? 'the same id' : 'another id'})', () async {
+        final purchases = FakePurchaseService(clock: () => _now)
+          ..listPurchases = false
+          ..sameIdInReceipt = sameId;
+        final m = await buildTestApp(purchases: purchases, clock: () => _now);
+        final start = Map.of(m.profile.powerups);
+        expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+        expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
+        purchases.listLate();
+        await pumpEventQueue();
+        expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
+        expect(m.recoveredPacks, 0);
+        m.dispose();
+      });
+    }
+
+    test('the ledger survives saving; a profile from 1.1 has none', () {
+      // Through JSON text, as the profile is stored.
+      PlayerProfile reloaded(Map<String, dynamic> json) =>
+          PlayerProfile.fromJson(jsonDecode(jsonEncode(json)) as Map<String, dynamic>);
+
+      final p = PlayerProfile(
+        packAttempts: [PackAttempt(id: 'a1', productId: _small, startedAt: DateTime(2026, 12, 24, 12, 30))],
+        packsSeen: {'tx-2', 'tx-1'},
+      );
+      final back = reloaded(p.toJson());
+      final a = back.packAttempts.single;
+      expect((a.id, a.productId, a.startedAt), ('a1', _small, DateTime(2026, 12, 24, 12, 30).toUtc()));
+      expect(a.startedAt.isUtc, isTrue);
+      expect(back.packsSeen, {'tx-1', 'tx-2'});
+
+      final old = reloaded(
+        PlayerProfile().toJson()
+          ..remove('packAttempts')
+          ..remove('packsSeen'),
+      );
+      expect(old.packAttempts, isEmpty);
+      expect(old.packsSeen, isEmpty);
+    });
   });
 
-  test('over RevenueCat: the purchase, its listener and the next launch grant the pack once', () async {
+  test('over RevenueCat: a pack bought now is granted once; one from 1.1 never', () async {
     final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    var info = _rcInfo([('harftas.$_small', '2026-11-30T20:00:00Z')]); // bought on 1.1
+    const old = ('rc-old', 'harftas.$_small', '2026-11-30T20:00:00Z'); // bought on 1.1
+    var info = _rcInfo([old]);
     messenger.setMockMethodCallHandler(_rcChannel, (call) async {
       switch (call.method) {
         case 'getCustomerInfo':
@@ -486,14 +516,14 @@ void main() {
         case 'getOfferings':
           return _rcOfferings();
         case 'purchasePackage':
-          const bought = ('harftas.$_small', '2026-12-24T09:01:00Z');
-          info = _rcInfo([('harftas.$_small', '2026-11-30T20:00:00Z'), bought]);
+          info = _rcInfo([old, ('rc-new', 'harftas.$_small', '2026-12-24T09:01:00Z')]);
           return {
             'customerInfo': info,
+            // The store's own id, which RevenueCat's history does not use.
             'transaction': {
-              'transactionIdentifier': 'bought',
-              'productIdentifier': bought.$1,
-              'purchaseDate': bought.$2,
+              'transactionIdentifier': '2000000123456789',
+              'productIdentifier': 'harftas.$_small',
+              'purchaseDate': '2026-12-24T09:01:00Z',
             },
           };
         default:
@@ -506,10 +536,12 @@ void main() {
     final backend = MemoryBackend();
     final m = await buildTestApp(store: _store(backend), purchases: store(), clock: () => _now);
     final start = Map.of(m.profile.powerups);
-    expect(m.profile.packsGranted, isEmpty, reason: 'the 1.1 purchase is not granted again');
+    expect(m.profile.packsSeen, {'rc-old'}, reason: 'the 1.1 purchase is seen, not granted');
 
     expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.purchased);
+    await pumpEventQueue();
     expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
+    expect(m.profile.packsSeen, containsAll(['rc-old', 'rc-new', '2000000123456789']));
 
     // RevenueCat's listener sends the same customer info.
     await messenger.handlePlatformMessage(
@@ -519,7 +551,6 @@ void main() {
     );
     await pumpEventQueue();
     expect(_added(m, start), _each(AppInfo.powerupsSmallAmount));
-    expect(m.profile.packsGranted, {_small: 1});
     await pumpEventQueue();
     m.dispose();
 
@@ -586,9 +617,10 @@ void main() {
     }
 
     testWidgets('a payment approved later: on Home the gift box opens and it is said once', (tester) async {
-      final purchases = FakePurchaseService(clock: () => _now);
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
       final m = await home(tester, purchases);
       final start = Map.of(m.profile.powerups);
+      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.pending);
 
       purchases.deliverLater(_small);
       await arrive(tester);
@@ -610,8 +642,9 @@ void main() {
 
     testWidgets('approved during a game: said over it, no gift box, and on the bar at once', (tester) async {
       final semantics = tester.ensureSemantics();
-      final purchases = FakePurchaseService(clock: () => _now);
+      final purchases = FakePurchaseService(clock: () => _now)..nextOutcome = PurchaseOutcome.pending;
       final m = await home(tester, purchases);
+      expect(await m.buy(_small, entry: 'store'), PurchaseOutcome.pending);
       tester.state<NavigatorState>(find.byType(Navigator).first).push(GameScreen.route(m.newClassicGame()));
       await settle(tester);
       final c = tester.widget<BoardView>(find.byType(BoardView)).controller;

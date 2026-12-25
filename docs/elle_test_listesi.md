@@ -140,9 +140,11 @@ Premium'da rozet PREMİUM olur, ödül reklamsız ve anında gelir, sınır ayn�
 - [ ] 1.1'den 1.2'ye güncelleme: 1.1'de paket almış hesapta 1.2'yi üstüne kur ve aç; eski paketler yeniden
       verilmez, yazı çıkmaz. Silip yeniden kurunca da paketler geri gelmez (Premium "Satın almaları geri
       yükle" ile gelir).
+- [ ] Satın alma penceresi açıkken uygulamayı kapat (görev değiştiriciden), ödemeyi orada bitirmeden; açınca
+      mağaza alımı tamamladıysa paket bir kez gelir ve "Bekleyen satın alman eklendi." denir. İkinci cihazda
+      (aynı hesap) ya da geri yüklemeden sonra öbür cihazın paketleri verilmez.
 - [ ] RevenueCat panosunda (Customers) test hesabının paket satın almaları her iki mağazada da tüketilebilir
-      işlem olarak listelenir; listelenmezse uygulama paketi 3 saniye bekleyip yine verir ve analitikte
-      `pack_history_missing` görünür.
+      işlem olarak listelenir; listelenmezse bekleyen ödemenin paketi hiç gelmez.
 - [ ] Bir satın alma sürerken o düğmede dönen gösterge, öbür satın al düğmeleri soluk ve basılmaz.
 - [ ] "Satın almaları geri yükle" (Mağaza ve Ayarlar): Premium'lu hesapta taçlı "Satın almalar kontrol
       edildi." (hoş geldin hediyesi o an verildiyse onun yerine hediye kutusu ve taçlı hoş geldin yazısı);

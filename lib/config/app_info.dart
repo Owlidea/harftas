@@ -44,15 +44,11 @@ abstract final class AppInfo {
     _ => null,
   };
 
-  /// How long a bought pack may take to show up in the store's purchase
-  /// history before the app asks for the history again and, should it still
-  /// be missing, grants the pack itself (AppModel.buy, karar 35).
-  static const Duration packHistoryWait = Duration(seconds: 3);
-
-  /// A pack purchase the store dates up to this long before the pack ledger
-  /// began still counts: a device clock a little ahead of the store's must
-  /// not lose a pack bought right after the first launch (karar 35).
-  static const Duration packLedgerGrace = Duration(minutes: 10);
+  /// How long a pack purchase started here stays open when it did not end
+  /// in the app (pending approval, failed, the app closed during it): its
+  /// pack is granted if the store's history lists it meanwhile (karar 35).
+  /// Ask to Buy requests and pending Play payments lapse well before.
+  static const Duration packAttemptLifetime = Duration(days: 30);
 }
 
 /// Harf Kombo Premium: the one-time [AppInfo.productRemoveAds] purchase

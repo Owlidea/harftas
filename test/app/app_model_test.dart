@@ -123,8 +123,7 @@ void main() {
       final m = r.model;
       final start = Map.of(m.profile.powerups);
       m.newClassicGame();
-      await r.purchases.buy(AppInfo.productPowerupsSmall);
-      await Future<void>.delayed(Duration.zero);
+      expect(await m.buy(AppInfo.productPowerupsSmall, entry: 'store'), PurchaseOutcome.purchased);
       for (final t in PowerupType.values) {
         expect(m.profile.powerups[t], start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
         expect(m.savedClassic!.powerup(t), start[t]! + AppInfo.powerupsSmallAmount, reason: t.name);
@@ -1061,7 +1060,7 @@ class _RefundedAtLaunch extends FakePurchaseService {
 /// A store whose every call throws, as a plugin error might.
 class _ThrowingPurchases extends FakePurchaseService {
   @override
-  Future<PurchaseOutcome> buy(String productId) async => throw StateError('store');
+  Future<BuyResult> buy(String productId) async => throw StateError('store');
   @override
   Future<RestoreOutcome> restore() async => throw StateError('store');
 }

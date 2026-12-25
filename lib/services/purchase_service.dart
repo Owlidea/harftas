@@ -38,33 +38,51 @@ class PurchaseGrant {
 }
 
 /// One pack purchase in the store's history (RevenueCat's non-subscription
-/// transactions): which pack ([AppInfo.packEach] knows its id) and when the
-/// store says it was bought.
+/// transactions): its [transactionId], which pack ([AppInfo.packEach] knows
+/// its id) and when the store says it was bought.
 @immutable
 class PackRecord {
-  const PackRecord(this.productId, this.purchasedAt);
+  const PackRecord(this.productId, {required this.transactionId, this.purchasedAt});
+
+  /// The store's id of this purchase, the same each time it is listed: the
+  /// app grants a purchase at most once by it (AppModel's pack ledger,
+  /// karar 35).
+  final String transactionId;
   final String productId;
 
-  /// In UTC.
-  final DateTime purchasedAt;
+  /// In UTC; null when the store's date could not be read. Never compared
+  /// with the device's clock.
+  final DateTime? purchasedAt;
 
   @override
   bool operator ==(Object other) =>
-      other is PackRecord && other.productId == productId && other.purchasedAt == purchasedAt;
+      other is PackRecord &&
+      other.transactionId == transactionId &&
+      other.productId == productId &&
+      other.purchasedAt == purchasedAt;
 
   @override
-  int get hashCode => Object.hash(productId, purchasedAt);
+  int get hashCode => Object.hash(transactionId, productId, purchasedAt);
 
   @override
-  String toString() => 'PackRecord($productId, ${purchasedAt.toIso8601String()})';
+  String toString() => 'PackRecord($transactionId, $productId, ${purchasedAt?.toIso8601String()})';
+}
+
+/// How a [PurchaseService.buy] ended ([outcome]) and, for a purchase, the
+/// store's id of its transaction when the store gives one. The history may
+/// list the same purchase under another id (RevenueCat's own).
+@immutable
+class BuyResult {
+  const BuyResult(this.outcome, {this.transactionId});
+  final PurchaseOutcome outcome;
+  final String? transactionId;
 }
 
 /// How a [PurchaseService.buy] ended. Only [purchased] delivers anything;
 /// the player is told about every other outcome but [cancelled].
 enum PurchaseOutcome {
   /// Paid. Premium comes as a [PurchaseGrant], only once its entitlement is
-  /// really active; a pack, in the [PurchaseService.packHistory] the
-  /// purchase brings.
+  /// really active; the app grants a pack itself, once (karar 35).
   purchased,
 
   /// The player closed the store's purchase sheet. Nothing to say.
@@ -102,22 +120,18 @@ abstract interface class PurchaseService {
   Stream<PurchaseGrant> get grants;
 
   /// The store's whole history of pack purchases on this account, oldest
-  /// first, each time it may have changed: at launch, after a purchase, a
-  /// restore or [refreshHistory], and whenever the store reports a change
-  /// (a payment approved later, a purchase the app was closed during). It
-  /// is the one source of pack grants: the app grants each purchase in it
-  /// once (AppModel's pack ledger, karar 35), however often it is listed.
+  /// first, each time it may have changed: at launch, after a purchase or a
+  /// restore, and whenever the store reports a change (a payment approved
+  /// later, a purchase the app was closed during). The app grants from it
+  /// only purchases it started itself and has not granted yet (AppModel's
+  /// pack ledger, karar 35), however often they are listed.
   Stream<List<PackRecord>> get packHistory;
-
-  /// Asks the store for its history again; the answer comes through
-  /// [packHistory].
-  Future<void> refreshHistory();
 
   /// What the store sells, with live prices; empty when it cannot say.
   Future<List<StoreProduct>> products();
 
   /// Buys [productId]; see [PurchaseOutcome].
-  Future<PurchaseOutcome> buy(String productId);
+  Future<BuyResult> buy(String productId);
 
   /// Asks the store again what this account owns. Premium comes back
   /// through [grants], as at launch.
@@ -137,11 +151,9 @@ class NoPurchaseService implements PurchaseService {
   @override
   Stream<List<PackRecord>> get packHistory => const Stream.empty();
   @override
-  Future<void> refreshHistory() async {}
-  @override
   Future<List<StoreProduct>> products() async => const [];
   @override
-  Future<PurchaseOutcome> buy(String productId) async => PurchaseOutcome.failed;
+  Future<BuyResult> buy(String productId) async => const BuyResult(PurchaseOutcome.failed);
   @override
   Future<RestoreOutcome> restore() async => RestoreOutcome.failed;
   @override
@@ -174,25 +186,31 @@ class FakePurchaseService implements PurchaseService {
 
   /// The store's history of pack purchases on this account, oldest first:
   /// what RevenueCat lists as non-subscription transactions. [init], a
-  /// purchased [buy], [restore] and [refreshHistory] emit it on
-  /// [packHistory], as RevenueCat does; a test may change it and call
-  /// [emitHistory], as the store's listener would.
+  /// purchased [buy] and [restore] emit it on [packHistory], as RevenueCat
+  /// does; a test may change it and call [emitHistory], as the store's
+  /// listener would.
   final List<PackRecord> history;
 
   /// When a purchase made now is dated.
   DateTime Function() clock;
 
   /// Whether a pack bought through [buy] joins [history] at once. False: a
-  /// store slow to list it, or one that leaves it out; the app then waits,
-  /// asks again ([refreshHistory]) and in the end grants it itself.
+  /// store slow to list it; it waits in [unlisted] until [listLate].
   bool listPurchases = true;
 
-  /// Runs when [refreshHistory] is asked, before the history is emitted: a
-  /// test lists a slow purchase there.
-  void Function()? onRefresh;
+  /// Packs bought while [listPurchases] was false, not in [history] yet.
+  final List<PackRecord> unlisted = [];
 
-  /// Calls of [refreshHistory] so far.
-  int refreshCalls = 0;
+  /// Whether a purchased [buy] answers with the id its purchase has in
+  /// [history]. False: the store's own id, which the history does not use,
+  /// as RevenueCat's history may not.
+  bool sameIdInReceipt = true;
+
+  int _transactions = 0;
+
+  /// A new purchase of [productId], dated now, with an id never used before.
+  PackRecord newRecord(String productId) =>
+      PackRecord(productId, transactionId: 'tx-${++_transactions}', purchasedAt: clock().toUtc());
 
   /// What [products] answers; empty: the store has nothing to sell now
   /// (offline, no offering).
@@ -205,9 +223,8 @@ class FakePurchaseService implements PurchaseService {
   /// Makes [restore] fail, as offline.
   bool restoreFails = false;
 
-  /// When set, [buy], [products], [restore] and [refreshHistory] wait for it
-  /// before they answer: a test holds a purchase, a price fetch or a
-  /// restore open.
+  /// When set, [buy], [products] and [restore] wait for it before they
+  /// answer: a test holds a purchase, a price fetch or a restore open.
   Future<void>? hold;
 
   /// Calls of [buy] so far.
@@ -263,8 +280,15 @@ class FakePurchaseService implements PurchaseService {
       owned.add(productId);
       _grants.add(PurchaseGrant(productId, restored: true));
     } else {
-      history.add(PackRecord(productId, clock().toUtc()));
+      history.add(newRecord(productId));
     }
+    emitHistory();
+  }
+
+  /// The store lists the packs it was slow to ([unlisted]) at last.
+  void listLate() {
+    history.addAll(unlisted);
+    unlisted.clear();
     emitHistory();
   }
 
@@ -275,19 +299,22 @@ class FakePurchaseService implements PurchaseService {
   }
 
   @override
-  Future<PurchaseOutcome> buy(String productId) async {
+  Future<BuyResult> buy(String productId) async {
     buyCalls++;
     await hold;
     final outcome = nextOutcome;
-    if (outcome != PurchaseOutcome.purchased) return outcome;
+    if (outcome != PurchaseOutcome.purchased) return BuyResult(outcome);
+    String? id;
     if (productId == AppInfo.productRemoveAds) {
       owned.add(productId);
       _grants.add(PurchaseGrant(productId, restored: false));
-    } else if (listPurchases && AppInfo.packEach(productId) != null) {
-      history.add(PackRecord(productId, clock().toUtc()));
+    } else if (AppInfo.packEach(productId) != null) {
+      final record = newRecord(productId);
+      (listPurchases ? history : unlisted).add(record);
+      id = sameIdInReceipt ? record.transactionId : 'receipt-${record.transactionId}';
     }
     emitHistory(); // as RevenueCat does with the customer info a purchase brings
-    return outcome;
+    return BuyResult(outcome, transactionId: id);
   }
 
   @override
@@ -299,14 +326,6 @@ class FakePurchaseService implements PurchaseService {
     }
     emitHistory();
     return owned.contains(AppInfo.productRemoveAds) ? RestoreOutcome.premium : RestoreOutcome.none;
-  }
-
-  @override
-  Future<void> refreshHistory() async {
-    refreshCalls++;
-    await hold;
-    onRefresh?.call();
-    emitHistory();
   }
 }
 
@@ -322,12 +341,11 @@ class FakePurchaseService implements PurchaseService {
 /// Store uses `harftas.`-prefixed ones (Apple ids are unique per account).
 ///
 /// Every customer info RevenueCat gives ([_sync]: at launch, on each update,
-/// after a purchase, a restore or [refreshHistory]) tells Premium, or its
-/// refund, through [grants] and the whole pack history through
-/// [packHistory]. A pack is granted from that history alone, never from
-/// [buy]: the purchase's own transaction and the history's can carry
-/// different ids, so matching them could grant a purchase twice; counting
-/// the history cannot.
+/// after a purchase or a restore) tells Premium, or its refund, through
+/// [grants] and the whole pack history through [packHistory]. A purchased
+/// [buy] also answers with the store's id of its transaction, which the
+/// history may not use (it may list RevenueCat's own): the app's ledger
+/// never relies on the two matching (karar 35).
 class RevenueCatPurchaseService implements PurchaseService {
   RevenueCatPurchaseService({required this.apiKey, required this.crash});
   final String apiKey;
@@ -377,20 +395,18 @@ class RevenueCatPurchaseService implements PurchaseService {
     _history.add(_packRecords(info));
   }
 
-  /// The pack purchases in [info], in its order (oldest first). One whose
-  /// date cannot be read is left out, and logged: counted, it might be one
-  /// from before the ledger began, granted again.
+  /// The pack purchases in [info], in its order (oldest first). One listed
+  /// with no transaction id is known by its product and date instead, which
+  /// stay the same each time it is listed.
   List<PackRecord> _packRecords(rc.CustomerInfo info) {
     final records = <PackRecord>[];
     for (final t in info.nonSubscriptionTransactions) {
       final id = _ourStoreId(t.productIdentifier);
       if (id == null || AppInfo.packEach(id) == null) continue;
       final at = DateTime.tryParse(t.purchaseDate);
-      if (at == null) {
-        crash.log('revenuecat: unreadable purchase date "${t.purchaseDate}" of $id');
-        continue;
-      }
-      records.add(PackRecord(id, at.toUtc()));
+      if (at == null) crash.log('revenuecat: unreadable purchase date "${t.purchaseDate}" of $id');
+      final tx = t.transactionIdentifier.isEmpty ? '$id@${t.purchaseDate}' : t.transactionIdentifier;
+      records.add(PackRecord(id, transactionId: tx, purchasedAt: at?.toUtc()));
     }
     return List.unmodifiable(records);
   }
@@ -444,37 +460,41 @@ class RevenueCatPurchaseService implements PurchaseService {
   }
 
   @override
-  Future<PurchaseOutcome> buy(String productId) async {
-    if (!_ready) return PurchaseOutcome.failed;
+  Future<BuyResult> buy(String productId) async {
+    const failed = BuyResult(PurchaseOutcome.failed);
+    if (!_ready) return failed;
     if (!_packages.containsKey(productId)) await products();
     final pkg = _packages[productId];
-    if (pkg == null) return PurchaseOutcome.failed;
+    if (pkg == null) return failed;
     try {
       final result = await rc.Purchases.purchase(rc.PurchaseParams.package(pkg));
       if (productId == AppInfo.productRemoveAds && !_premiumActive(result.customerInfo)) {
         // Grant only when the entitlement is really active.
         crash.log('revenuecat: $productId bought, but the premium entitlement is not active');
-        return PurchaseOutcome.failed;
+        return failed;
       }
-      // Premium comes as a grant; a pack, in the history this purchase
-      // brings (and again in the listener's: counted once).
+      // Premium comes as a grant; the history this purchase brings lists a
+      // pack (and the listener's again: the app grants it once).
       _sync(result.customerInfo, restored: productId != AppInfo.productRemoveAds);
-      return PurchaseOutcome.purchased;
+      final tx = result.storeTransaction.transactionIdentifier;
+      return BuyResult(PurchaseOutcome.purchased, transactionId: tx.isEmpty ? null : tx);
     } on PlatformException catch (e) {
       final code = rc.PurchasesErrorHelper.getErrorCode(e);
       switch (code) {
         case rc.PurchasesErrorCode.purchaseCancelledError:
-          return PurchaseOutcome.cancelled;
+          return const BuyResult(PurchaseOutcome.cancelled);
         case rc.PurchasesErrorCode.paymentPendingError:
           // iOS Ask to Buy, a pending Play payment: it comes once approved.
-          return PurchaseOutcome.pending;
+          return const BuyResult(PurchaseOutcome.pending);
         case rc.PurchasesErrorCode.productAlreadyPurchasedError when productId == AppInfo.productRemoveAds:
           // Owned already (bought on another device, or before a reinstall):
           // restoring brings it to this one.
-          return await restore() == RestoreOutcome.premium ? PurchaseOutcome.purchased : PurchaseOutcome.failed;
+          return BuyResult(
+            await restore() == RestoreOutcome.premium ? PurchaseOutcome.purchased : PurchaseOutcome.failed,
+          );
         default:
           crash.log('revenuecat purchase $productId failed: $code ${e.message}');
-          return PurchaseOutcome.failed;
+          return failed;
       }
     }
   }
@@ -489,18 +509,6 @@ class RevenueCatPurchaseService implements PurchaseService {
     } on PlatformException catch (e) {
       crash.log('revenuecat restore failed: ${rc.PurchasesErrorHelper.getErrorCode(e)} ${e.message}');
       return RestoreOutcome.failed;
-    }
-  }
-
-  @override
-  Future<void> refreshHistory() async {
-    if (!_ready) return;
-    try {
-      // From RevenueCat's servers, not the copy cached on the device.
-      await rc.Purchases.invalidateCustomerInfoCache();
-      _sync(await rc.Purchases.getCustomerInfo());
-    } on PlatformException catch (e) {
-      crash.log('revenuecat history failed: ${rc.PurchasesErrorHelper.getErrorCode(e)} ${e.message}');
     }
   }
 }
