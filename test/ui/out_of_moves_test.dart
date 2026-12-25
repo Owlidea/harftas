@@ -17,9 +17,13 @@ import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/asset_paths.dart';
 import 'package:harfblok/core/core.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
+import 'package:harfblok/progress/levels.dart';
+import 'package:harfblok/progress/missions.dart';
+import 'package:harfblok/progress/progression.dart';
 import 'package:harfblok/services/audio_service.dart';
 import 'package:harfblok/services/haptics_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
+import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/board_view.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
@@ -71,6 +75,10 @@ const _holes = ['.EEE.EEE', 'EEEEEEEE', 'EE.EEE.E', 'EEEEEEEE', '.EEE.EEE', 'EEE
 
 const _empty = ['........', '........', '........', '........', '........', '........', '........', '........'];
 
+/// K A _ on a crowded board: once KAR has popped, no 2×2 piece fits; a
+/// hammer blow on the tile under the third column would make room for one.
+const _kaLast = ['KA.....E', 'EE.EEEEE', 'EEEEEEEE', 'EEEEEEEE', 'EEEEEEEE', 'EEEEEEEE', 'EEEEEEEE', 'EEEEEEEE'];
+
 Piece _piece(ShapeFamily family) {
   final shape = ShapeCatalog.byFamily[family]!.first;
   return Piece(shape, List.filled(shape.size, 'E'));
@@ -89,6 +97,7 @@ GameState _game(
   GameMode mode = GameMode.classic,
   Map<PowerupType, int> powerups = const {},
   int? handCounter,
+  int score = 0,
 }) {
   final e = m.engine!;
   final s = e.newGame(
@@ -97,7 +106,17 @@ GameState _game(
     startedAt: m.clock(),
     powerups: {for (final t in PowerupType.values) t: powerups[t] ?? 0},
   );
-  return e.revalidate(s.copyWith(grid: Grid.fromRows(rows), hand: hand, handCounter: handCounter));
+  return e.revalidate(s.copyWith(grid: Grid.fromRows(rows), hand: hand, handCounter: handCounter, score: score));
+}
+
+/// A daily mission KAR finishes, and XP just short of level 2: the move pays
+/// a level-up mid-game. KAR is in the Kelime Defteri, so it is no news.
+void _levelAtHand(AppModel m) {
+  m.profile
+    ..missionsDay = m.today.toString()
+    ..missions = [const Mission(type: MissionType.wordsOfLength, tier: MissionTier.easy, target: 1, length: 3)]
+    ..totalXp = Levels.xpToNext(1) - 10;
+  m.wordbookFor('tr').add('KAR', 4, m.today);
 }
 
 /// The banner's scale-in around [banner].
@@ -431,21 +450,125 @@ void main() {
       c.dispose();
     });
 
-    testWidgets('a sheet over the game as the beat ends: the result is ready under it, silently', (tester) async {
+    testWidgets('a sheet over the game as the beat ends: the result is ready under it, in silence', (tester) async {
       final m = await model(tester);
+      // A result with a record and a level-up: each would cheer.
+      m.profile
+        ..setBestScore('tr', 40)
+        ..totalXp = Levels.xpToNext(1) - 1;
       var here = true;
-      final c = GameController(app: m, state: _game(m, _oneHole, [_mono, _square, _square]))..onScreen = () => here;
+      final c = GameController(app: m, state: _game(m, _oneHole, [_mono, _square, _square], score: 50))
+        ..onScreen = () => here;
       _playCorner(c);
       await wait(tester, Motion.settle.inMilliseconds + 10.0);
       expect(c.showOutOfMoves, isTrue);
+      final heard = audio.played.length;
+      expect(haptics.kinds.last, HapticKind.warning, reason: "the beat's own touch");
+      final felt = haptics.kinds.length;
 
       here = false;
       await waitUntil(tester, c.outOfMovesAt + OutOfMovesBeat.holdMs + 10);
       expect(c.phase, UiPhase.over);
       expect(c.endResult, isNotNull, reason: 'shown as soon as the sheet goes');
+      expect(c.endResult!.newRecord, isTrue, reason: 'fixture: a record');
+      expect(c.endResult!.rewards.whereType<LevelUpReward>(), isNotEmpty, reason: 'fixture: a level-up');
       expect(c.endRecorded, isFalse, reason: 'a classic result is recorded when the player leaves it');
-      expect(audio.ids, isNot(contains(SoundId.gameOver)), reason: 'not under a sheet');
       expect(c.canContinue, isTrue);
+      await wait(tester, 1500, step: 50);
+      here = true; // the sheet goes: the result is there, and stays quiet
+      await wait(tester, 1500, step: 50);
+      expect(audio.played, hasLength(heard), reason: 'no game-over, record or level-up sound under a sheet');
+      expect(haptics.kinds, hasLength(felt), reason: 'and no touch');
+      c.dispose();
+    });
+
+    testWidgets('a move past the record that leaves the game stuck: no cheer inside the beat, only the HUD turns', (
+      tester,
+    ) async {
+      final m = await model(tester);
+      _levelAtHand(m);
+      m.profile.setBestScore('tr', 10);
+      // The R of KAR, and two squares that will not fit once it has popped.
+      final r = Piece(ShapeCatalog.byFamily[ShapeFamily.mono]!.first, const ['R']);
+      final c = GameController(
+        app: m,
+        state: _game(m, _kaLast, [r, _square, _square], score: 10, powerups: {PowerupType.hammer: 1}),
+      );
+      final seen = phases(c);
+      expect(c.runBest, 10);
+
+      c.tapPiece(0);
+      c.tapCell(Grid.indexOf(2, 0));
+      expect(c.moveWordsA11y, startsWith('kar,'), reason: 'fixture: KAR');
+      expect(c.state.score, greaterThan(10), reason: 'fixture: past the record');
+      expect(c.state.status, GameStatus.stuck, reason: 'fixture: only a hammer blow helps');
+      expect(c.toasts.whereType<LevelToast>(), isNotEmpty, reason: 'fixture: the mission pays a level-up');
+      for (var i = 0; i < 300 && c.phase != UiPhase.stuck; i++) {
+        await wait(tester, 10);
+      }
+      expect(seen, [UiPhase.idle, UiPhase.resolving, UiPhase.outOfMoves, UiPhase.stuck]);
+      expect(c.pastRecord, isTrue, reason: "the HUD's chip turns");
+      await wait(tester, 2000, step: 50);
+      expect(c.effects.where((e) => e.asset == AssetPaths.fxNewRecord), isEmpty, reason: 'no crown');
+      expect(audio.ids, isNot(contains(SoundId.newRecord)), reason: 'no record chime, not even after the beat');
+      expect(audio.ids, isNot(contains(SoundId.levelUp)), reason: 'no level-up chime');
+      expect(audio.played.where((p) => p.id == SoundId.missionDone), isEmpty, reason: 'no mission chime');
+      expect(haptics.kinds, isNot(contains(HapticKind.success)), reason: 'no win buzz');
+      expect(haptics.kinds.last, HapticKind.warning, reason: "the beat's warning is the last touch");
+      expect(audio.played.where((p) => p.id == SoundId.invalid), [_thud]);
+      c.dispose();
+    });
+
+    testWidgets('leaving a daily during the beat records it once, as the result would', (tester) async {
+      final m = await model(tester);
+      final games = m.profile.totalGames;
+      final c = GameController(
+        app: m,
+        state: _game(m, _oneHole, [_mono, _square, null], mode: GameMode.daily, handCounter: 5),
+        dailyDay: m.today,
+      );
+      _playCorner(c);
+      await wait(tester, Motion.settle.inMilliseconds + 10.0);
+      expect(c.phase, UiPhase.outOfMoves);
+      expect(m.dailyDoneToday, isFalse);
+
+      await c.leaveFinishedGame(); // back
+      expect(c.endRecorded, isTrue);
+      expect(c.endResult?.dailyResult, isNotNull, reason: "today's puzzle is done");
+      expect(m.dailyDoneToday, isTrue);
+      expect(m.profile.totalGames, games + 1);
+      final heard = audio.played.length;
+      var notified = 0;
+      c.addListener(() => notified++);
+      await waitUntil(tester, c.outOfMovesAt + OutOfMovesBeat.holdMs + 1000);
+      expect(c.phase, UiPhase.outOfMoves, reason: 'the screen slides away as the player last saw it');
+      expect(notified, 0);
+      expect(audio.played, hasLength(heard));
+      await c.leaveFinishedGame();
+      expect(m.profile.totalGames, games + 1, reason: 'recorded once');
+      c.dispose();
+    });
+
+    testWidgets('leaving, during the beat, a daily already done today pays nothing again', (tester) async {
+      final m = await model(tester);
+      GameState daily() => _game(m, _oneHole, [_mono, _square, null], mode: GameMode.daily, handCounter: 5);
+      // Today's puzzle, finished and recorded already.
+      final done = m.engine!.apply(daily(), const PlaceAction(0, 0, 0)).state;
+      expect(done.isOver, isTrue);
+      await tester.runAsync(() => m.recordGameEnd(done));
+      expect(m.dailyDoneToday, isTrue);
+      final games = m.profile.totalGames, xp = m.profile.totalXp;
+
+      final c = GameController(app: m, state: daily(), dailyDay: m.today);
+      _playCorner(c);
+      await wait(tester, Motion.settle.inMilliseconds + 10.0);
+      expect(c.phase, UiPhase.outOfMoves);
+      await c.leaveFinishedGame();
+      expect(c.endRecorded, isTrue, reason: 'nothing left to record');
+      expect(c.endResult, isNull, reason: 'no result, as the result sheet would have none');
+      expect(m.profile.totalGames, games);
+      expect(m.profile.totalXp, xp);
+      await waitUntil(tester, c.outOfMovesAt + OutOfMovesBeat.holdMs + 500);
       c.dispose();
     });
 
@@ -605,8 +728,90 @@ void main() {
       expect(c.phase, UiPhase.stuck);
       expect(find.text(l.stuckBody), findsOneWidget);
       expect(find.text(l.stuckTitle), findsOneWidget, reason: "the panel's title; the banner is gone");
+      expect(find.text(l.paused), findsNothing, reason: 'the tap in the beat opens no pause sheet later either');
       expect(tester.takeException(), isNull);
       semantics.dispose();
+      m.dispose();
+    });
+
+    /// A classic game whose last move ends it with a record and a level-up
+    /// (each of which would cheer), opened on [locale]; the pause button.
+    Future<({GameController c, AppModel m, _Audio audio, _Haptics haptics, Finder pause})> lastMove(
+      WidgetTester tester,
+      Locale locale,
+    ) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final audio = _Audio(), haptics = _Haptics();
+      final m = (await tester.runAsync(() => buildTestApp(audio: audio, haptics: haptics, clock: () => _now)))!;
+      m.profile
+        ..setBestScore('tr', 40)
+        ..totalXp = Levels.xpToNext(1) - 1;
+      final c = await open(tester, m, locale, _game(m, _oneHole, [_mono, _square, _square], score: 50));
+      final pause = find.byWidgetPredicate((w) => w is IconBtn && w.icon == AppIconName.pause);
+      return (c: c, m: m, audio: audio, haptics: haptics, pause: pause);
+    }
+
+    /// What a run out of moves, its result and its cheers would sound like.
+    const ending = [SoundId.invalid, SoundId.gameOver, SoundId.newRecord, SoundId.levelUp];
+
+    testWidgets('pause as the last move resolves: no beat behind the sheet, the result waits there in silence', (
+      tester,
+    ) async {
+      const locale = Locale('tr');
+      final l = lookupL10n(locale);
+      final (:c, :m, :audio, :haptics, :pause) = await lastMove(tester, locale);
+
+      _playCorner(c);
+      expect(c.phase, UiPhase.resolving);
+      await tester.tap(pause);
+      await wait(tester, 400, step: 50);
+      expect(find.text(l.paused), findsOneWidget, reason: 'the pause sheet opens as the move resolves');
+      await wait(tester, 2500, step: 50);
+      expect(c.phase, UiPhase.over, reason: 'the result is ready under the sheet');
+      expect(c.outOfMovesAt, lessThan(GameController.never), reason: 'no beat behind the sheet');
+      expect(c.endResult!.newRecord, isTrue, reason: 'fixture: a record');
+      expect(c.endResult!.rewards.whereType<LevelUpReward>(), isNotEmpty, reason: 'fixture: a level-up');
+
+      await tester.tap(find.text(l.resume));
+      await wait(tester, 2000, step: 50);
+      expect(find.text(l.playAgain), findsOneWidget, reason: 'the result, once the sheet goes');
+      expect(audio.ids.where(ending.contains), isEmpty, reason: 'it came up in silence');
+      expect(haptics.kinds, isNot(contains(HapticKind.warning)));
+      expect(haptics.kinds, isNot(contains(HapticKind.success)));
+      expect(tester.takeException(), isNull);
+      m.dispose();
+    });
+
+    testWidgets('restart over a game that ended behind the pause sheet records it first', (tester) async {
+      const locale = Locale('en');
+      final l = lookupL10n(locale);
+      final (:c, :m, :audio, :haptics, :pause) = await lastMove(tester, locale);
+      final games = m.profile.totalGames;
+
+      _playCorner(c);
+      final score = c.state.score;
+      await tester.tap(pause);
+      await wait(tester, 2500, step: 50);
+      expect(c.phase, UiPhase.over);
+      expect(c.endRecorded, isFalse, reason: 'a classic result is recorded when the player leaves it');
+
+      await tester.tap(find.text(l.restart));
+      await wait(tester, 600, step: 50);
+      expect(find.text(l.restartConfirmTitle), findsOneWidget);
+      await tester.tap(find.text(l.restart));
+      await wait(tester, 1000, step: 50);
+      expect(m.profile.totalGames, games + 1, reason: 'the finished game was recorded');
+      expect(m.profile.bestScoreFor('tr'), score, reason: 'with its record');
+      expect(c.phase, UiPhase.idle, reason: 'then the new game');
+      expect(c.state.actions, isEmpty);
+      expect(c.runBest, score, reason: 'played against the record just set');
+      expect(audio.ids.where(ending.contains), isEmpty, reason: 'no sound of the old game');
+      expect(haptics.kinds, isNot(contains(HapticKind.success)));
+      await wait(tester, 1500, step: 50);
+      expect(m.profile.totalGames, games + 1, reason: 'recorded once');
+      expect(tester.takeException(), isNull);
       m.dispose();
     });
 

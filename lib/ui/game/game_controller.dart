@@ -726,6 +726,10 @@ class GameController extends ChangeNotifier {
   /// The screen is being left ([leaveFinishedGame]) until the next [reset].
   bool _leaving = false;
 
+  /// The move resolving now (or the last one) left nothing that fits: the
+  /// 'Yer kalmadı' beat comes next, and the move cheers for nothing.
+  bool _runsOut = false;
+
   /// Set by the screen: false as soon as it is being left (Ana menü, back)
   /// or covered. A reward still loading then opens no ad and shows no toast.
   bool Function()? onScreen;
@@ -804,18 +808,24 @@ class GameController extends ChangeNotifier {
     return outcome;
   }
 
-  /// Records an unrecorded classic result; safe to call again (Ana menü
-  /// records, then pops, and the pop calls it once more). Nothing opens on
-  /// the way out: no forced ads (karar 34). The screen calls it on every
-  /// exit, so a 'Yer kalmadı' beat still playing ends without bringing up a
-  /// panel on the screen sliding away; [reset] plays on.
+  /// Records an unrecorded result (a classic one, or a daily left during
+  /// the 'Yer kalmadı' beat); safe to call again (Ana menü records, then
+  /// pops, and the pop calls it once more). Nothing opens on the way out: no
+  /// forced ads (karar 34). The screen calls it on every exit, so a 'Yer
+  /// kalmadı' beat still playing ends without bringing up a panel on the
+  /// screen sliding away, and nothing cheers on the next one; [reset] plays
+  /// on.
   Future<void> leaveFinishedGame() async {
     _leaving = true;
-    if (tutorial || !state.isOver) return;
-    if (!endRecorded) {
-      endRecorded = true;
-      endResult = await app.recordGameEnd(state);
-    }
+    if (tutorial || !state.isOver || endRecorded) return;
+    await _recordEnd();
+  }
+
+  /// Records the finished game, once. A daily puzzle already done today
+  /// pays nothing again: it has no result.
+  Future<void> _recordEnd() async {
+    endRecorded = true;
+    endResult = state.mode == GameMode.daily && app.dailyDoneToday ? null : await app.recordGameEnd(state);
   }
 
   /// Animates the current hand in (screen opened / game resumed).
@@ -853,6 +863,7 @@ class GameController extends ChangeNotifier {
     selectedPiece = null;
     outOfMovesAt = _never;
     _leaving = false;
+    _runsOut = false;
     handDealtAt = nowMs;
     _animUntil = nowMs + Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds;
     phase = _phaseFor(s);
@@ -886,6 +897,7 @@ class GameController extends ChangeNotifier {
     final t0 = nowMs;
     final g = geometry;
     outOfMovesAt = _never;
+    _runsOut = _ranOutOfMoves(action, events);
 
     // Board as it looks right after placement, before explosions.
     final pre = before.grid.copy();
@@ -1106,11 +1118,12 @@ class GameController extends ChangeNotifier {
         // Its chime as the toast comes up, once the move has settled. Only a
         // mission or the weekly goal pays XP mid-game, so a level-up comes
         // with one and outranks it. A move that ends the game leaves the
-        // moment to the result's own sounds.
+        // moment to the result's own sounds, and one that runs out of moves
+        // to the 'Yer kalmadı' beat: no cheer inside it.
         final chime = rec.levelUps.isNotEmpty
             ? SoundId.levelUp
             : (rec.missions.isNotEmpty || rec.weekly != null ? SoundId.missionDone : null);
-        if (chime != null && !_state.isOver) _at(end + 150, () => _feedback(chime, HapticKind.place));
+        if (chime != null && !_state.isOver && !_runsOut) _at(end + 150, () => _cheer(chime, HapticKind.place));
       }
       // What the save and this move's rewards added to the saved game (the
       // listener took most of it already; Devam Et's catch-up comes only
@@ -1179,55 +1192,54 @@ class GameController extends ChangeNotifier {
   /// The beat is over: the stuck panel or the result. After the player left
   /// during it (back), the screen slides away as they last saw it: a
   /// finished game was recorded on the way out, and a stuck one is saved.
-  /// Under a sheet the result is worked out silently, ready when the sheet
-  /// goes.
+  /// Under a sheet the result is worked out in silence, no sound and no
+  /// touch, ready when the sheet goes.
   void _endOutOfMoves() {
     if (_leaving) return;
     phase = _phaseFor(_state);
     notifyListeners();
-    if (_state.isOver) _onGameOver(initial: !_onScreenNow);
+    if (_state.isOver) _onGameOver(silent: !_onScreenNow);
   }
 
-  /// Shows the result. [initial] (a game opened already over, or one that
-  /// ended under a sheet) skips the game-over sound.
-  Future<void> _onGameOver({bool initial = false}) async {
+  /// Shows the result. [initial] (a game opened already over) skips the
+  /// game-over sound; [silent] (one that ended under a sheet) plays nothing
+  /// at all.
+  Future<void> _onGameOver({bool initial = false, bool silent = false}) async {
     if (tutorial) return;
     phase = UiPhase.over;
-    if (!initial) {
+    if (!initial && !silent) {
       // The daily's last hand played out is a success, not a loss.
       final done = state.mode == GameMode.daily && state.overReason == GameOverReason.handLimit;
       _feedback(done ? SoundId.missionDone : SoundId.gameOver, null);
     }
     if (state.mode == GameMode.daily) {
-      if (!app.dailyDoneToday) {
-        endRecorded = true;
-        endResult = await app.recordGameEnd(state);
-      } else {
-        endRecorded = true;
-        endResult = null;
-      }
+      if (!endRecorded) await _recordEnd();
     } else {
       // Usually worked out during the 'Yer kalmadı' beat already.
       endResult ??= app.previewGameEnd(state);
     }
-    if (endResult?.newRecord ?? false) {
-      _at(nowMs + 500, () => _feedback(SoundId.newRecord, HapticKind.success));
-    }
-    for (final r in endResult?.rewards ?? const <Reward>[]) {
-      if (r is LevelUpReward) _at(nowMs + 900, () => _feedback(SoundId.levelUp, null));
+    if (!silent) {
+      if (endResult?.newRecord ?? false) {
+        _at(nowMs + 500, () => _cheer(SoundId.newRecord, HapticKind.success));
+      }
+      for (final r in endResult?.rewards ?? const <Reward>[]) {
+        if (r is LevelUpReward) _at(nowMs + 900, () => _cheer(SoundId.levelUp, null));
+      }
     }
     notifyListeners();
   }
 
   /// The record just fell: the HUD's record line turns into the 'Yeni
-  /// rekor!' chip, with a crown over it and a chime. A move that ended the game leaves the celebration to the result,
-  /// and under a sheet only the HUD changes. Nothing changes on a screen
+  /// rekor!' chip, with a crown over it and a chime. A move that ended the
+  /// game leaves the celebration to the result, and one that ran out of
+  /// moves to the 'Yer kalmadı' beat and then the stuck panel or the result:
+  /// as under a sheet, only the HUD changes. Nothing changes on a screen
   /// being left.
   void _recordBroken() {
     if (_leaving) return;
     recordBrokenAt = nowMs;
     _pastRecord = true;
-    if (!_state.isOver && _onScreenNow) {
+    if (!_state.isOver && !_runsOut && _onScreenNow) {
       _feedback(SoundId.newRecord, HapticKind.success, volume: 0.6);
       if (!reduceMotion) {
         effects.add(const OverlayFx(AssetPaths.fxNewRecord, align: Alignment(0, -0.95), size: 150));
@@ -1304,6 +1316,12 @@ class GameController extends ChangeNotifier {
   void _feedback(SoundId? sound, HapticKind? haptic, {double volume = 1, double pitch = 1}) {
     if (sound != null) app.services.audio.play(sound, volume: volume, pitch: pitch);
     if (haptic != null) app.services.haptics.play(haptic);
+  }
+
+  /// [_feedback] for a cheer that comes a moment after what earned it: not
+  /// on a screen being left, nor under a sheet.
+  void _cheer(SoundId sound, HapticKind? haptic) {
+    if (!_leaving && _onScreenNow) _feedback(sound, haptic);
   }
 
   TextPainter _label(String text, Color color, double size) => TextPainter(

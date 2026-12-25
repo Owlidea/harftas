@@ -432,6 +432,36 @@ void main() {
       expect(haptics.kinds.last, HapticKind.place);
     });
 
+    test('a mid-game chime is for the player at the board: not under a sheet, not on the way out', () async {
+      final haptics = _Haptics(), audio = _Audio();
+      final m = await _model(haptics, audio);
+
+      // A sheet (pause) comes up over the move as it settles.
+      _missionAtHand(m);
+      var covered = false;
+      final c = _controller(m, _kaAndOne, _monos('REE'))..onScreen = () => !covered;
+      _playR(c);
+      expect(m.profile.missions.single.done, isTrue, reason: 'fixture: KAR finishes the mission');
+      covered = true;
+      await _until(() => c.phase == UiPhase.idle, 'the move settles');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(audio.ids, isNot(contains(SoundId.missionDone)), reason: 'not under the sheet');
+      final felt = haptics.kinds.length;
+      covered = false;
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(audio.ids, isNot(contains(SoundId.missionDone)), reason: 'nor once it goes');
+      expect(haptics.kinds, hasLength(felt));
+
+      // Left (Ana menü from the pause sheet) as the move settles.
+      _missionAtHand(m);
+      final left = _controller(m, _kaAndOne, _monos('REE'));
+      _playR(left);
+      await left.leaveFinishedGame();
+      await _until(() => left.phase == UiPhase.idle, 'the move settles');
+      await Future<void>.delayed(const Duration(milliseconds: 300));
+      expect(audio.ids, isNot(contains(SoundId.missionDone)), reason: 'not over the next screen');
+    });
+
     test('a move that ends the game leaves the moment to the result', () async {
       final haptics = _Haptics(), audio = _Audio();
       final m = await _model(haptics, audio);
