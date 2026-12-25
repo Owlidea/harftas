@@ -113,6 +113,17 @@ void _play(GameController c, int i, int x, int y) {
 /// The board, board-local.
 Rect _board(GameController c) => Offset.zero & c.geometry!.rect.size;
 
+/// Where the finger goes for hand piece [i]'s shadow to land on cell (x, y):
+/// the dragged piece floats Motion.dragLift above the finger.
+Offset _aim(GameController c, int i, int x, int y) {
+  final g = c.geometry!;
+  final shape = c.state.hand[i]!.shape;
+  final lifted = g.pieceSize(shape, Motion.dragScale);
+  final plain = g.pieceSize(shape);
+  final shadow = g.rect.topLeft + Offset(g.padding + x * g.step, g.padding + y * g.step);
+  return shadow + Offset(plain.width / 2, Motion.dragLift + (lifted.height + plain.height) / 2);
+}
+
 /// Cells (x0, y0) to (x1, y1), board-local.
 Rect _cells(GameController c, int x0, int y0, int x1, int y1) =>
     c.geometry!.cellRect(x0, y0).expandToInclude(c.geometry!.cellRect(x1, y1));
@@ -456,6 +467,57 @@ void main() {
       await settle(tester, c);
       c.dispose();
     });
+
+    testWidgets("'+N' gives its text back once it has risen and faded, on a reset, and with the board", (tester) async {
+      final m = await model(tester);
+      bool gone(ScorePopup p) => p.painter.debugDisposed && p.outline!.debugDisposed;
+
+      // Risen and faded: the next frame drops it.
+      var c = _controller(m, _kaMiddle, _monos('REE'));
+      _play(c, 0, 2, 4);
+      final plus = c.popups.single;
+      await wait(tester, plus.startMs + Motion.scoreFloat.inMilliseconds + 20 - fakeMs, step: 20);
+      expect(gone(plus), isFalse, reason: 'kept until a frame has shown it gone');
+      c.tick(Duration.zero);
+      expect(c.popups, isEmpty);
+      expect(gone(plus), isTrue);
+      c.dispose();
+
+      // A new game on the same screen (Tekrar Oyna).
+      c = _controller(m, _kaMiddle, _monos('REE'));
+      _play(c, 0, 2, 4);
+      final reset = c.popups.single;
+      c.reset(c.state);
+      expect(gone(reset), isTrue);
+      c.dispose();
+
+      // The screen closes as it rises.
+      c = _controller(m, _kaMiddle, _monos('REE'));
+      _play(c, 0, 2, 4);
+      final closed = c.popups.single;
+      c.dispose();
+      expect(gone(closed), isTrue);
+    });
+
+    testWidgets("the drag's '+N' bubble gives back the last one's text as the target moves", (tester) async {
+      final m = await model(tester);
+      final c = _controller(m, _kaTwice, _monos('REE'));
+      expect(c.startDrag(0, _aim(c, 0, 2, 0)), isTrue);
+      final first = c.previewLabel!;
+      expect(c.dragTarget, (x: 2, y: 0), reason: 'fixture: KAR in the top row');
+      c.updateDrag(_aim(c, 0, 2, 2));
+      expect(c.dragTarget, (x: 2, y: 2));
+      expect(first.debugDisposed, isTrue);
+      final second = c.previewLabel!;
+      c.updateDrag(_aim(c, 0, 5, 5));
+      expect(c.previewLabel, isNull, reason: 'no word there');
+      expect(second.debugDisposed, isTrue);
+      c.updateDrag(_aim(c, 0, 2, 0));
+      final last = c.previewLabel!;
+      c.cancelDrag();
+      c.dispose();
+      expect(last.debugDisposed, isTrue);
+    });
   });
 
   group('on the game screen', () {
@@ -526,5 +588,43 @@ void main() {
         m.dispose();
       });
     }
+
+    testWidgets("'+N' paints straight onto the board as it rises; only its fade takes a layer", (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final m = (await tester.runAsync(() => buildTestApp(clock: () => _now)))!;
+      m.profile
+        ..tutorialDone = true
+        ..introSeen = true
+        ..missionsDay = m.today.toString()
+        ..missions = [];
+      await tester.pumpWidget(HarfBlokApp(model: m, locale: const Locale('tr')));
+      await wait(tester, 1500, step: 100);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(GameScreen.route(_game(m, _kaMiddle, _monos('REE'))));
+      await wait(tester, 1200, step: 100);
+      final c = tester.widget<BoardView>(find.byType(BoardView)).controller;
+      bool layer(Symbol method, List<dynamic> _) => method == #saveLayer;
+      bool noLayer(Symbol method, List<dynamic> _) => method != #saveLayer;
+
+      _play(c, 0, 2, 4);
+      final plus = c.popups.single;
+      final rise = Motion.scoreFloat.inMilliseconds;
+      // Its letters have popped (fading tiles take layers of their own).
+      final popped = plus.startMs + 2 * Motion.popPerLetter.inMilliseconds + Motion.pop.inMilliseconds;
+      expect(popped, lessThan(plus.startMs + 0.65 * rise), reason: 'fixture: KAR is gone before the fade');
+      await wait(tester, plus.startMs + 0.65 * rise - fakeMs, step: 16);
+      expect(c.popups, isNotEmpty);
+      expect(find.byType(BoardView), paints..everything(noLayer), reason: 'rising, at full strength');
+      await wait(tester, plus.startMs + 0.85 * rise - fakeMs, step: 16);
+      expect(c.popups, isNotEmpty);
+      expect(find.byType(BoardView), paints..something(layer), reason: 'fading: the text and its outline as one');
+      await wait(tester, 400, step: 50);
+      expect(c.popups, isEmpty);
+      expect(tester.takeException(), isNull);
+      m.dispose();
+    });
   });
 }

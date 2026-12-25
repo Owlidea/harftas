@@ -297,6 +297,29 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a move that builds no word: frames until the score has counted to its last digit', (tester) async {
+    final m = await model(tester);
+    // A square on an empty board: points for its tiles, no word.
+    final c = await open(tester, m, _game(m, _empty, [_piece(ShapeFamily.o4, 'E'), ..._monos('EE')]));
+    expectIdle(tester, c);
+    final at = _frames(c);
+    final before = c.state.score;
+
+    _play(c, 0, 2, 2);
+    final t0 = fakeMs;
+    expect(c.moveWordsA11y, isNull, reason: 'fixture: no word');
+    expect(c.state.score, greaterThan(before), reason: 'fixture: the tiles score');
+    expect(c.scoreAt, t0, reason: 'it counts from the move');
+    await wait(tester, 800);
+    // Every frame of the count, up to one that shows it done: the HUD does
+    // not rest a point or so short of the score.
+    _smooth(at, t0, t0 + Motion.counter.inMilliseconds);
+    expect(c.displayedScore, c.state.score);
+    expect(find.text('${c.state.score}'), findsOneWidget);
+    expectIdle(tester, c);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('a combo of four words: the shards, the burst, its numeral and the shake get their frames', (
     tester,
   ) async {

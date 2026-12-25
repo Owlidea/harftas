@@ -328,6 +328,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                           Expanded(
                             child: LayoutBuilder(
                               builder: (context, rest) {
+                                // A new size (split screen, a foldable, a tablet
+                                // turned) moves the board without a rebuild of the
+                                // screen: measure it again, so taps find their cells.
+                                WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
                                 final fit = _GameColumn.fit(width: width, screen: box.maxHeight, rest: rest.maxHeight);
                                 return Column(
                                   children: [

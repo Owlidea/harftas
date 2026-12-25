@@ -317,7 +317,8 @@ void main() {
       expect(c.showOutOfMoves, isTrue);
       final start = c.outOfMovesAt;
       expect(audio.played.where((p) => p.id == SoundId.invalid), [_thud], reason: 'sound and touch stay');
-      await waitUntil(tester, start + 200);
+      // The HUD counts the move's point up first.
+      await waitUntil(tester, math.max(start + 200, c.scoreAt + Motion.counter.inMilliseconds + 10));
       expect(c.animating, isFalse, reason: 'no shake, no sweep: nothing to paint');
       await waitUntil(tester, start + OutOfMovesBeat.holdReducedMs - 10);
       expect(c.phase, UiPhase.outOfMoves);

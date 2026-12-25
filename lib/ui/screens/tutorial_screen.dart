@@ -159,6 +159,9 @@ class _TutorialScreenState extends State<TutorialScreen> with SingleTickerProvid
           SafeArea(
             child: LayoutBuilder(
               builder: (context, box) {
+                // A new size moves the board without a rebuild of the screen:
+                // measure it again, so taps find their cells.
+                WidgetsBinding.instance.addPostFrameCallback((_) => _measure());
                 final size = math.min(math.min(box.maxWidth - 2 * Space.screenGutter, 520.0), box.maxHeight * 0.5);
                 return Center(
                   child: SizedBox(

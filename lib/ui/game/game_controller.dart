@@ -112,6 +112,12 @@ class ScorePopup {
   /// The same text stroked in the board colour, painted under [painter] so
   /// it reads on tiles of any colour (1.2).
   final TextPainter? outline;
+
+  /// Once it has risen and faded, or the board is reset.
+  void dispose() {
+    painter.dispose();
+    outline?.dispose();
+  }
 }
 
 /// The small tag above a [WordLabel].
@@ -490,7 +496,11 @@ class GameController extends ChangeNotifier {
     particles.update(dt);
     final now = nowMs;
     // Gone once risen and faded: the board paints nothing of them after.
-    popups.removeWhere((p) => now - p.startMs > Motion.scoreFloat.inMilliseconds);
+    popups.removeWhere((p) {
+      if (now - p.startMs <= Motion.scoreFloat.inMilliseconds) return false;
+      p.dispose();
+      return true;
+    });
     wordLabels.removeWhere((w) {
       if (now < w.endMs) return false;
       w.dispose();
@@ -581,6 +591,7 @@ class GameController extends ChangeNotifier {
       dragPreview = best == null ? null : engine.preview(state, i, best.x, best.y);
       final pv = dragPreview;
       final pal = _palette;
+      previewLabel?.dispose();
       previewLabel = pv == null || pv.hits.isEmpty || pal == null
           ? null
           : _label('+${pv.score.wordPoints}', pal.onAccent, g.cell * 0.34);
@@ -850,7 +861,7 @@ class GameController extends ChangeNotifier {
     highlightAt.fillRange(0, 64, _never);
     clearAt.fillRange(0, 64, _never);
     scoreFrom = scoreTo = s.score;
-    popups.clear();
+    _clearPopups();
     _clearWordLabels();
     moveWordsA11y = null;
     _seenWords = s.actions.isEmpty ? <String>{} : null;
@@ -995,6 +1006,9 @@ class GameController extends ChangeNotifier {
     _animUntil = end + (dealt ? Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds : 0) + 50;
     // The landing ring outlasts the settle bounce.
     if (placedIdx.isNotEmpty) _animUntil = math.max(_animUntil, t0 + Motion.landRing.inMilliseconds + 20);
+    // The HUD's count gets its frames to the last digit: a move without
+    // words counts from t0, past the rest of its effects.
+    if (scoreTo != scoreFrom) _animUntil = math.max(_animUntil, scoreAt + Motion.counter.inMilliseconds);
 
     // Feedback, popups, particles, shake.
     final pal = _palette;
@@ -1549,6 +1563,13 @@ class GameController extends ChangeNotifier {
     wordLabels.clear();
   }
 
+  void _clearPopups() {
+    for (final p in popups) {
+      p.dispose();
+    }
+    popups.clear();
+  }
+
   void _logAnalytics(GameAction a, MoveSummary m) {
     final an = app.services.analytics;
     if (a is PlaceAction) an.log(AnalyticsEvent.move, {'placed_cells': m.placedCells, 'words': m.words.length});
@@ -1568,6 +1589,9 @@ class GameController extends ChangeNotifier {
       t.cancel();
     }
     _clearWordLabels();
+    _clearPopups();
+    previewLabel?.dispose();
+    previewLabel = null;
     frame.dispose();
     super.dispose();
   }

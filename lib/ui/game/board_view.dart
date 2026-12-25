@@ -293,12 +293,17 @@ class _BoardPainter extends CustomPainter {
       final rise = (c.reduceMotion ? 0.3 : 1.0) * g.cell * 0.9 * Curves.easeOut.transform(t);
       final alpha = t < 0.7 ? 1.0 : 1 - (t - 0.7) / 0.3;
       final pos = pop.at - Offset(pop.painter.width / 2, pop.painter.height / 2 + rise);
-      _layer.color = Color.fromRGBO(0, 0, 0, alpha);
-      // The outline reaches past the letters' box.
-      canvas.saveLayer((pos & pop.painter.size).inflate(pop.painter.height * 0.2), _layer);
+      // Only the fade needs a layer (the text over its outline fades as
+      // one): until then it paints straight onto the board.
+      final fading = alpha < 1;
+      if (fading) {
+        _layer.color = Color.fromRGBO(0, 0, 0, alpha);
+        // The outline reaches past the letters' box.
+        canvas.saveLayer((pos & pop.painter.size).inflate(pop.painter.height * 0.2), _layer);
+      }
       pop.outline?.paint(canvas, pos);
       pop.painter.paint(canvas, pos);
-      canvas.restore();
+      if (fading) canvas.restore();
     }
   }
 
