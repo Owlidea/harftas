@@ -12,6 +12,7 @@ import '../../l10n/app_localizations.dart';
 import '../../progress/calendar.dart';
 import '../../progress/next_goal.dart';
 import '../../progress/progression.dart';
+import '../../services/ads_service.dart';
 import '../components/app_icon.dart';
 import '../components/confetti.dart';
 import '../components/overlays.dart';
@@ -21,6 +22,7 @@ import '../components/widgets.dart';
 import '../game/board_view.dart';
 import '../game/game_controller.dart';
 import '../game/pause_sheet.dart';
+import '../game/refill_sheet.dart';
 import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -53,12 +55,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   Palette? _rendererPalette;
   String? _rendererStyle;
   bool _letterSheetOpen = false;
+  bool _refillOpen = false;
 
   @override
   void initState() {
     super.initState();
     final app = AppScope.read(context);
-    c = GameController(app: app, state: widget.initial, dailyDay: widget.dailyDay)..addListener(_onChange);
+    c = GameController(app: app, state: widget.initial, dailyDay: widget.dailyDay)
+      ..addListener(_onChange)
+      ..onNeedPowerup = _needPowerup;
     _ticker = createTicker(_onTick)..start();
     _lifecycle = AppLifecycleListener(onHide: c.cancelDrag, onPause: c.cancelDrag);
     c.playEntrance();
@@ -245,6 +250,18 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
     );
     _letterSheetOpen = false;
     c.chooseJokerLetter(letter);
+  }
+
+  /// [GameController.onNeedPowerup]: the player tapped a power-up none are
+  /// left of, its slot or its row on the stuck panel. Opens the refill
+  /// sheet, one at a time; false when it would have nothing to offer.
+  bool _needPowerup(PowerupType t) {
+    if (_refillOpen) return true;
+    if (!refillOffered(AppScope.read(context), type: t)) return false;
+    _refillOpen = true;
+    final entry = c.phase == UiPhase.stuck ? 'stuck' : 'empty_slot';
+    unawaited(showRefillSheet(context, controller: c, type: t, entry: entry).whenComplete(() => _refillOpen = false));
+    return true;
   }
 
   Future<void> _pause() async {
@@ -481,24 +498,32 @@ class _PowerupBar extends StatelessWidget {
       );
     }
     final p = context.palette;
+    final app = AppScope.of(context);
     Widget btn(PowerupType t, AppIconName icon) {
       final n = s.powerup(t);
       final active =
           (t == PowerupType.joker && controller.phase == UiPhase.pickJokerCell) ||
           (t == PowerupType.hammer && controller.phase == UiPhase.pickHammerCell);
       final empty = n == 0;
+      // An empty slot opens the refill sheet: a '+' on the accent instead
+      // of a grey 0, wherever the sheet has something to offer.
+      final refill = empty && refillOffered(app, type: t);
       final fg = active ? p.onAccent : (empty ? p.inkMuted : p.accent);
+      void tap() {
+        tapFeedback(context);
+        controller.tapPowerup(t);
+      }
+
       return Semantics(
         button: true,
         selected: active,
-        label: l.a11yPowerup(powerupName(l, t), n),
+        label: refill ? l.a11yPowerupEmpty(powerupName(l, t)) : l.a11yPowerup(powerupName(l, t), n),
         excludeSemantics: true,
+        // Its own tap: the gesture detector's is hidden with the children.
+        onTap: tap,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTap: () {
-            tapFeedback(context);
-            controller.tapPowerup(t);
-          },
+          onTap: tap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: Space.s2),
             child: Column(
@@ -538,15 +563,15 @@ class _PowerupBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: empty ? p.surfaceAlt : p.ink,
+                          color: refill ? p.accent : (empty ? p.surfaceAlt : p.ink),
                           borderRadius: BorderRadius.circular(Radii.pill),
                           border: Border.all(color: p.background, width: 2),
                         ),
                         child: Text(
-                          '$n',
+                          refill ? '+' : '$n',
                           textScaler: TextScaler.noScaling,
                           style: context.text.bodySmall!.copyWith(
-                            color: empty ? p.inkMuted : p.background,
+                            color: refill ? p.onAccent : (empty ? p.inkMuted : p.background),
                             fontWeight: FontWeight.w800,
                             height: 1,
                           ),
@@ -654,22 +679,83 @@ class _Sheet extends StatelessWidget {
   }
 }
 
+/// No piece fits, but a power-up can help (spec 14): one row per power-up,
+/// with what it does. One that is left is used from here. An empty one
+/// opens the refill sheet ('+ Çekiç'), or, for a Premium owner with free
+/// power-ups left today, gives one at once ('+1 Çekiç' with the crown).
+/// The panel itself never starts an ad.
 class _StuckPanel extends StatelessWidget {
   const _StuckPanel({required this.controller});
   final GameController controller;
 
+  /// A Premium owner's free power-up: at once, with no ad.
+  Future<void> _claim(BuildContext context, PowerupType t) async {
+    final app = AppScope.read(context);
+    final l = L10n.of(context);
+    if (!app.profile.adsRemoved) return; // never an ad from this panel
+    final outcome = await app.claimFreePowerup(type: t, inGame: true);
+    if (outcome == RewardOutcome.rewarded && context.mounted) {
+      showGameToast(context, l.earnedPowerup(powerupName(l, t)), icon: AppIconName.gift);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
+    final app = AppScope.of(context);
     final s = controller.state;
-    Widget use(PowerupType t, AppIconName icon, String desc) => Padding(
-      padding: const EdgeInsets.only(bottom: Space.s2),
-      child: SecondaryButton(
-        label: '${powerupName(l, t)} · ${s.powerup(t)}',
-        icon: icon,
-        onPressed: s.powerup(t) > 0 ? () => controller.tapPowerup(t) : null,
-      ),
-    );
+    // An owner's free power-up needs no ad, so it is given right here.
+    final instant = app.profile.adsRemoved && app.freePowerupOffered(inGame: true);
+    Widget row(PowerupType t) {
+      final name = powerupName(l, t);
+      final desc = powerupDescription(l, t);
+      final n = s.powerup(t);
+      final Widget child;
+      if (n > 0) {
+        child = PowerupRow(
+          type: t,
+          title: '$name · $n',
+          subtitle: desc,
+          semanticsLabel: '${l.a11yPowerup(name, n)}. $desc',
+          onTap: () => controller.tapPowerup(t),
+        );
+      } else if (instant) {
+        final title = l.earnedPowerup(name);
+        child = PowerupRow(
+          type: t,
+          title: title,
+          subtitle: desc,
+          tag: const PremiumBadge(compact: true),
+          semanticsLabel: '${rewardSemantics(l, app, title)}. $desc',
+          faded: true,
+          onTap: () => unawaited(_claim(context, t)),
+        );
+      } else if (refillOffered(app, type: t)) {
+        child = PowerupRow(
+          type: t,
+          title: '+ $name',
+          subtitle: desc,
+          semanticsLabel: '${l.a11yPowerupEmpty(name)} $desc',
+          faded: true,
+          onTap: () => controller.tapPowerup(t),
+        );
+      } else {
+        // Nothing to offer here (the web build): none left, and no tap.
+        child = PowerupRow(
+          type: t,
+          title: '$name · 0',
+          subtitle: desc,
+          semanticsLabel: '${l.a11yPowerup(name, 0)}. $desc',
+          faded: true,
+          onTap: null,
+        );
+      }
+      return Padding(
+        padding: const EdgeInsets.only(bottom: Space.s2),
+        child: child,
+      );
+    }
+
     return _Sheet(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -679,11 +765,13 @@ class _StuckPanel extends StatelessWidget {
           const SizedBox(height: Space.s1),
           Text(l.stuckBody, textAlign: TextAlign.center, style: context.text.bodySmall),
           const SizedBox(height: Space.s4),
-          use(PowerupType.refresh, AppIconName.powerupRefresh, l.powerupRefreshDesc),
-          use(PowerupType.hammer, AppIconName.powerupHammer, l.powerupHammerDesc),
-          use(PowerupType.joker, AppIconName.powerupJoker, l.powerupJokerDesc),
-          const SizedBox(height: Space.s2),
-          TextButton(onPressed: controller.endGame, child: Text(l.endGame)),
+          row(PowerupType.refresh),
+          row(PowerupType.hammer),
+          row(PowerupType.joker),
+          const SizedBox(height: Space.s1),
+          Center(
+            child: QuietButton(label: l.endGame, onPressed: controller.endGame),
+          ),
         ],
       ),
     );

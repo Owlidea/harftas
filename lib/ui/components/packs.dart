@@ -59,17 +59,34 @@ abstract final class PackValue {
 /// The two power-up packs side by side, priced from [AppModel.products] and
 /// bought in place through [buyWithFeedback] ([entry]: where the offer was
 /// opened, for analytics). Every buy button waits while any purchase runs
-/// ([AppModel.purchasing]). [onPurchased] runs once a pack was bought (a
-/// sheet closes itself). While prices load the buttons show placeholders;
-/// once the store has answered, a pack it does not sell is left out. When
-/// the store has nothing to sell, show a notice instead of this row.
+/// ([AppModel.purchasing]), or while [enabled] is false. [onPurchased] runs
+/// once a pack was bought, just before the player is told (a sheet closes
+/// itself). While prices load the buttons show placeholders; once the
+/// store has answered, a pack it does not sell is left out. When the store
+/// has nothing to sell, show a notice instead of this row.
 class PackRow extends StatelessWidget {
-  const PackRow({super.key, required this.entry, this.compact = false, this.onPurchased});
+  const PackRow({
+    super.key,
+    required this.entry,
+    this.compact = false,
+    this.enabled = true,
+    this.feedbackContext,
+    this.onPurchased,
+  });
 
   final String entry;
 
   /// Shorter cards, for a sheet.
   final bool compact;
+
+  /// False: the buy buttons wait, as while something else on the same sheet
+  /// runs (the ad of a free power-up).
+  final bool enabled;
+
+  /// Where the player is told how a purchase went ([buyWithFeedback]): by
+  /// default this row's own context. A sheet passes the screen under it,
+  /// which outlives the sheet should the player close it meanwhile.
+  final BuildContext? feedbackContext;
   final VoidCallback? onPurchased;
 
   static const _packs = [AppInfo.productPowerupsSmall, AppInfo.productPowerupsLarge];
@@ -100,7 +117,7 @@ class PackRow extends StatelessWidget {
               tag: id == AppInfo.productPowerupsLarge && best ? l.packBestValue : null,
               compact: compact,
               busy: app.purchasing == id,
-              onBuy: app.productFor(id) == null || app.purchasing != null ? null : () => _buy(context, id),
+              onBuy: !enabled || app.productFor(id) == null || app.purchasing != null ? null : () => _buy(context, id),
             ),
           ),
     ];
@@ -119,10 +136,8 @@ class PackRow extends StatelessWidget {
     );
   }
 
-  Future<void> _buy(BuildContext context, String id) async {
-    final outcome = await buyWithFeedback(context, id, entry: entry);
-    if (outcome == PurchaseOutcome.purchased) onPurchased?.call();
-  }
+  Future<void> _buy(BuildContext context, String id) =>
+      buyWithFeedback(feedbackContext ?? context, id, entry: entry, onBought: onPurchased);
 }
 
 /// One power-up pack: [each] of every power-up, their 3D artwork on a
@@ -449,11 +464,19 @@ class _PriceSkeleton extends StatelessWidget {
 /// for approval says it will arrive then; a failure says the store is not
 /// available. A cancel by the player is silent. Pass a [context] that
 /// outlives the purchase, the screen's or the sheet's rather than the
-/// button's (a bought Premium card turns into its owned state).
-Future<PurchaseOutcome> buyWithFeedback(BuildContext context, String id, {required String entry}) async {
+/// button's (a bought Premium card turns into its owned state). [onBought]
+/// runs once it was bought, before the player is told: a sheet that sold
+/// it closes there, so Premium's own sheet opens over the game, not over it.
+Future<PurchaseOutcome> buyWithFeedback(
+  BuildContext context,
+  String id, {
+  required String entry,
+  VoidCallback? onBought,
+}) async {
   final app = AppScope.read(context);
   final l = L10n.of(context);
   final outcome = await app.buy(id, entry: entry);
+  if (outcome == PurchaseOutcome.purchased) onBought?.call();
   if (!context.mounted) return outcome;
   switch (outcome) {
     case PurchaseOutcome.purchased:

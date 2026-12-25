@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
 import 'package:harfblok/config/app_info.dart';
+import 'package:harfblok/core/core.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/purchase_service.dart';
@@ -28,6 +29,38 @@ import 'package:material_ui/material_ui.dart';
 import '../helpers/app_rig.dart';
 
 final _now = DateTime.utc(2026, 11, 24, 9);
+
+/// A classic game where nothing fits, with 1 Joker left and no Çekiç or
+/// Yenile: the stuck panel with both kinds of row.
+GameState _stuckGame(AppModel m) {
+  final e = m.engine!;
+  Piece piece(ShapeFamily f) {
+    final shape = ShapeCatalog.byFamily[f]!.first;
+    return Piece(shape, List.filled(shape.size, 'E'));
+  }
+
+  final s = e.newGame(
+    seed: 5,
+    mode: GameMode.classic,
+    startedAt: m.clock(),
+    powerups: {PowerupType.refresh: 0, PowerupType.joker: 1, PowerupType.hammer: 0},
+  );
+  return e.revalidate(
+    s.copyWith(
+      grid: Grid.fromRows([
+        '.EEE.EEE',
+        'EEEEEEEE',
+        'EE.EEE.E',
+        'EEEEEEEE',
+        '.EEE.EEE',
+        'EEEEEEEE',
+        'EE.EEE.E',
+        'EEEEEEEE',
+      ]),
+      hand: <Piece?>[piece(ShapeFamily.i4), piece(ShapeFamily.o4), piece(ShapeFamily.i4)],
+    ),
+  );
+}
 
 Future<AppModel> _model() async {
   final m = await buildTestApp(clock: () => _now);
@@ -92,6 +125,22 @@ void main() {
           await tester.pump(const Duration(milliseconds: 700));
         }
 
+        /// Opens [s] on the game screen.
+        Future<void> play(GameState s) async {
+          nav.push(GameScreen.route(s));
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+
+        /// Taps [finder] (scrolled into view) and lets what it opens settle.
+        Future<void> tapAndSettle(Finder finder) async {
+          await tester.ensureVisible(finder);
+          await tester.pump();
+          await tester.tap(finder);
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 700));
+        }
+
         /// Harf Kombo Premium's four perks, all on the screen.
         void premiumPerks() {
           for (final line in PremiumBenefits.lines(l)) {
@@ -119,6 +168,38 @@ void main() {
         await tester.pump(const Duration(milliseconds: 700));
         // Leaving records the result and opens nothing (no forced ads, karar 34).
         expect(tester.takeException(), isNull, reason: 'leaving the finished game');
+
+        // The refill sheet from an empty slot, as tall as it gets: today's
+        // gift, the free '+1', both packs and Premium.
+        final hammer = l.powerupHammer;
+        final refillTitle = find.text(l.refillTitle(hammer));
+        m.profile
+          ..giftDay = null
+          ..powerups[PowerupType.hammer] = 0;
+        await play(m.newClassicGame());
+        await tapAndSettle(find.text(hammer));
+        expect(refillTitle, findsOneWidget);
+        expect(find.text(l.refillPremium(AdConfig.freePowerupsPerDay)), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'refill sheet');
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+
+        // Stuck: a row per power-up with what it does; an empty one opens
+        // the same sheet over the panel.
+        await m.saveGame(_stuckGame(m), null);
+        await play(m.savedClassic!);
+        expect(find.text(l.stuckTitle), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'stuck panel');
+        await tapAndSettle(find.text('+ $hammer'));
+        expect(refillTitle, findsOneWidget);
+        expect(tester.takeException(), isNull, reason: 'refill sheet over the stuck panel');
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
+        m.profile.giftDay = m.today.toString();
 
         // A broken streak: the rewarded repair banner on the daily screen.
         m.profile.streak = DailyStreak(
@@ -151,6 +232,15 @@ void main() {
         m.profile.giftDay = null;
         await sheet(showDailyGiftSheet, "an owner's daily gift");
         await open(const SettingsScreen(), 'settings, Royal unlocked');
+
+        // An owner stuck with free power-ups left: '+1' rows with the crown.
+        m.profile.freePowerupsUsed = 0;
+        await m.saveGame(_stuckGame(m), null);
+        await play(m.savedClassic!);
+        expect(find.text(l.earnedPowerup(l.powerupHammer)), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: "an owner's stuck panel");
+        nav.pop();
+        await tester.pump(const Duration(milliseconds: 700));
         m.dispose();
       });
     }

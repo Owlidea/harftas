@@ -13,7 +13,9 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
 - [ ] Kombo ×2/×3: ayrı ses, daha çok parçacık, ×3'te hafif sarsıntı.
 - [ ] Izgara tamamen boşalınca +100 etiketi ve ses.
 - [ ] Yenile / Joker (hücre + harf seçici) / Çekiç; sayılar düşer; günlükte uyarı.
-- [ ] Yer kalmayınca "Yer kalmadı" paneli; güçlendirici yoksa doğrudan oyun sonu.
+- [ ] Yer kalmayınca "Yer kalmadı" paneli; güçlendirici yoksa doğrudan oyun sonu. Panelde her güçlendirici
+      3D resmi ve ne yaptığını anlatan satırla; elde olan "Joker · 1" gibi kullanılır, biten "+ Çekiç" olur ve
+      güçlendirici sayfasını açar. Panelde reklam rozeti yok; "Oyunu bitir" sade bir yazı düğmesi.
 - [ ] Oyun sonu: skor, yeni rekor, kelime sayısı, en iyi kelime, XP, görev ilerlemesi;
       "Devam Et" (oyun başına 1), "Tekrar Oyna", "Paylaş".
 - [ ] Duraklat: devam, yeniden başlat (onaylı), ses/müzik/titreşim, ana menü.
@@ -115,6 +117,20 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Uygulamayı uçak modunda aç, Mağaza'ya gir: paketlerin ve Premium kartının yerinde tek bir uyarı ve
       "Tekrar dene"; hiç satın al düğmesi yok. Ağı aç, "Tekrar dene" → fiyatlar gelir. Premium sahibi kartını
       yine görür.
+- [ ] **Oyun içi güçlendirici sayfası:** klasik oyunda Çekiç bitince çubuktaki rozeti gri 0 yerine "+" olur.
+      Oyun ortasında "+"lı Çekiç'e dokun → "Çekiç bitti" sayfası (kendiliğinden hiç açılmaz, sürükleme ya da
+      hamle sırasında açılmaz). Sıra: varsa "Günlük hediyen hazır: +1 …" (orada açılır, ikinci teklif yok;
+      Premium'da +2), REKLAM rozetli "+1 Çekiç" ve "Bugün 3 hak kaldı", iki paket fiyatlarıyla, lacivert
+      Premium satırı (yalnızca Premium'u olmayana), "Kapat". Sayfayı açmak reklam göstermez.
+- [ ] Sandbox: oyun ortasında boş Çekiç'e dokun, küçük paketi al → sayfa kapanır, hediye kutusu ve "Paket
+      eklendi" yazısı; çubukta hemen 3 Çekiç; bir hamle yap, 3 Çekiç kalır, oyuna devam et.
+- [ ] Gerçek reklamla sayfadaki "+1 Çekiç": reklam yalnızca bu dokunuşla açılır, kapanınca sayfa kapanır ve
+      Çekiç oyunda hemen 1 olur, sonraki hamlede kalır. Reklam açılamazsa "Şu an hazır değil…" ve sayfa açık
+      kalır. Günün 3 hakkı bitince satır görünmez.
+- [ ] Sayfadan Premium al → sayfa kapanır, "Premium sende" oyunun üstünde açılır, hoş geldin hediyesi (+5)
+      bu oyunun çubuğuna gelir. Premium sahibi "Yer kalmadı" panelinde hakkı varken "+1 Çekiç" (taçlı PREMIUM
+      rozetli) satırına dokununca güçlendirici hemen gelir, sayfa açılmaz, reklam yok.
+- [ ] Günlük bulmacada güçlendirici yok (çubukta kural yazısı); öğreticide sayfa açılmaz.
 
 ## Erişilebilirlik
 - [ ] VoiceOver / TalkBack: ızgara hücreleri, bloklar, güçlendiriciler, skor okunuyor.
@@ -128,6 +144,10 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] VoiceOver / TalkBack, Mağaza paketleri: "Küçük paket, her birinden 3, tanesi ₺2,22", düğme "Küçük paket,
       Satın al, ₺19,99"; büyük pakette etiket de okunur ("…, En avantajlı"). Envanter: "Yenile, 3 adet. Eldeki
       blokları yeni bir elle değiştirir."
+- [ ] VoiceOver / TalkBack, oyun içi: boş çubuk yuvası "Çekiç: kalmadı. Daha fazlası için dokun." diye okunur
+      ve çift dokunuşla sayfayı açar. Sayfada "+1 Çekiç, reklam gösterilir. Bugün 3 hak kaldı" (Premium'da
+      "…, Premium ile anında. …"), başlık "Çekiç bitti" başlık olarak; Premium satırı "Harf Kombo Premium, Satın
+      al, ₺…". "Yer kalmadı" panelinde satırlar "Joker, 1 adet. …" ya da "Çekiç: kalmadı. …" ve açıklamayla.
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).

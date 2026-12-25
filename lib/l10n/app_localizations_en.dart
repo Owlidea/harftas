@@ -1280,6 +1280,31 @@ class L10nEn extends L10n {
   String get rewardNotReady => 'Not ready yet. Try again in a moment.';
 
   @override
+  String refillTitle(String name) {
+    return 'Out of $name';
+  }
+
+  @override
+  String refillGift(int n, String name) {
+    return 'Your daily gift is ready: +$n $name';
+  }
+
+  @override
+  String refillFreeLeft(int n) {
+    return '$n left today';
+  }
+
+  @override
+  String refillPremium(int n) {
+    return 'Premium: every bonus instantly, $n free power-ups a day';
+  }
+
+  @override
+  String a11yPowerupEmpty(String name) {
+    return '$name: none left. Tap to get more.';
+  }
+
+  @override
   String get wordLanguage => 'Word language';
 
   @override

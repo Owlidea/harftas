@@ -33,6 +33,7 @@ abstract final class AnalyticsEvent {
   static const packHistoryMissing = 'pack_history_missing'; // a bought pack the history never listed, granted anyway
   static const premiumWelcome = 'premium_welcome'; // Premium's one-time welcome gift was given
   static const premiumRevoked = 'premium_revoked'; // the store says Premium was refunded
+  static const offerOpened = 'iap_offer_opened'; // the player opened an in-game offer: {entry, type}
 }
 
 class ConsoleAnalytics implements Analytics {

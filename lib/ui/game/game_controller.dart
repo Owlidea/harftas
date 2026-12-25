@@ -390,6 +390,14 @@ class GameController extends ChangeNotifier {
 
   // ---------------------------------------------------------- powerups
 
+  /// Set by the game screen: in a classic game the player tapped [type],
+  /// which none are left of (its slot, or its row on the stuck panel). The
+  /// screen opens the refill sheet and returns true, or returns false when
+  /// the sheet would have nothing to offer. Unset (the tutorial), or false,
+  /// the tap only says none are left. The daily puzzle never asks: it has no
+  /// power-ups (karar 15).
+  bool Function(PowerupType type)? onNeedPowerup;
+
   void tapPowerup(PowerupType t) {
     if (inputLocked) return;
     if (state.mode == GameMode.daily) {
@@ -398,6 +406,13 @@ class GameController extends ChangeNotifier {
       return;
     }
     if (state.powerup(t) <= 0) {
+      // Never while a piece is dragged; only the player's tap opens it.
+      if (!tutorial && phase != UiPhase.dragging && (onNeedPowerup?.call(t) ?? false)) {
+        // Asking for another power-up drops a target being picked.
+        if (phase == UiPhase.pickHammerCell || phase == UiPhase.pickJokerCell) phase = _phaseFor(state);
+        notifyListeners();
+        return;
+      }
       toasts.add(const TextToast(TextToastKind.noPowerupLeft));
       notifyListeners();
       return;

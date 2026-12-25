@@ -2175,6 +2175,36 @@ abstract class L10n {
   /// **'Şu an hazır değil. Birazdan tekrar dene.'**
   String get rewardNotReady;
 
+  /// Title of the in-game refill sheet, opened by tapping a power-up the player has none of in a classic game (the empty slot, or its row on the 'no room left' panel). {name} is the power-up.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} bitti'**
+  String refillTitle(String name);
+
+  /// Button on the in-game refill sheet when today's free gift is still unopened: it opens the gift right there, adding {n} of the power-up {name} (1, or 2 for Premium owners) to the running game. A no-break space keeps '+{n} {name}' on one line.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hediyen hazır: +{n} {name}'**
+  String refillGift(int n, String name);
+
+  /// Small line under the refill sheet's '+1 {name}' control: how many of today's free power-ups are left (3 a day, shared with the Shop, for everyone). The control carries the ad badge, or the Premium badge for owners.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün {n} hak kaldı'**
+  String refillFreeLeft(int n);
+
+  /// One-line Harf Kombo Premium offer on the in-game refill sheet, next to its price; bought right there. {n} is the daily free power-up cap (3).
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium: her bonus anında, günde {n} ücretsiz güçlendirici'**
+  String refillPremium(int n);
+
+  /// Screen-reader label of an empty power-up slot in a classic game: none are left, and a tap opens the refill sheet.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name}: kalmadı. Daha fazlası için dokun.'**
+  String a11yPowerupEmpty(String name);
+
   /// No description provided for @wordLanguage.
   ///
   /// In tr, this message translates to:

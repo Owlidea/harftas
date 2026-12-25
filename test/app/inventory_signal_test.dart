@@ -22,9 +22,9 @@ import 'package:harfblok/services/ads_service.dart';
 import 'package:harfblok/services/crash_reporter.dart';
 import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
-import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/board_view.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
+import 'package:harfblok/ui/game/refill_sheet.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -593,15 +593,17 @@ void main() {
       final c = await play(tester, m.savedClassic!);
       expect(c.phase, UiPhase.stuck);
       expect(find.text(_l.stuckTitle), findsOneWidget);
-      Finder row(String name, int n) => find.widgetWithText(SecondaryButton, '$name · $n');
-      expect(tester.widget<SecondaryButton>(row(_l.powerupHammer, 0)).onPressed, isNull);
+      Finder row(String name, int n) => find.widgetWithText(PowerupRow, '$name · $n');
+      // None left: the row offers more (the refill sheet) instead of a 0.
+      expect(find.widgetWithText(PowerupRow, '+ ${_l.powerupHammer}'), findsOneWidget);
+      expect(row(_l.powerupHammer, 0), findsNothing);
 
       m.addPowerup(PowerupType.hammer);
       await tester.pump();
       expect(c.phase, UiPhase.stuck, reason: 'still stuck: a grant moves no tile');
       expect(row(_l.powerupJoker, 1), findsOneWidget);
       final hammer = row(_l.powerupHammer, 1);
-      expect(tester.widget<SecondaryButton>(hammer).onPressed, isNotNull, reason: 'the row can be used now');
+      expect(tester.widget<PowerupRow>(hammer).onTap, isNotNull, reason: 'the row can be used now');
 
       await tester.tap(hammer);
       await tester.pump();

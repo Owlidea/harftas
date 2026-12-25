@@ -1244,6 +1244,31 @@ class L10nTr extends L10n {
   String get rewardNotReady => 'Şu an hazır değil. Birazdan tekrar dene.';
 
   @override
+  String refillTitle(String name) {
+    return '$name bitti';
+  }
+
+  @override
+  String refillGift(int n, String name) {
+    return 'Günlük hediyen hazır: +$n $name';
+  }
+
+  @override
+  String refillFreeLeft(int n) {
+    return 'Bugün $n hak kaldı';
+  }
+
+  @override
+  String refillPremium(int n) {
+    return 'Premium: her bonus anında, günde $n ücretsiz güçlendirici';
+  }
+
+  @override
+  String a11yPowerupEmpty(String name) {
+    return '$name: kalmadı. Daha fazlası için dokun.';
+  }
+
+  @override
   String get wordLanguage => 'Kelime dili';
 
   @override
