@@ -234,7 +234,7 @@
   "tutorialStart": "Start playing",
 
   "notifAskTitle": "Don't miss the Daily Puzzle",
-  "notifAskBody": "Can we let you know, at most once a day, when a new puzzle is ready or your streak is about to end?",
+  "notifAskBody": "Can we let you know when a new puzzle is ready or your streak is about to end?",
   "notifAllow": "Notify me",
   "notifDeny": "Not now",
   "notifDailyTitle": "The Daily Puzzle is ready",

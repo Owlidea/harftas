@@ -1182,7 +1182,7 @@ abstract class L10n {
   /// No description provided for @notifAskBody.
   ///
   /// In tr, this message translates to:
-  /// **'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken günde en fazla bir kez haber verelim mi?'**
+  /// **'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken haber verelim mi?'**
   String get notifAskBody;
 
   /// No description provided for @notifAllow.

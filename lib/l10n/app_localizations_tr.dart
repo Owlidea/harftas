@@ -632,8 +632,7 @@ class L10nTr extends L10n {
   String get notifAskTitle => 'Günlük bulmacayı kaçırma';
 
   @override
-  String get notifAskBody =>
-      'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken günde en fazla bir kez haber verelim mi?';
+  String get notifAskBody => 'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken haber verelim mi?';
 
   @override
   String get notifAllow => 'Haber ver';

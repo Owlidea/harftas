@@ -234,7 +234,7 @@
   "tutorialStart": "Los geht's",
 
   "notifAskTitle": "Verpass kein Tagesrätsel",
-  "notifAskBody": "Dürfen wir dir höchstens einmal am Tag Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?",
+  "notifAskBody": "Dürfen wir dir Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?",
   "notifAllow": "Benachrichtigen",
   "notifDeny": "Nicht jetzt",
   "notifDailyTitle": "Das Tagesrätsel ist da",

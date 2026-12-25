@@ -651,8 +651,7 @@ class L10nEn extends L10n {
   String get notifAskTitle => 'Don\'t miss the Daily Puzzle';
 
   @override
-  String get notifAskBody =>
-      'Can we let you know, at most once a day, when a new puzzle is ready or your streak is about to end?';
+  String get notifAskBody => 'Can we let you know when a new puzzle is ready or your streak is about to end?';
 
   @override
   String get notifAllow => 'Notify me';

@@ -657,7 +657,7 @@ class L10nDe extends L10n {
 
   @override
   String get notifAskBody =>
-      'Dürfen wir dir höchstens einmal am Tag Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?';
+      'Dürfen wir dir Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?';
 
   @override
   String get notifAllow => 'Benachrichtigen';

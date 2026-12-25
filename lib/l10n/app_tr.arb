@@ -235,7 +235,7 @@
   "tutorialStart": "Oynamaya başla",
 
   "notifAskTitle": "Günlük bulmacayı kaçırma",
-  "notifAskBody": "Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken günde en fazla bir kez haber verelim mi?",
+  "notifAskBody": "Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken haber verelim mi?",
   "notifAllow": "Haber ver",
   "notifDeny": "Şimdi değil",
   "notifDailyTitle": "Günlük bulmaca hazır",
