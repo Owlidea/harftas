@@ -1296,4 +1296,16 @@ class L10nDe extends L10n {
   String unlockStreakDays(int n) {
     return '$n Tage Serie';
   }
+
+  @override
+  String get praise6 => 'Super!';
+
+  @override
+  String get praise7 => 'Fantastisch!';
+
+  @override
+  String get praise8 => 'Legendär!';
+
+  @override
+  String get newWordTag => 'Neu';
 }

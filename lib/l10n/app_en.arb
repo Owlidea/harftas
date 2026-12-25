@@ -469,5 +469,14 @@
   "aboutDictionaryEn": "English dictionary: derived from the SCOWL (© Kevin Atkinson) and 12dicts (Alan Beale) word lists. Details on the licenses page.",
   "aboutDictionaryDe": "German dictionary: derived from the german-wordlist word list (enz, CC0); common words from FrequencyWords (Hermit Dave, CC BY-SA 4.0). Details on the licenses page.",
   "unlockStreakDays": "{n}-day streak",
-  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}}
+  "@unlockStreakDays": {"placeholders": {"n": {"type": "int"}}},
+
+  "praise6": "Great!",
+  "@praise6": {"description": "Short praise in a small tag over a 6-letter word as it pops on the board."},
+  "praise7": "Amazing!",
+  "@praise7": {"description": "Short praise in a small tag over a 7-letter word as it pops on the board."},
+  "praise8": "Legendary!",
+  "@praise8": {"description": "Short praise in a small tag over an 8-letter word (the longest possible) as it pops on the board."},
+  "newWordTag": "New",
+  "@newWordTag": {"description": "Small tag over a word the player has never built before (not yet in the Word Book), as it pops on the board. Drawn in capitals; one short word."}
 }

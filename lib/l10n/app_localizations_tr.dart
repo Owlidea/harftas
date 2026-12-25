@@ -1253,4 +1253,16 @@ class L10nTr extends L10n {
   String unlockStreakDays(int n) {
     return '$n gün seri';
   }
+
+  @override
+  String get praise6 => 'Harika!';
+
+  @override
+  String get praise7 => 'Muhteşem!';
+
+  @override
+  String get praise8 => 'Efsane!';
+
+  @override
+  String get newWordTag => 'Yeni';
 }

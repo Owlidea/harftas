@@ -80,8 +80,15 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
       _rendererStyle = style.id;
     }
     final route = ModalRoute.of(context);
+    final l = L10n.of(context);
     c
       ..palette = p
+      ..wordFx = WordFxStrings(
+        praise6: l.praise6,
+        praise7: l.praise7,
+        praise8: l.praise8,
+        newWord: upperUi(context, l.newWordTag),
+      )
       ..reduceMotion = context.reduceMotion
       // Not current once popped (even while it slides away) or covered.
       ..onScreen = () => mounted && (route?.isCurrent ?? true);
@@ -445,9 +452,11 @@ class _Hud extends StatelessWidget {
           valueListenable: controller.frame,
           builder: (context, _, _) {
             final v = controller.displayedScore.round();
+            final words = controller.moveWordsA11y;
             return Semantics(
               liveRegion: true,
-              label: l.a11yScore(s.score),
+              // A move that built words says them first: 'kar, +12. Skor 130'.
+              label: words == null ? l.a11yScore(s.score) : '$words. ${l.a11yScore(s.score)}',
               excludeSemantics: true,
               child: Text(
                 '$v',

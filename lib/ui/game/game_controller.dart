@@ -102,11 +102,123 @@ enum TextToastKind {
 
 /// Floating label (word score, combo, board clear).
 class ScorePopup {
-  ScorePopup(this.painter, this.at, this.startMs, {this.big = false});
+  ScorePopup(this.painter, this.at, this.startMs, {this.big = false, this.outline});
   final TextPainter painter;
   final Offset at; // board-local
   final double startMs;
   final bool big;
+
+  /// The same text stroked in the board colour, painted under [painter] so
+  /// it reads on tiles of any colour (1.2).
+  final TextPainter? outline;
+}
+
+/// The small tag above a [WordLabel].
+enum WordTag { praise6, praise7, praise8, newWord }
+
+/// What a [WordTag] says, in the UI language. The game screen sets it as it
+/// does the palette.
+class WordFxStrings {
+  const WordFxStrings({required this.praise6, required this.praise7, required this.praise8, required this.newWord});
+
+  final String praise6;
+  final String praise7;
+  final String praise8;
+
+  /// Already upper-cased by the UI language's rules ('YENİ').
+  final String newWord;
+
+  String of(WordTag tag) => switch (tag) {
+    WordTag.praise6 => praise6,
+    WordTag.praise7 => praise7,
+    WordTag.praise8 => praise8,
+    WordTag.newWord => newWord,
+  };
+}
+
+/// A word a move built, shown in a pill as it pops (1.2), with an optional
+/// [tag] above it. Everything is worked out once per move: the board only
+/// scales the pills in, holds them and fades them out by [endMs]. Rects are
+/// board-local.
+class WordLabel {
+  WordLabel({
+    required this.word,
+    required this.isNew,
+    required this.wordText,
+    required this.pill,
+    required this.pillColor,
+    required this.anchor,
+    required this.startMs,
+    required this.endMs,
+    this.tag,
+    this.tagText,
+    this.badge,
+    this.badgeColor,
+  });
+
+  /// In board letters.
+  final String word;
+
+  /// Never built before: neither in the Kelime Defteri nor earlier in this
+  /// game.
+  final bool isNew;
+  final WordTag? tag;
+
+  final TextPainter wordText;
+  final Rect pill;
+  final Color pillColor;
+
+  /// The tag's text and pill, when the screen gave its strings.
+  final TextPainter? tagText;
+  final Rect? badge;
+  final Color? badgeColor;
+
+  /// Where the pills grow from: the point nearest the word.
+  final Offset anchor;
+  final double startMs;
+
+  /// A later move shortens it, so the label makes way.
+  double endMs;
+
+  static const double popInMs = 120;
+  static const double tagDelayMs = 50;
+  static const double fadeMs = 160;
+
+  /// Up to this many of a move's longest words get a label.
+  static const int maxPerMove = 3;
+
+  /// The pill's scale [now], popping in with an overshoot ([tag]: the tag
+  /// follows a moment later).
+  double scale(double now, {bool tag = false}) =>
+      Curves.easeOutBack.transform(((now - startMs - (tag ? tagDelayMs : 0)) / popInMs).clamp(0, 1).toDouble());
+
+  /// Opacity of the whole label [now]: it fades out by [endMs], and with
+  /// [reduceMotion] also fades in instead of scaling.
+  double opacity(double now, {required bool reduceMotion}) {
+    final out = ((endMs - now) / fadeMs).clamp(0, 1).toDouble();
+    return reduceMotion ? math.min(out, ((now - startMs) / popInMs).clamp(0, 1).toDouble()) : out;
+  }
+
+  void dispose() {
+    wordText.dispose();
+    tagText?.dispose();
+  }
+
+  /// [pill], or a shade of it that keeps 4.5:1 against [text] (the orange
+  /// colour-blind highlight is too light for white text).
+  static Color legible(Color pill, Color text) {
+    final target = text.computeLuminance() > 0.5 ? const Color(0xFF000000) : const Color(0xFFFFFFFF);
+    var c = pill;
+    for (var i = 0; i < 10 && _contrast(c, text) < 4.5; i++) {
+      c = Color.lerp(c, target, 0.08)!;
+    }
+    return c;
+  }
+
+  static double _contrast(Color a, Color b) {
+    final la = a.computeLuminance(), lb = b.computeLuminance();
+    return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+  }
 }
 
 /// A sprite-sheet effect playing on the board canvas (tile pop, dust puff,
@@ -127,6 +239,11 @@ class ComboFx {
   final double startMs;
 
   static const double durationMs = 900;
+
+  /// The burst's size for [count] words: bigger with every extra word. The
+  /// numeral is [numeralScale] of it (before its pop and wobble).
+  static double sizeFor(int count, double cell) => cell * (3.0 + 0.55 * math.min(count - 2, 3));
+  static const double numeralScale = 0.72;
 }
 
 /// A one-shot sprite sheet played by the game screen above everything.
@@ -236,6 +353,17 @@ class GameController extends ChangeNotifier {
   int scoreTo;
   double scoreAt = _never;
   final List<ScorePopup> popups = [];
+
+  /// The words popping now, longest first (see [WordLabel]).
+  final List<WordLabel> wordLabels = [];
+
+  /// What the score's live region says for the last move besides the score:
+  /// its words and their points ('kar, kare, +24'). Null when it built none.
+  String? moveWordsA11y;
+
+  /// Words built earlier in this game, for 'Yeni'. Null until first needed:
+  /// a resumed game replays its history for them.
+  Set<String>? _seenWords;
   double shakeAt = _never;
   double shakeAmp = 0;
   final ParticlePool particles = ParticlePool();
@@ -281,6 +409,9 @@ class GameController extends ChangeNotifier {
 
   set palette(Palette p) => _palette = p;
 
+  /// The tags' texts; without them labels carry no tag.
+  WordFxStrings? wordFx;
+
   // ------------------------------------------------------------- frames
 
   bool get animating =>
@@ -289,6 +420,7 @@ class GameController extends ChangeNotifier {
       dragPiece != null ||
       returningPiece != null ||
       popups.isNotEmpty ||
+      wordLabels.isNotEmpty ||
       boardFx.isNotEmpty ||
       comboFx != null;
 
@@ -298,6 +430,11 @@ class GameController extends ChangeNotifier {
     particles.update(dt);
     final now = nowMs;
     popups.removeWhere((p) => now - p.startMs > Motion.scoreFloat.inMilliseconds + 400);
+    wordLabels.removeWhere((w) {
+      if (now < w.endMs) return false;
+      w.dispose();
+      return true;
+    });
     boardFx.removeWhere((f) => now - f.startMs > f.sheet.grid.durationMs);
     final cf = comboFx;
     if (cf != null && now - cf.startMs > ComboFx.durationMs) comboFx = null;
@@ -622,6 +759,11 @@ class GameController extends ChangeNotifier {
   void playEntrance() {
     handDealtAt = nowMs;
     _animUntil = nowMs + Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds + 50;
+    // A resumed game replays its history for the words it built: once the
+    // screen and the hand are in, not in the move that first needs them.
+    if (!tutorial && _seenWords == null && _state.actions.isNotEmpty && !_state.isOver) {
+      _at(_animUntil + Motion.screen.inMilliseconds, () => _seenIn(_state));
+    }
   }
 
   void reset(GameState s) {
@@ -636,6 +778,9 @@ class GameController extends ChangeNotifier {
     clearAt.fillRange(0, 64, _never);
     scoreFrom = scoreTo = s.score;
     popups.clear();
+    _clearWordLabels();
+    moveWordsA11y = null;
+    _seenWords = s.actions.isEmpty ? <String>{} : null;
     particles.clear();
     boardFx.clear();
     comboFx = null;
@@ -699,6 +844,15 @@ class GameController extends ChangeNotifier {
     var end = t0 + (placedCells > 0 || events.any((e) => e is JokerPlaced) ? Motion.settle.inMilliseconds : 0);
     final hiStart = t0 + Motion.settle.inMilliseconds;
     final popStart = hiStart + Motion.wordHighlight.inMilliseconds;
+
+    // The last move's words make way, and these are news or not.
+    for (final w in wordLabels) {
+      w.endMs = math.min(w.endMs, t0 + WordLabel.fadeMs);
+    }
+    final fresh = _freshWords(before, hits);
+    moveWordsA11y = hits.isEmpty
+        ? null
+        : '${[for (final h in hits) _spoken(h.word)].join(', ')}, +${score?.score.wordPoints ?? 0}';
 
     // Rendered sprite effects (optional art, see FxArt); none with reduced motion.
     void fx(String name, int cell, double cells, double startMs) {
@@ -785,6 +939,8 @@ class GameController extends ChangeNotifier {
         final semis = steps[math.min(streak - 2, steps.length - 1)];
         _at(popStart + 120, () => app.services.audio.play(SoundId.streakUp, pitch: math.pow(2, semis / 12).toDouble()));
       }
+      // A word never built before chimes softly as it pops.
+      if (_longest(hits).any(fresh.contains)) _at(popStart, () => _feedback(SoundId.missionDone, null, volume: 0.4));
       if ((score?.score.clearBonus ?? 0) > 0) {
         _at(end, () {
           _feedback(SoundId.boardClear, HapticKind.success);
@@ -821,9 +977,8 @@ class GameController extends ChangeNotifier {
           }
         }
         final at = Offset(cx / n, cy / n);
-        popups.add(
-          ScorePopup(_label('+${score?.score.wordPoints ?? 0}', pal.ink, g.cell * 0.62), at, popStart, big: true),
-        );
+        final firstPopup = popups.length;
+        popups.add(_popup('+${score?.score.wordPoints ?? 0}', pal.ink, g.cell * 0.62, at, popStart, pal, big: true));
         if (combo >= 2) {
           final art = !reduceMotion && FxArt.sheet(FxArt.comboBurst) != null && FxArt.sheet(FxArt.comboNums) != null;
           if (art) {
@@ -837,15 +992,14 @@ class GameController extends ChangeNotifier {
             );
           } else {
             popups.add(
-              ScorePopup(_label('×$combo', pal.highlight, g.cell * 0.46), at + Offset(0, g.cell * 0.7), popStart + 80),
+              _popup('×$combo', pal.highlight, g.cell * 0.46, at + Offset(0, g.cell * 0.7), popStart + 80, pal),
             );
           }
         }
         if ((score?.score.clearBonus ?? 0) > 0) {
-          popups.add(
-            ScorePopup(_label('+100', pal.success, g.cell * 0.7), g.rect.size.center(Offset.zero), end, big: true),
-          );
+          popups.add(_popup('+100', pal.success, g.cell * 0.7, g.rect.size.center(Offset.zero), end, pal, big: true));
         }
+        _addWordLabels(hits, fresh, popups.sublist(firstPopup), hiStart, popStart, g, pal);
       }
     }
 
@@ -1049,6 +1203,223 @@ class GameController extends ChangeNotifier {
     textDirection: TextDirection.ltr,
   )..layout();
 
+  /// A score popup over an outline in the board colour, [_outlineWidth] of
+  /// the font size wide outside the letters, so '+N' reads on light tiles in
+  /// dark mode too.
+  ScorePopup _popup(String text, Color color, double size, Offset at, double startMs, Palette pal, {bool big = false}) {
+    final outline = TextPainter(
+      text: TextSpan(
+        text: text,
+        style: TextStyle(
+          fontSize: size,
+          fontWeight: FontWeight.w800,
+          height: 1,
+          fontFamily: 'AppFont',
+          foreground: Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2 * _outlineWidth * size
+            ..strokeJoin = StrokeJoin.round
+            ..color = pal.board,
+        ),
+      ),
+      textDirection: TextDirection.ltr,
+    )..layout();
+    return ScorePopup(_label(text, color, size), at, startMs, big: big, outline: outline);
+  }
+
+  /// See [_popup].
+  static const double _outlineWidth = 0.08;
+
+  // ------------------------------------------------------------ words
+
+  /// The move's words never built before: in neither the Kelime Defteri nor
+  /// this game so far. From now on all of them count as seen. The tutorial
+  /// has no news.
+  Set<WordHit> _freshWords(GameState before, List<WordHit> hits) {
+    if (tutorial || hits.isEmpty) return const {};
+    final book = app.wordbookFor(before.language).entries;
+    final seen = _seenIn(before);
+    return {
+      for (final h in hits)
+        if (seen.add(h.word) && !book.containsKey(h.word)) h,
+    };
+  }
+
+  /// The words built in [s] so far (a replay of its history, done once).
+  Set<String> _seenIn(GameState s) {
+    final known = _seenWords;
+    if (known != null) return known;
+    var words = <String>{};
+    if (s.actions.isNotEmpty) {
+      try {
+        words = {for (final w in app.summarize(s).words) w.word};
+      } catch (e, st) {
+        app.services.crash.record(e, st, reason: 'words of a resumed game');
+      }
+    }
+    return _seenWords = words;
+  }
+
+  /// Whether [word] would be news now (see [WordLabel.isNew]).
+  @visibleForTesting
+  bool isNewWord(String word) =>
+      !tutorial && !app.wordbookFor(_state.language).entries.containsKey(word) && !_seenIn(_state).contains(word);
+
+  /// The [WordLabel.maxPerMove] longest of [hits], longest first, in reading
+  /// order on a tie.
+  static List<WordHit> _longest(List<WordHit> hits) {
+    final order = List.generate(hits.length, (i) => i)
+      ..sort((a, b) => hits[a].length != hits[b].length ? hits[b].length - hits[a].length : a - b);
+    return [for (final i in order.take(WordLabel.maxPerMove)) hits[i]];
+  }
+
+  /// [word] as a screen reader should say it: lower case by the rules of
+  /// the game's word language (all capitals may be spelled out).
+  String _spoken(String word) =>
+      _state.language == WordLanguage.turkish.code ? TurkishText.toLower(word) : word.toLowerCase();
+
+  /// Labels for the move's longest words (see [WordLabel]). The longest one
+  /// is praised from 6 letters on; otherwise a word never built before is
+  /// tagged 'Yeni'. Each sits above its word, or below it when the top of
+  /// the board is in the way, and stays on the board, clear of the other
+  /// labels and of the words they belong to; if it can, also of the score
+  /// popups rising meanwhile ([moving]) and the combo numeral, and then of
+  /// the other words.
+  void _addWordLabels(
+    List<WordHit> hits,
+    Set<WordHit> fresh,
+    List<ScorePopup> moving,
+    double startMs,
+    double popStart,
+    BoardGeometry g,
+    Palette pal,
+  ) {
+    final ranked = _longest(hits);
+    final cell = g.cell;
+    final bounds = (Offset.zero & g.rect.size).deflate(cell * 0.08);
+    final cf = comboFx;
+    final scores = [
+      for (final p in moving) _popupPath(p, g),
+      if (cf != null && cf.startMs > startMs)
+        Rect.fromCenter(
+          center: cf.center,
+          width: ComboFx.sizeFor(cf.count, cell) * ComboFx.numeralScale * 1.1,
+          height: ComboFx.sizeFor(cf.count, cell) * ComboFx.numeralScale * 1.1,
+        ),
+    ];
+    final hard = <Rect>[];
+    final labeled = <WordHit>{};
+    final pillColor = WordLabel.legible(pal.highlight, pal.onAccent);
+    for (final h in ranked) {
+      final tag = identical(h, ranked.first) && h.length >= 6
+          ? (h.length >= 8 ? WordTag.praise8 : (h.length == 7 ? WordTag.praise7 : WordTag.praise6))
+          : (fresh.contains(h) ? WordTag.newWord : null);
+      final tagString = tag == null ? null : wordFx?.of(tag);
+      final wordText = _label(h.word, pal.onAccent, cell * 0.42);
+      final tagText = tagString == null ? null : _label(tagString, pal.background, cell * 0.28);
+      final pillSize = Size(wordText.width + cell * 0.4, wordText.height + cell * 0.2);
+      final badgeSize = tagText == null ? null : Size(tagText.width + cell * 0.28, tagText.height + cell * 0.12);
+      // The tag overlaps the pill's top padding only, never the letters.
+      final lift = badgeSize == null ? 0.0 : badgeSize.height - cell * 0.04;
+      final block = Size(math.max(pillSize.width, badgeSize?.width ?? 0), pillSize.height + lift);
+      final word = _wordRect(h, g);
+      labeled.add(h);
+      hard.add(word);
+      final others = [
+        for (final o in hits)
+          if (!labeled.contains(o)) _wordRect(o, g),
+      ];
+      final spot = _labelSpot(h, block, g, bounds, [hard, scores, others]);
+      hard.add(spot.inflate(g.gap / 2));
+      wordLabels.add(
+        WordLabel(
+          word: h.word,
+          isNew: fresh.contains(h),
+          tag: tag,
+          wordText: wordText,
+          pill: Rect.fromLTWH(
+            spot.center.dx - pillSize.width / 2,
+            spot.bottom - pillSize.height,
+            pillSize.width,
+            pillSize.height,
+          ),
+          pillColor: pillColor,
+          tagText: tagText,
+          badge: badgeSize == null
+              ? null
+              : Rect.fromLTWH(spot.center.dx - badgeSize.width / 2, spot.top, badgeSize.width, badgeSize.height),
+          badgeColor: pal.ink,
+          anchor: Offset(
+            word.center.dx.clamp(spot.left, spot.right).toDouble(),
+            word.center.dy.clamp(spot.top, spot.bottom).toDouble(),
+          ),
+          startMs: startMs,
+          endMs: popStart + h.length * Motion.popPerLetter.inMilliseconds + 400,
+        ),
+      );
+    }
+  }
+
+  /// Where a label block of [size] goes for [h]: above it (an across word:
+  /// over its middle; a down word: over its top letter), a row higher, below
+  /// it, then further out in the cross direction. The first spot that,
+  /// moved onto the board, is clear of all the [obstacles]; else the first
+  /// clear of all but the last group, and so on; else the first spot.
+  static Rect _labelSpot(WordHit h, Size size, BoardGeometry g, Rect bounds, List<List<Rect>> obstacles) {
+    final first = g.cellRectIndex(h.cells.first), last = g.cellRectIndex(h.cells.last);
+    final across = h.direction == WordDirection.horizontal;
+    final cx = across ? (first.left + last.right) / 2 : first.center.dx;
+    final above = Rect.fromLTWH(cx - size.width / 2, first.top - g.gap - size.height, size.width, size.height);
+    final below = Rect.fromLTWH(cx - size.width / 2, last.bottom + g.gap, size.width, size.height);
+    final step = Offset(0, size.height + g.gap);
+    final candidates = <Rect>[above, above.shift(-step), below, below.shift(step)];
+    if (across) {
+      candidates.addAll([above.shift(-step * 2), below.shift(step * 2)]);
+    } else {
+      // Beside the top letter, then above it further to either side.
+      final beside = Rect.fromCenter(center: first.center, width: size.width, height: size.height);
+      final side = Offset(size.width / 2 + g.cell / 2 + g.gap, 0);
+      final wide = Offset(size.width + g.gap, 0);
+      candidates.addAll([beside.shift(side), beside.shift(-side), above.shift(wide), above.shift(-wide)]);
+    }
+    Rect onBoard(Rect r) => r.shift(
+      Offset(
+        r.left < bounds.left ? bounds.left - r.left : (r.right > bounds.right ? bounds.right - r.right : 0),
+        r.top < bounds.top ? bounds.top - r.top : (r.bottom > bounds.bottom ? bounds.bottom - r.bottom : 0),
+      ),
+    );
+    for (var n = obstacles.length; n > 0; n--) {
+      for (final c in candidates) {
+        final r = onBoard(c);
+        if (!obstacles.take(n).any((group) => group.any(r.overlaps))) return r;
+      }
+    }
+    return onBoard(above);
+  }
+
+  /// The cells of [h].
+  static Rect _wordRect(WordHit h, BoardGeometry g) =>
+      g.cellRectIndex(h.cells.first).expandToInclude(g.cellRectIndex(h.cells.last));
+
+  /// All the board a score popup covers as it rises (see the board painter).
+  Rect _popupPath(ScorePopup p, BoardGeometry g) {
+    final rise = (reduceMotion ? 0.3 : 1.0) * g.cell * 0.9;
+    final s = p.painter.size;
+    return Rect.fromLTRB(
+      p.at.dx - s.width / 2,
+      p.at.dy - s.height / 2 - rise,
+      p.at.dx + s.width / 2,
+      p.at.dy + s.height / 2,
+    );
+  }
+
+  void _clearWordLabels() {
+    for (final w in wordLabels) {
+      w.dispose();
+    }
+    wordLabels.clear();
+  }
+
   void _logAnalytics(GameAction a, MoveSummary m) {
     final an = app.services.analytics;
     if (a is PlaceAction) an.log(AnalyticsEvent.move, {'placed_cells': m.placedCells, 'words': m.words.length});
@@ -1066,6 +1437,7 @@ class GameController extends ChangeNotifier {
     for (final t in _timers) {
       t.cancel();
     }
+    _clearWordLabels();
     frame.dispose();
     super.dispose();
   }

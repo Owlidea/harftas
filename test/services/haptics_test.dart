@@ -126,9 +126,13 @@ Offset _aim(GameController c, int i, int x, int y) {
 /// Below the board, where the tray is.
 Offset _tray(GameController c) => Offset(c.geometry!.rect.center.dx, c.geometry!.rect.bottom + 120);
 
-/// Today's one mission: a word of 3 letters or more.
-void _missionAtHand(AppModel m) =>
-    m.profile.missions = [const Mission(type: MissionType.wordsOfLength, tier: MissionTier.easy, target: 1, length: 3)];
+/// Today's one mission: a word of 3 letters or more. KAR, which finishes it,
+/// is in the Kelime Defteri already: a word never built before chimes as well
+/// (test/ui/word_label_test.dart), and these tests listen for the mission.
+void _missionAtHand(AppModel m) {
+  m.profile.missions = [const Mission(type: MissionType.wordsOfLength, tier: MissionTier.easy, target: 1, length: 3)];
+  m.wordbookFor('tr').add('KAR', 4, m.today);
+}
 
 /// Places the R of hand slot 0 after K A with the player's two taps.
 void _playR(GameController c) {

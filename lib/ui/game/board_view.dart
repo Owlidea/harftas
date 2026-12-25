@@ -261,8 +261,7 @@ class _BoardPainter extends CustomPainter {
       final ms = now - combo.startMs;
       if (ms >= 0 && ms < ComboFx.durationMs) {
         final t = ms / ComboFx.durationMs;
-        // Bigger with every extra word.
-        final size = g.cell * (3.0 + 0.55 * math.min(combo.count - 2, 3));
+        final size = ComboFx.sizeFor(combo.count, g.cell);
         final frame = burst.frameAt(ms);
         if (frame >= 0) {
           canvas.drawImageRect(
@@ -274,7 +273,7 @@ class _BoardPainter extends CustomPainter {
         }
         final grow = Curves.easeOutBack.transform((t / 0.3).clamp(0, 1).toDouble());
         final fade = t < 0.72 ? 1.0 : 1 - (t - 0.72) / 0.28;
-        final n = size * 0.72 * grow * (1 + 0.04 * math.sin(t * 22));
+        final n = size * ComboFx.numeralScale * grow * (1 + 0.04 * math.sin(t * 22));
         _fx.color = Color.fromRGBO(255, 255, 255, fade.clamp(0, 1).toDouble());
         canvas.drawImageRect(
           nums.image,
@@ -286,6 +285,8 @@ class _BoardPainter extends CustomPainter {
       }
     }
 
+    _paintWordLabels(canvas, g, now);
+
     for (final pop in c.popups) {
       final t = (now - pop.startMs) / Motion.scoreFloat.inMilliseconds;
       if (t < 0 || t > 1) continue;
@@ -293,9 +294,66 @@ class _BoardPainter extends CustomPainter {
       final alpha = t < 0.7 ? 1.0 : 1 - (t - 0.7) / 0.3;
       final pos = pop.at - Offset(pop.painter.width / 2, pop.painter.height / 2 + rise);
       _layer.color = Color.fromRGBO(0, 0, 0, alpha);
-      canvas.saveLayer(pos & pop.painter.size, _layer);
+      // The outline reaches past the letters' box.
+      canvas.saveLayer((pos & pop.painter.size).inflate(pop.painter.height * 0.2), _layer);
+      pop.outline?.paint(canvas, pos);
       pop.painter.paint(canvas, pos);
       canvas.restore();
+    }
+  }
+
+  /// The words popping now ([WordLabel]): solid pills that scale in, hold
+  /// and fade out. The fade needs no layer: first the letters melt into
+  /// their pill (a veil of its own colour), then the pill fades.
+  void _paintWordLabels(Canvas canvas, BoardGeometry g, double now) {
+    final ring = g.cell * 0.05;
+    for (final w in c.wordLabels) {
+      if (now < w.startMs || now >= w.endMs) continue;
+      final o = w.opacity(now, reduceMotion: c.reduceMotion);
+      final grow = c.reduceMotion ? 1.0 : w.scale(now);
+      if (o <= 0 || grow <= 0) continue;
+      final pillA = math.min(1.0, 2 * o);
+      final textA = (2 * o - 1).clamp(0, 1).toDouble();
+      // The pill grows out of the word; the tag pops up from the pill's top.
+      final scaled = _scaleAbout(canvas, w.anchor, grow);
+      _pill(canvas, w.pill, w.pillColor, w.wordText, pillA, textA, ring);
+      final badge = w.badge, tag = w.tagText, color = w.badgeColor;
+      final pop = c.reduceMotion ? 1.0 : w.scale(now, tag: true);
+      if (badge != null && tag != null && color != null && pop > 0) {
+        final popped = _scaleAbout(canvas, badge.bottomCenter, pop);
+        _pill(canvas, badge, color, tag, pillA, textA, ring);
+        if (popped) canvas.restore();
+      }
+      if (scaled) canvas.restore();
+    }
+  }
+
+  /// Scales what follows by [scale] about [pivot]; true when the caller
+  /// must restore the canvas.
+  bool _scaleAbout(Canvas canvas, Offset pivot, double scale) {
+    if (scale == 1) return false;
+    canvas
+      ..save()
+      ..translate(pivot.dx, pivot.dy)
+      ..scale(scale)
+      ..translate(-pivot.dx, -pivot.dy);
+    return true;
+  }
+
+  /// One pill of a word label, ringed in the board colour so it stands out
+  /// on tiles. [textA] below 1 veils the text in the pill's own colour.
+  void _pill(Canvas canvas, Rect rect, Color color, TextPainter text, double pillA, double textA, double ring) {
+    final shape = RRect.fromRectAndRadius(rect, Radius.circular(rect.height / 2));
+    _paint.color = p.board.withValues(alpha: pillA);
+    canvas.drawDRRect(shape.inflate(ring), shape, _paint);
+    _paint.color = color.withValues(alpha: pillA);
+    canvas.drawRRect(shape, _paint);
+    if (textA > 0) {
+      text.paint(canvas, rect.center - Offset(text.width / 2, text.height / 2));
+      if (textA < 1) {
+        _paint.color = color.withValues(alpha: 1 - textA);
+        canvas.drawRRect(shape, _paint);
+      }
     }
   }
 

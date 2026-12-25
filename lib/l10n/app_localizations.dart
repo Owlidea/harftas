@@ -2198,6 +2198,30 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'{n} gün seri'**
   String unlockStreakDays(int n);
+
+  /// Short praise in a small tag over a 6-letter word as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harika!'**
+  String get praise6;
+
+  /// Short praise in a small tag over a 7-letter word as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Muhteşem!'**
+  String get praise7;
+
+  /// Short praise in a small tag over an 8-letter word (the longest possible) as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Efsane!'**
+  String get praise8;
+
+  /// Small tag over a word the player has never built before (not yet in the Word Book), as it pops on the board. Drawn in capitals; one short word.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni'**
+  String get newWordTag;
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

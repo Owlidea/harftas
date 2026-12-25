@@ -1289,4 +1289,16 @@ class L10nEn extends L10n {
   String unlockStreakDays(int n) {
     return '$n-day streak';
   }
+
+  @override
+  String get praise6 => 'Great!';
+
+  @override
+  String get praise7 => 'Amazing!';
+
+  @override
+  String get praise8 => 'Legendary!';
+
+  @override
+  String get newWordTag => 'New';
 }

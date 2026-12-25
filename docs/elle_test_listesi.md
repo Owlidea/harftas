@@ -10,6 +10,16 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
       kelime vurgusu ve "+N" etiketi; geçersiz bırakmada blok yay hareketiyle geri döner.
 - [ ] Bloğa dokun → seçili halka; ızgaraya dokun → yerleşir (erişilebilir yol).
 - [ ] Kelime patlaması: harfler sırayla patlar, puan süzülür, skor sayarak artar.
+- [ ] Kelime patlarken kelimenin kendisi bir hapın içinde belirir (1.2): kelimenin üstünde (en üst satırlarda altında),
+      tahtanın kenarında kesilmeden; harfler patlayınca kaybolur. "+N" ondan ayrı yükselir, hapın üstüne binmez.
+      Koyu temada "+N" açık karoların üstünde de okunur (tahta renginde çerçeve).
+- [ ] Kelime Defteri'nde olmayan bir kelimede hapın üstünde "YENİ" ("NEW", "NEU") etiketi ve hafif bir çınlama; aynı
+      kelime aynı oyunda yeniden kurulunca ikisi de yok. Hamlenin en uzun kelimesi 6, 7, 8 harfliyse "Harika!",
+      "Muhteşem!", "Efsane!" ("Great!/Amazing!/Legendary!", "Super!/Fantastisch!/Legendär!"). Kombo: en uzun en çok
+      3 kelime, haplar birbirinin üstüne binmez.
+- [ ] Açık, koyu ve renk körlüğü paletlerinde, Türkçe, İngilizce ve Almanca arayüzde hap yazısı okunur; hareketi azalt
+      açıkken haplar büyüyerek değil solarak gelir. Düşük seviye bir Android telefonda 3 kelimelik kombo takılmaz.
+- [ ] TalkBack / VoiceOver: kelime kuran hamlede skor kelimeyle okunur ("kar, +12. Skor 130").
 - [ ] Kombo ×2/×3: ayrı ses, daha çok parçacık, ×3'te hafif sarsıntı.
 - [ ] Izgara tamamen boşalınca +100 etiketi ve ses.
 - [ ] Yenile / Joker (hücre + harf seçici) / Çekiç; sayılar düşer; günlükte uyarı.
