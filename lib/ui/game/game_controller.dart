@@ -191,6 +191,11 @@ class GameController extends ChangeNotifier {
   ({int x, int y})? dragTarget;
   PlacementPreview? dragPreview;
 
+  /// Snap ticks closer together than this merge into one, so a fast drag
+  /// across the board does not buzz.
+  static const double snapGapMs = 45;
+  double _snapAt = _never;
+
   // Return-to-hand spring
   int? returningPiece;
   Offset returnFrom = Offset.zero;
@@ -262,6 +267,7 @@ class GameController extends ChangeNotifier {
     dragPointer = pointer;
     phase = UiPhase.dragging;
     _feedback(SoundId.pick, null);
+    _snap();
     _updateTarget();
     notifyListeners();
     return true;
@@ -312,6 +318,7 @@ class GameController extends ChangeNotifier {
       }
     }
     if (best != dragTarget) {
+      if (best != null) _snap();
       dragTarget = best;
       dragPreview = best == null ? null : engine.preview(state, i, best.x, best.y);
       final pv = dragPreview;
@@ -334,11 +341,29 @@ class GameController extends ChangeNotifier {
       returnFrom = dragPointer;
       returnAt = nowMs;
       phase = _phaseFor(state);
-      _feedback(SoundId.invalid, HapticKind.invalid);
+      // Let go over the board where it does not fit: a gentle no. Put back
+      // on the tray (or anywhere else) it just springs home: not a mistake.
+      if (_overBoard(dragPointer)) _feedback(SoundId.invalid, HapticKind.softInvalid, volume: 0.35);
       notifyListeners();
       return;
     }
     _apply(PlaceAction(i, target.x, target.y));
+  }
+
+  /// Whether the finger at [global] is over the board, give or take half a
+  /// cell.
+  bool _overBoard(Offset global) {
+    final g = geometry;
+    return g != null && g.rect.inflate(g.cell / 2).contains(global);
+  }
+
+  /// A tick as the dragged piece is picked up or snaps onto a new cell, at
+  /// most one per [snapGapMs].
+  void _snap() {
+    final now = nowMs;
+    if (now - _snapAt < snapGapMs) return;
+    _snapAt = now;
+    app.services.haptics.play(HapticKind.snap);
   }
 
   void cancelDrag() {
@@ -384,7 +409,7 @@ class GameController extends ChangeNotifier {
       selectedPiece = null;
       _apply(PlaceAction(sel, x, y));
     } else {
-      _feedback(SoundId.invalid, HapticKind.invalid);
+      _feedback(SoundId.invalid, HapticKind.warning);
     }
   }
 
@@ -695,7 +720,7 @@ class GameController extends ChangeNotifier {
       }
       if ((score?.score.clearBonus ?? 0) > 0) {
         _at(end, () {
-          _feedback(SoundId.boardClear, HapticKind.combo);
+          _feedback(SoundId.boardClear, HapticKind.success);
           if (!reduceMotion) {
             effects.add(const OverlayFx(AssetPaths.fxBoardClear));
             notifyListeners();
@@ -780,6 +805,14 @@ class GameController extends ChangeNotifier {
           toasts.add(LevelToast(l));
           if (!reduceMotion) effects.add(const OverlayFx(AssetPaths.fxLevelUp));
         }
+        // Its chime as the toast comes up, once the move has settled. Only a
+        // mission or the weekly goal pays XP mid-game, so a level-up comes
+        // with one and outranks it. A move that ends the game leaves the
+        // moment to the result's own sounds.
+        final chime = rec.levelUps.isNotEmpty
+            ? SoundId.levelUp
+            : (rec.missions.isNotEmpty || rec.weekly != null ? SoundId.missionDone : null);
+        if (chime != null && !_state.isOver) _at(end + 150, () => _feedback(chime, HapticKind.place));
       }
       // What the save and this move's rewards added to the saved game (the
       // listener took most of it already; Devam Et's catch-up comes only
@@ -820,7 +853,7 @@ class GameController extends ChangeNotifier {
       endResult = app.previewGameEnd(state);
     }
     if (endResult?.newRecord ?? false) {
-      _at(nowMs + 500, () => _feedback(SoundId.newRecord, HapticKind.combo));
+      _at(nowMs + 500, () => _feedback(SoundId.newRecord, HapticKind.success));
     }
     for (final r in endResult?.rewards ?? const <Reward>[]) {
       if (r is LevelUpReward) _at(nowMs + 900, () => _feedback(SoundId.levelUp, null));
@@ -876,8 +909,8 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  void _feedback(SoundId? sound, HapticKind? haptic) {
-    if (sound != null) app.services.audio.play(sound);
+  void _feedback(SoundId? sound, HapticKind? haptic, {double volume = 1}) {
+    if (sound != null) app.services.audio.play(sound, volume: volume);
     if (haptic != null) app.services.haptics.play(haptic);
   }
 

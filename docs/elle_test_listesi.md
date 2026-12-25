@@ -28,6 +28,22 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
 - [ ] Görevler, Kelime Defteri, İstatistikler, Ayarlar, Mağaza, Hakkında/Lisanslar.
 - [ ] Boş durumlar: yeni kurulumda Defter ve İstatistikler.
 
+## Dokunuş ve ses (1.2)
+Ayarlar → Titreşim açık; bir iPhone'da ve orta sınıf bir Android telefonda deneyin.
+- [ ] Bloğu tepsiye geri bırak (ya da tahtadan uzakta herhangi bir yere): blok yerine süzülür; titreşim de ses de yok.
+- [ ] Bloğu tahtanın üstünde sığmadığı bir yere bırak: hafif bir dokunuş ve kısık bir ses; uzun titreşim yok.
+- [ ] Bloğu seç, sığmadığı bir hücreye dokun: uyarı titreşimi (iPhone'da kısa çift vuruş); uzun titreşim yok.
+- [ ] iPhone: bloğu kaldırınca ve sürüklerken her yeni hücreye oturduğunda ince bir tık; hızlı sürüklemede tıklar
+      birleşir, vızıltıya dönmez. Android'de sürüklerken tık yok.
+- [ ] Tek kelime orta bir vuruş; iki kelime birden (kombo) belirgin biçimde daha güçlü: iPhone'da tek sert vuruş,
+      Android'de art arda iki vuruş.
+- [ ] Tahta tamamen boşalınca ve oyun sonunda yeni rekorda "başarı" titreşimi (iPhone'da başarı bildirimi; Android'de
+      biraz uzun bir titreşim, oyunda yalnızca bu ikisinde).
+- [ ] Oyun sırasında görev ya da haftalık hedef tamamlanınca, hamle oturduktan hemen sonra görev sesi ve hafif bir
+      dokunuş; seviye de atlanırsa onun yerine seviye sesi. Oyunu bitiren hamlede bu ses yok, sonuç ekranının
+      sesleri çalar.
+- [ ] Ayarlar → Titreşim kapalı: bunların hiçbiri titremez, sesler sürer.
+
 ## Efektler, bağlılık ve ödüllü reklamlar (24 Kasım 2026 eklemeleri)
 Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → Test araçları.
 - [ ] Kelime patlayınca karolar parçalanır; iki kelime birden patlayınca "×2" rakamı ve altın patlama çıkar.
