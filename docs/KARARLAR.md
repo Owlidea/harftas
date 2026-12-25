@@ -44,17 +44,26 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     güçlendiriciden 1. Günlük görevlerden ayrı tutulur ve hafta bitince sıfırlanır.
 24. Başarımlar: 10 tür, 24 kademe; ilerleme kalıcı istatistiklerden türetilir, yalnızca kazanılan
     kimlikler saklanır. Oyun sonunda verilir; ödül 100 / 200 / 400 XP (kademe I / II / III).
-25. Ödüllü reklam yerleri (24 Kasım 2026). İlke: zorunlu reklam sayısı artmaz; yeni yerlerin hepsi
-    oyuncunun kendi isteğiyle izlediği reklamlardır ve "Reklamsız oyna" sahiplerinde reklamsız çalışır.
+25. Ödüllü reklam yerleri (24 Kasım 2026). İlke: ~~zorunlu reklam sayısı artmaz~~ (**karar 34 ile değişti:**
+    zorunlu reklam yok); yeni yerlerin hepsi oyuncunun kendi isteğiyle açtığı reklamlardır ve "Reklamsız oyna"
+    (1.2'de Harf Kombo Premium) sahiplerinde reklamsız çalışır.
     - **2× XP:** oyun sonunda XP rakamının altında küçük düğme; oyun başına bir kez, en az 10 XP varsa.
     - **Seri kurtarma:** en az 3 günlük seri bozulduysa, son oyundan en çok 4 gün geçtiyse ve bugünün
       bulmacası oynanmadıysa; haftada en fazla bir kez. Ayda bir ücretsiz koruma hakkı aynen duruyor.
-    - **Günlük hediye:** günde bir güçlendirici **ücretsiz** (tür her gün değişir); reklam izlenirse
+    - **Günlük hediye:** günde bir güçlendirici **ücretsiz** (tür her gün değişir); isteğe bağlı bir reklamla
       ikincisi verilir. Ana ekranda "Hediye" çipi, alınınca kaybolur.
 26. Envanter kuralı: klasik oyun sürerken güçlendirici sayılarının sahibi oyundur. Oyun dışından gelen
     her güçlendirici (görev, seviye, haftalık ödül, satın alma, hediye) oyuna `GrantAction` olarak
     kaydedilir. Önceden bu ödüller bir sonraki hamlede oyunun eski sayılarıyla eziliyor, satın alınan
     paketler de süren oyuna devam edilince kayboluyordu.
+    1.2 eki (24 Aralık 2026): oyun ekranı `AppModel.inventoryVersion`'ı dinler; oyun açıkken gelen
+    güçlendirici (ör. oyun içinde alınan paket) hamle beklemeden oyuna geçer (`GameController.adoptGrants`);
+    hamle çözülürken, blok sürüklenirken ya da hedef seçilirken akış bozulmaz. Açılışta kayıtlı klasik oyun
+    geri yüklenene kadar gelen güçlendiriciler onu bekler: mağazanın teslim ettiği paketler sıraya alınır,
+    oyuncunun o arada kazandıkları (günlük hediye, ücretsiz güçlendirici) profile hemen yazılır ve oyuna
+    saklanır. Yükleme başarısız olursa bekleyenler "Tekrar dene"yi bekler; ana menü de kayıtlı oyun gelmeden
+    oyun başlatmaz. Oyun sonu ekranındayken gelen güçlendirici (ör. 2× XP'nin seviye ödülü) "Devam Et" ile
+    geri gelen oyuna eklenir.
 27. Dosya kayıtları belge başına sıraya alınır (`FileBackend`). Üst üste binen iki yazma aynı geçici
     dosyayı paylaşıyor ve bozuk kayıt (dolayısıyla profil sıfırlanması) üretebiliyordu.
 28. Küçük ekran güvencesi (25 Kasım 2026): 360×640 ve 375×667'de, en büyük yazı boyutuyla (1,35) ana
@@ -101,3 +110,64 @@ Kaynak: ana spesifikasyon + başlangıç soruları 1–18 ("hepsi önerin gibi")
     karo değerleri, ağırlıklar yaygın kelimelerdeki harf sıklığı; sesli %30–45, kolaylaştırma 1 (denge raporu).
     iOS dil beyanı tr + en + de. Mağaza: 20 App Store dili (`tool/store/translations.py`), her açıklama oyunun
     üç dilini söyler; ekran görüntüleri ve önizleme videosu dil başına (`docs/store/README.md`).
+34. Zorunlu reklam yok (24 Aralık 2026, 1.2; ayrıntılar 25 Aralık 2026). Spec 12'nin geçiş reklamı kurallarının
+    ve karar 25'teki "zorunlu reklam sayısı artmaz" ilkesinin yerine geçer.
+    - **Kural:** reklam asla kendiliğinden açılmaz; yalnızca oyuncu adı yazılı bir ödüle dokunduğunda oynar.
+      Oyun sonundaki geçiş reklamı (spec 12: üçüncü oturumdan sonra her üç klasik oyunda bir), profil sayacı ve
+      iki geçiş birimi koddan kaldırıldı; birimler AdMob'da arşivlenir. Geçiş, ödüllü geçiş, uygulama açılışı,
+      banner ve yerel reklam biçimlerinin geri gelmesini `test/app/no_forced_ads_test.dart` engeller. Hiçbir şey
+      zamanlayıcıyla, sürükleme ya da hamle sırasında açılmaz; teklifler ve satın almalar da yalnızca bir
+      dokunuştan sonra görünür, geri sayım ve sahte indirim yok.
+    - **Yerleşimler ve sınırlar:** "Devam Et" (klasik oyun sonu, yer kalmadığında; oyun başına 1; günlük bulmacada
+      ve öğreticide yok, karar 15), "2× XP" (oyun sonu, en az 10 XP; oyun başına 1), günlük hediyenin ikincisi
+      (İstanbul gününde 1), seri kurtarma (haftada 1), ücretsiz güçlendirici (Mağaza satırı ve oyun içi güçlendirici
+      sayfasındaki "+1 {ad}" satırı; ikisi aynı bütçeden, İstanbul gününde herkese 3, Premium dahil:
+      `AdConfig.freePowerupsPerDay`). Süren oyunda tek reklam bu "+1" satırıdır ve yalnızca boş bir güçlendiriciye
+      dokunup sayfayı açan oyuncu ona dokunursa oynar (`AdConfig.rewardedInGame`; `false` olursa süren oyunda
+      reklam kalmaz). "Yer kalmadı" paneli reklam başlatmaz, biten satırı sayfayı açar.
+    - **Anı adlandıran teklifler (1.2):** Devam Et'in alt satırı rekora kalan puanı ya da yakın görevi yazar.
+      Rekora yakın kayıpta, Devam Et sunulmuyorsa ve oyunda en çok 1 güçlendirici kaldıysa oyun sonunda tek bir
+      sessiz bağlantı paket sayfasını açar (bir sonraki oyun için; İstanbul gününde en çok 1, `packOfferDay`).
+      Seri kurtarma kartı Günlük ekranında "Başla"nın üstündedir; Ana ekranın Günlük kartı kurtarılabilir seriyi
+      söyler.
+    - **Açıklama:** düğme yalnızca ödülü yazar; yanında REKLAM / AD / WERBUNG rozeti (ekran ve oynat simgesi
+      hep yazıyla, en az 10,5 pt), ekran okuyucu "reklam gösterilir / shows an ad / zeigt Werbung" der. Hiçbir
+      dilde ve hiçbir metinde "izle / watch / ansehen / video" yok, reklam "kısa" diye anılmaz:
+      `test/ui/ad_wording_test.dart` ARB'leri, 20 dildeki mağaza metnini ve web sayfalarını denetler. Reklam
+      hazır değilse rozette küçük gösterge döner; dokununca en çok 4 sn beklenir, sonra "Şu an hazır değil.
+      Birazdan tekrar dene." yazar. Erken kapatılan reklam ödül vermez, uyarı da çıkmaz. Gizlilik izni reklama
+      izin vermiyorsa teklifler görünmez. İçerik derecesi G; Ayarlar → Gizlilik → "Uygunsuz bir reklamı bildir"
+      (Apple 2.5.18).
+    - **Harf Kombo Premium** (`remove_ads` / `harftas.remove_ads`, `premium` yetkisi; eski adı "Reklamsız Oyun"):
+      hiç reklam yok, her bonus aynı sınırlarla anında (rozet PREMİUM); günlük hediye 2; herkesin günlük 3
+      ücretsiz güçlendiricisi reklamsız ve anında, oyun içinde de (Premium ücretsiz güçlendirici eklemez, yalnız
+      reklamı kaldırır; metinler de böyle söyler, oyun içi sayfa bugünküler bitince Premium'u önermez); yalnız sahiplere açık Kraliyet teması; bir kerelik hoş geldin hediyesi,
+      her güçlendiriciden 5 (1.2'den önce alanlara ilk 1.2 açılışında). Sahiplere izin formu ve iOS izleme
+      istemi hiç gösterilmez, reklam SDK'sı başlatılmaz; oturum içinde Premium alınınca reklam yüklemesi ve
+      yeniden denemeleri durur, hazır tutulan reklam bırakılır; izin formu açıkken Premium gelirse ardından
+      reklam SDK'sı başlatılmaz. İade Premium'u ve temayı kaldırır, verilmiş güçlendiriciler kalır; reklamlar
+      döner. O açılışta izin daha önce sorulduysa reklamlar yeniden yüklenir; sorulmadıysa izin ve izleme
+      istemi süren oyunun üstünde açılmaz, Ana ekran yeniden öne gelince ya da sonraki açılışta bir kez sorulur.
+    - **İzin ve izleme istemi (1.2):** ilk açılışta logo, dil ve öğretici sırasında hiçbir sistem penceresi açılmaz.
+      Google'ın izin formu (AEA, Birleşik Krallık, İsviçre) ve ardından iOS izleme istemi (ATT) öğretici bitince
+      ya da atlanınca bir kez çıkar; öğretici hiç açılmadıysa ilk oyun başlarken ya da ilk ödüllü reklamdan önce
+      (`AppModel.ensureAds`). Öğreticiyi bitirmiş oyuncuya her açılışta önceki gibi açılışta sorulur.
+    - **Başlangıç:** yeni profil her güçlendiriciden 3 ile başlar; eski profillerin sayıları değişmez.
+    - **Herkese açık metin:** mağaza (20 dil), gizlilik sayfası ve uygulamadaki gizlilik özeti aynı sözü verir:
+      "Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar." 1.1'in "Oyun
+      sırasında asla reklam yok" sözü, süren oyundaki "+1" satırı nedeniyle kaldırıldı; yerine "Zorunlu reklam yok".
+35. Paket defteri (25 Aralık 2026, 1.2; 1.2 incelemesinde yeniden yazıldı): parası ödenmiş paket kaybolmaz,
+    iki kez verilmez ve bir kurulum yalnız kendi başlattığı satın almaların paketini verir. Mağaza penceresi
+    açılmadan önce satın alma profile "açık deneme" olarak kaydedilir (`packAttempts`: ürün, deneme kimliği,
+    başlama anı). Satın alma burada biterse paket hemen verilir ve deneme kapanır; vazgeçilirse paketsiz
+    kapanır. Bekleyen (Ask to Buy, yavaş kart), hata veren ya da uygulama kapanırken yarıda kalan deneme açık
+    kalır. RevenueCat'in her müşteri bilgisi (açılışta, satın almada, geri yüklemede, dinleyicide) tüketilebilir
+    alımların tamamını işlem kimlikleriyle listeler (`nonSubscriptionTransactions`, uygulamada
+    `PurchaseService.packHistory`). Her işlem kimliği bir kez işlenir (`packsSeen`): o ürün için açık bir deneme
+    varsa (önce o an sürmekte olan, yoksa en eskisi) deneme kapanır ve paket verilir, her denemeye tek alım;
+    yoksa işlem yalnız görüldü sayılır. Böylece 1.1'de alınmış, başka cihazda alınmış ya da geri yüklemeyle
+    gelen alımlar yeniden verilmez; paketler yeniden kurulumla geri gelmez (Premium geri yüklenir). Hiçbir
+    tarih cihaz saatiyle karşılaştırılmaz; geçmişin kısalması (iade) borç doğurmaz, verilmiş paket geri
+    alınmaz. Açık deneme 30 gün sonra bırakılır. 1.1 profili hiçbir şey borçlu olmadan açılır. Sonradan gelen
+    paket için oyuncuya bir kez "Bekleyen satın alman eklendi." denir. Profil, süren klasik oyundan önce
+    kaydedilir; ikisinin arasında kapanan uygulamada profilin fazlası oyun geri yüklenince oyuna eklenir.

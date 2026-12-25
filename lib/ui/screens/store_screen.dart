@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/app_model.dart';
@@ -6,15 +8,19 @@ import '../../config/asset_paths.dart';
 import '../../core/model/game_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ads_service.dart';
-import '../../services/purchase_service.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
+import '../components/packs.dart';
+import '../components/premium.dart';
+import '../components/reward_badges.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 
 /// Purchase page (spec 9/12): flat, calm, honest — no timers, no fake
-/// discounts, no shadows.
+/// discounts, no shadows. Prices come from the store, cached at launch and
+/// fetched again on every visit; each pack says what one power-up costs in
+/// it, and every purchase says how it went.
 class StoreScreen extends StatefulWidget {
   const StoreScreen({super.key});
   @override
@@ -22,38 +28,60 @@ class StoreScreen extends StatefulWidget {
 }
 
 class _StoreScreenState extends State<StoreScreen> {
-  late Future<List<StoreProduct>> _products;
-  String? _busy;
+  /// Where purchases here come from (analytics).
+  static const _entry = 'store';
+
+  /// The free power-up's rewarded call is running.
+  bool _earning = false;
+
+  /// Restore is running.
+  bool _restoring = false;
+
+  /// A retry after "the store is not available" is running.
+  bool _retrying = false;
 
   @override
   void initState() {
     super.initState();
-    _products = AppScope.read(context).services.purchases.products();
+    // Fresh prices for this visit; the ones fetched before show meanwhile.
+    unawaited(AppScope.read(context).refreshProducts());
   }
 
-  Future<void> _buy(String id) async {
-    setState(() => _busy = id);
+  Future<void> _retry() async {
     final app = AppScope.read(context);
-    final ok = await app.services.purchases.buy(id);
-    if (!mounted) return;
-    setState(() => _busy = null);
-    if (ok) {
-      showGameToast(context, L10n.of(context).purchaseThanks, icon: AppIconName.crown);
-    }
+    setState(() => _retrying = true);
+    await app.refreshProducts();
+    if (mounted) setState(() => _retrying = false);
+  }
+
+  Future<void> _restore() async {
+    setState(() => _restoring = true);
+    await restoreWithFeedback(context);
+    if (mounted) setState(() => _restoring = false);
   }
 
   Future<void> _earn() async {
+    if (_earning) return;
     final app = AppScope.read(context);
     final l = L10n.of(context);
-    // Gift the type the player has fewest of.
-    final t = PowerupType.values.reduce(
-      (a, b) => (app.profile.powerups[a] ?? 0) <= (app.profile.powerups[b] ?? 0) ? a : b,
-    );
-    if (await app.watchRewarded(RewardPlacement.earnPowerup)) {
-      app.addPowerup(t);
-      if (mounted) {
+    final route = ModalRoute.of(context);
+    bool here() => mounted && (route?.isCurrent ?? true);
+    // Exactly the type the row named before the tap.
+    final t = app.scarcestPowerup;
+    setState(() => _earning = true);
+    // An ad that loads after the player left the Shop stays unshown.
+    final outcome = await app.claimFreePowerup(type: t, stillWanted: here);
+    if (!mounted) return;
+    setState(() => _earning = false);
+    switch (outcome) {
+      case RewardOutcome.rewarded:
         showGameToast(context, l.earnedPowerup(powerupName(l, t)), icon: AppIconName.gift);
-      }
+      case RewardOutcome.unavailable:
+        if (here()) showGameToast(context, l.rewardNotReady, icon: AppIconName.info);
+      case RewardOutcome.closedEarly:
+        break; // closing the ad early is silent
+      case null:
+        break; // nothing was asked for: today's are used up (the row says so)
     }
   }
 
@@ -62,92 +90,71 @@ class _StoreScreenState extends State<StoreScreen> {
     final l = L10n.of(context);
     final app = AppScope.of(context);
     final p = context.palette;
+    final supported = app.services.purchases.supported;
+    final owned = app.profile.adsRemoved;
+    final premiumPrice = app.priceOf(AppInfo.productRemoveAds);
+    // Nothing to sell once a fetch has answered: one notice and a retry, no
+    // buy buttons. A retry keeps the notice (its button waits) rather than
+    // flashing the cards; the first fetch of a visit shows them, waiting.
+    final unavailable = app.productsLoaded && app.products.isEmpty && (_retrying || !app.productsLoading);
+    // A product the store has answered without is left out, not left
+    // waiting.
+    final settled = app.productsLoaded && !app.productsLoading;
 
     return AppScaffold(
       title: l.storeTitle,
-      child: FutureBuilder<List<StoreProduct>>(
-        future: _products,
-        builder: (context, snap) {
-          final loading = snap.connectionState != ConnectionState.done;
-          final products = snap.data ?? const <StoreProduct>[];
-          String? price(String id) => products.where((x) => x.id == id).firstOrNull?.price;
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(height: Space.s4),
+          _Inventory(powerups: app.profile.powerups),
+          const SizedBox(height: Space.s5),
 
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: Space.s4),
-              _Inventory(powerups: app.profile.powerups),
-              const SizedBox(height: Space.s5),
+          if (!supported)
+            _MobileOnlyNote(text: l.storeMobileOnly)
+          else ...[
+            // ---------------------------------------------- featured
+            if (owned || (!unavailable && (premiumPrice != null || !settled)))
+              _PremiumCard(
+                owned: owned,
+                price: premiumPrice,
+                busy: app.purchasing == AppInfo.productRemoveAds,
+                onBuy: premiumPrice == null || app.purchasing != null
+                    ? null
+                    : () => unawaited(buyWithFeedback(context, AppInfo.productRemoveAds, entry: _entry)),
+              ),
 
-              if (!app.services.purchases.supported) ...[
-                _MobileOnlyNote(text: l.storeMobileOnly),
-                if (app.services.ads.supported) ...[
-                  const SizedBox(height: Space.s3),
-                  _FreeRow(subtitle: l.freeSubAd, onTap: _earn),
-                ],
-              ] else ...[
-                // ---------------------------------------------- featured
-                _RemoveAdsCard(
-                  owned: app.profile.adsRemoved,
-                  price: price(AppInfo.productRemoveAds),
-                  busy: _busy == AppInfo.productRemoveAds,
-                  loading: loading,
-                  onBuy: () => _buy(AppInfo.productRemoveAds),
-                ),
-
-                // ---------------------------------------------- packs
-                SectionHeader(l.packsTitle),
-                if (!loading && products.isEmpty)
-                  EmptyState(text: l.storeUnavailable, icon: AppIconName.store)
-                else
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Expanded(
-                          child: _PackCard(
-                            title: l.packSmallShort,
-                            each: AppInfo.powerupsSmallAmount,
-                            price: price(AppInfo.productPowerupsSmall),
-                            busy: _busy == AppInfo.productPowerupsSmall,
-                            onBuy: () => _buy(AppInfo.productPowerupsSmall),
-                          ),
-                        ),
-                        const SizedBox(width: Space.s3),
-                        Expanded(
-                          child: _PackCard(
-                            title: l.packLargeShort,
-                            each: AppInfo.powerupsLargeAmount,
-                            price: price(AppInfo.productPowerupsLarge),
-                            busy: _busy == AppInfo.productPowerupsLarge,
-                            tag: l.packLargestTag,
-                            onBuy: () => _buy(AppInfo.productPowerupsLarge),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: Space.s3),
-
-                // ---------------------------------------------- free
-                _FreeRow(subtitle: app.profile.adsRemoved ? l.freeSubNoAds : l.freeSubAd, onTap: _earn),
-
-                const SizedBox(height: Space.s6),
-                Center(
-                  child: TextButton(onPressed: app.services.purchases.restore, child: Text(l.restorePurchases)),
-                ),
-              ],
-              if (app.services.purchases.supported) ...[
-                const SizedBox(height: Space.s1),
-                Text(
-                  l.storeFootnote,
-                  textAlign: TextAlign.center,
-                  style: context.text.bodySmall!.copyWith(color: p.inkMuted, fontSize: 12),
-                ),
-              ],
+            // ---------------------------------------------- packs
+            if (unavailable) ...[
+              if (owned) const SizedBox(height: Space.s5),
+              _StoreUnavailable(onRetry: _retrying ? null : _retry),
+            ] else if (PackRow.hasPacks(app)) ...[
+              SectionHeader(l.packsTitle),
+              const PackRow(entry: _entry),
             ],
-          );
-        },
+            const SizedBox(height: Space.s3),
+
+            // ---------------------------------------------- free
+            // Hidden, never failing, where ads are not allowed. Capped
+            // for everyone; once today's are used up it says when more
+            // come.
+            if (app.rewardOffersVisible)
+              _FreeRow(type: app.scarcestPowerup, left: app.freePowerupsLeft, busy: _earning, onTap: _earn),
+
+            const SizedBox(height: Space.s5),
+            Center(
+              child: QuietButton(label: l.restorePurchases, busy: _restoring, onPressed: _restore),
+            ),
+          ],
+          if (supported) ...[
+            const SizedBox(height: Space.s1),
+            Text(
+              l.storeFootnote,
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall!.copyWith(color: p.inkMuted, fontSize: 12),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -165,7 +172,7 @@ class _MobileOnlyNote extends StatelessWidget {
       decoration: _flat(p),
       child: Column(
         children: [
-          ArtIcon(AppIconName.crown, size: 32, artScale: 1.5, color: _Gold.of(context)),
+          ArtIcon(AppIconName.crown, size: 32, artScale: 1.5, color: PremiumColors.goldOnSurface(context)),
           const SizedBox(height: Space.s3),
           Text(text, textAlign: TextAlign.center, style: context.text.bodyLarge),
         ],
@@ -181,16 +188,8 @@ BoxDecoration _flat(Palette p, {Color? border, double width = 1, Color? color}) 
   border: Border.all(color: border ?? p.divider, width: width),
 );
 
-/// Premium palette for the "remove ads" card: deep navy + gold, in both themes.
-abstract final class _Gold {
-  static const Color light = Color(0xFFE9B949);
-  static const Color soft = Color(0xFFF6DFA4);
-  static const Color navyTop = Color(0xFF233259);
-  static const Color navyBottom = Color(0xFF131C33);
-  static Color of(BuildContext context) =>
-      Theme.of(context).brightness == Brightness.dark ? light : const Color(0xFFB07D12);
-}
-
+/// What the player has: each power-up's 3D artwork, its name, what it does
+/// and how many. A count that changes (a purchase, a free one) pops in.
 class _Inventory extends StatelessWidget {
   const _Inventory({required this.powerups});
   final Map<PowerupType, int> powerups;
@@ -199,21 +198,47 @@ class _Inventory extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
-    Widget item(PowerupType t) {
-      final c = powerupColor(context, t);
-      return Expanded(
-        child: Semantics(
-          label: l.a11yPowerup(powerupName(l, t), powerups[t] ?? 0),
-          excludeSemantics: true,
-          child: Column(
+    final change = context.reduceMotion ? Duration.zero : Motion.settle;
+    Widget row(PowerupType t) {
+      final n = powerups[t] ?? 0;
+      final name = powerupName(l, t);
+      final what = powerupDescription(l, t);
+      return Semantics(
+        label: '${l.a11yPowerup(name, n)}. $what',
+        excludeSemantics: true,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: Space.s3),
+          child: Row(
             children: [
-              AppIcon(powerupIcon(t), size: 32, color: c),
-              const SizedBox(height: Space.s2),
-              Text('${powerups[t] ?? 0}', style: context.text.titleLarge!.copyWith(height: 1, fontSize: 24)),
-              const SizedBox(height: 2),
-              Text(
-                powerupName(l, t),
-                style: context.text.bodySmall!.copyWith(color: c, fontWeight: FontWeight.w700),
+              PowerupArt(t, size: 44),
+              const SizedBox(width: Space.s3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, style: context.text.labelLarge!.copyWith(fontSize: 16)),
+                    const SizedBox(height: 2),
+                    Text(what, style: context.text.bodySmall),
+                  ],
+                ),
+              ),
+              const SizedBox(width: Space.s3),
+              AnimatedSwitcher(
+                duration: change,
+                transitionBuilder: (child, a) => FadeTransition(
+                  opacity: a,
+                  child: ScaleTransition(scale: Tween<double>(begin: 0.6, end: 1).animate(a), child: child),
+                ),
+                child: Text(
+                  '$n',
+                  key: ValueKey(n),
+                  style: context.text.titleLarge!.copyWith(
+                    fontSize: 24,
+                    height: 1,
+                    color: n == 0 ? p.inkMuted : null,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
             ],
           ),
@@ -222,9 +247,10 @@ class _Inventory extends StatelessWidget {
     }
 
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: Space.s4),
+      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s4, Space.s1),
       decoration: _flat(p),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
             upperUi(context, l.yourPowerups),
@@ -235,60 +261,31 @@ class _Inventory extends StatelessWidget {
               color: p.inkMuted,
             ),
           ),
-          const SizedBox(height: Space.s4),
-          Row(
-            children: [
-              item(PowerupType.refresh),
-              Container(width: 1, height: 64, color: p.divider),
-              item(PowerupType.joker),
-              Container(width: 1, height: 64, color: p.divider),
-              item(PowerupType.hammer),
-            ],
-          ),
+          const SizedBox(height: Space.s1),
+          for (final (i, t) in PowerupType.values.indexed) ...[
+            if (i > 0) Divider(height: 1, thickness: 1, color: p.divider),
+            row(t),
+          ],
         ],
       ),
     );
   }
 }
 
-class _RemoveAdsCard extends StatelessWidget {
-  const _RemoveAdsCard({
-    required this.owned,
-    required this.price,
-    required this.busy,
-    required this.loading,
-    required this.onBuy,
-  });
+/// The Harf Kombo Premium card: its four perks and a gold [BuyButton] with
+/// the store's price, or, once owned, the same perks, now on, under a
+/// thank-you. [onBuy] null: disabled (no price yet, or another purchase is
+/// running); [busy]: this purchase is running.
+class _PremiumCard extends StatelessWidget {
+  const _PremiumCard({required this.owned, required this.price, required this.busy, required this.onBuy});
   final bool owned;
   final String? price;
   final bool busy;
-  final bool loading;
-  final VoidCallback onBuy;
+  final VoidCallback? onBuy;
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
-    const white = Colors.white;
-    Widget benefit(String text) => Padding(
-      padding: const EdgeInsets.only(top: Space.s3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: AppIcon(AppIconName.check, size: 18, color: _Gold.light),
-          ),
-          const SizedBox(width: Space.s3),
-          Expanded(
-            child: Text(
-              text,
-              style: context.text.bodyLarge!.copyWith(fontSize: 15, color: white.withValues(alpha: 0.92)),
-            ),
-          ),
-        ],
-      ),
-    );
-
     return ClipRRect(
       borderRadius: BorderRadius.circular(Radii.xl),
       child: Container(
@@ -296,10 +293,10 @@ class _RemoveAdsCard extends StatelessWidget {
           gradient: const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [_Gold.navyTop, _Gold.navyBottom],
+            colors: [PremiumColors.navy, PremiumColors.navyDeep],
           ),
           borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(color: _Gold.light.withValues(alpha: 0.45)),
+          border: Border.all(color: PremiumColors.gold.withValues(alpha: 0.45)),
         ),
         child: Stack(
           children: [
@@ -307,7 +304,7 @@ class _RemoveAdsCard extends StatelessWidget {
             Positioned(
               right: -28,
               top: -18,
-              child: AppIcon(AppIconName.crown, size: 150, color: _Gold.light.withValues(alpha: 0.06)),
+              child: AppIcon(AppIconName.crown, size: 150, color: PremiumColors.gold.withValues(alpha: 0.06)),
             ),
             Padding(
               padding: const EdgeInsets.all(Space.s5),
@@ -316,15 +313,17 @@ class _RemoveAdsCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      const ArtIcon(AppIconName.crown, size: 22, artScale: 1.6, color: _Gold.light),
+                      const ArtIcon(AppIconName.crown, size: 22, artScale: 1.6, color: PremiumColors.gold),
                       const SizedBox(width: Space.s2),
-                      Text(
-                        upperUi(context, l.storePremium),
-                        style: context.text.bodySmall!.copyWith(
-                          color: _Gold.light,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: 2,
-                          fontSize: 12,
+                      Flexible(
+                        child: Text(
+                          upperUi(context, l.storePremium),
+                          style: context.text.bodySmall!.copyWith(
+                            color: PremiumColors.gold,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: 2,
+                            fontSize: 12,
+                          ),
                         ),
                       ),
                     ],
@@ -332,25 +331,27 @@ class _RemoveAdsCard extends StatelessWidget {
                   const SizedBox(height: Space.s3),
                   Text(
                     owned ? l.storeOwnedTitle : l.storeHeroTitle,
-                    style: context.text.titleLarge!.copyWith(fontSize: 26, color: white, height: 1.15),
+                    style: context.text.titleLarge!.copyWith(fontSize: 26, color: Colors.white, height: 1.15),
                   ),
                   const SizedBox(height: Space.s1),
                   Text(
                     owned ? l.storeOwnedSub : l.storeHeroSub,
-                    style: context.text.bodyLarge!.copyWith(fontSize: 14, color: _Gold.soft.withValues(alpha: 0.85)),
+                    style: context.text.bodyLarge!.copyWith(
+                      fontSize: 14,
+                      color: PremiumColors.goldSoft.withValues(alpha: 0.85),
+                    ),
                   ),
+                  const SizedBox(height: Space.s5),
+                  PremiumBenefits(onNavy: true, active: owned),
                   if (!owned) ...[
-                    const SizedBox(height: Space.s2),
-                    benefit(l.storeBenefit1),
-                    benefit(l.storeBenefit2),
-                    benefit(l.storeBenefit3),
                     const SizedBox(height: Space.s5),
-                    _BuyButton(
-                      label: price == null ? (loading ? '…' : l.buy) : '${l.buy} · $price',
+                    BuyButton(
+                      label: l.buy,
+                      price: price,
                       busy: busy,
-                      color: _Gold.light,
-                      ink: _Gold.navyBottom,
-                      onTap: price == null ? null : onBuy,
+                      color: PremiumColors.gold,
+                      ink: PremiumColors.navyDeep,
+                      onTap: onBuy,
                     ),
                   ],
                 ],
@@ -363,221 +364,157 @@ class _RemoveAdsCard extends StatelessWidget {
   }
 }
 
-class _PackCard extends StatelessWidget {
-  const _PackCard({
-    required this.title,
-    required this.each,
-    required this.price,
-    required this.busy,
-    required this.onBuy,
-    this.tag,
-  });
-  final String title;
-  final int each;
-  final String? price;
-  final bool busy;
-  final VoidCallback onBuy;
-  final String? tag;
+/// The store has nothing to sell right now (offline, not set up): one calm
+/// notice and a retry, with no buy button anywhere. [onRetry] null: a retry
+/// is running.
+class _StoreUnavailable extends StatelessWidget {
+  const _StoreUnavailable({required this.onRetry});
+  final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    // Small pack: theme accent. Large pack: violet, so the two read apart.
-    final base = tag != null
-        ? (dark ? const Color(0xFF6F55CF) : const Color(0xFF5B3FC0))
-        : (dark ? Color.lerp(p.accent, Colors.black, 0.38)! : p.accent);
-    final band = [Color.lerp(base, Colors.white, 0.12)!, Color.lerp(base, Colors.black, 0.22)!];
-    final onBand = Colors.white;
-
     return Container(
-      decoration: _flat(p, border: tag != null ? base.withValues(alpha: 0.6) : null),
-      clipBehavior: Clip.antiAlias,
+      padding: const EdgeInsets.all(Space.s5),
+      decoration: _flat(p),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Container(
-            height: 104,
-            decoration: BoxDecoration(
-              gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: band),
-            ),
-            child: Stack(
-              children: [
-                Positioned(
-                  left: Space.s4,
-                  bottom: Space.s3,
-                  child: Text(
-                    '×${each * 3}',
-                    style: context.text.titleLarge!.copyWith(
-                      color: onBand,
-                      fontSize: 34,
-                      height: 1,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-                Positioned(
-                  left: Space.s4,
-                  top: Space.s3,
-                  child: Row(
-                    children: [
-                      for (final t in PowerupType.values)
-                        Padding(
-                          padding: const EdgeInsets.only(right: 6),
-                          child: AppIcon(powerupIcon(t), size: 20, color: onBand.withValues(alpha: 0.95)),
-                        ),
-                    ],
-                  ),
-                ),
-                if (tag != null)
-                  Positioned(
-                    right: Space.s2,
-                    top: Space.s2,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: 3),
-                      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(Radii.pill)),
-                      child: Text(
-                        upperUi(context, tag!),
-                        textScaler: TextScaler.noScaling,
-                        style: context.text.bodySmall!.copyWith(
-                          color: base,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 9.5,
-                          letterSpacing: 0.6,
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(Space.s4),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: context.text.labelLarge!.copyWith(fontSize: 16)),
-                  const SizedBox(height: 2),
-                  Text(l.packEachShort(each), style: context.text.bodySmall),
-                  const Spacer(),
-                  const SizedBox(height: Space.s4),
-                  _BuyButton(
-                    label: price ?? '…',
-                    busy: busy,
-                    color: base,
-                    ink: Colors.white,
-                    onTap: price == null ? null : onBuy,
-                  ),
-                ],
-              ),
-            ),
-          ),
+          Center(child: AppIcon(AppIconName.store, size: 32, color: p.inkMuted)),
+          const SizedBox(height: Space.s3),
+          Text(l.storeUnavailable, textAlign: TextAlign.center, style: context.text.bodyLarge),
+          const SizedBox(height: Space.s4),
+          SecondaryButton(label: l.retry, onPressed: onRetry),
         ],
       ),
     );
   }
 }
 
+/// The opt-in free power-up (karar 34), [left] of today's
+/// [AdConfig.freePowerupsPerDay]. While some are left it names what the tap
+/// gives ([type], with its artwork) and how many remain, and its CTA carries
+/// the ad badge (Premium for owners); [busy] (the rewarded call is running)
+/// dims it. With none left it turns quiet and neutral, with no CTA, no badge
+/// and no tap, and says when more come; its text keeps the palette's muted
+/// contrast instead of fading, as it may stay all day.
 class _FreeRow extends StatelessWidget {
-  const _FreeRow({required this.subtitle, required this.onTap});
-  final String subtitle;
+  const _FreeRow({required this.type, required this.left, required this.busy, required this.onTap});
+  final PowerupType type;
+  final int left;
+  final bool busy;
   final VoidCallback onTap;
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final p = context.palette;
+    final app = AppScope.of(context);
+    final usedUp = left <= 0;
+    final enabled = !usedUp && !busy;
     final c = powerupColor(context, PowerupType.hammer); // warm amber
+    final subtitle = usedUp ? l.freeBackTomorrow : l.freeSubToday(powerupName(l, type), left);
+    final label = '${l.freeTitle}. $subtitle';
+    final change = context.reduceMotion ? Duration.zero : Motion.settle;
+    Widget gift(Color color) => ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: color);
+    final art = usedUp
+        ? Opacity(key: const ValueKey('usedUp'), opacity: 0.5, child: gift(p.inkMuted))
+        : Image.asset(
+            AssetPaths.powerupArtwork(powerupIcon(type)),
+            key: ValueKey(type),
+            width: 40,
+            height: 40,
+            filterQuality: FilterQuality.medium,
+            excludeFromSemantics: true,
+            errorBuilder: (_, _, _) => gift(c),
+          );
+    void activate() {
+      tapFeedback(context);
+      onTap();
+    }
+
     return Semantics(
-      button: true,
-      label: '${l.freeTitle}. $subtitle',
+      button: !usedUp,
+      enabled: usedUp ? null : enabled,
+      // Nothing is paid for once today's are used up: no ad, no badge.
+      label: usedUp ? label : rewardSemantics(l, app, label),
+      // The InkWell's own action is excluded with its semantics.
+      onTap: enabled ? activate : null,
       excludeSemantics: true,
-      child: Material(
-        color: c.withValues(alpha: 0.10),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          side: BorderSide(color: c.withValues(alpha: 0.35)),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.xl),
-          onTap: () {
-            tapFeedback(context);
-            onTap();
-          },
-          child: Padding(
-            padding: const EdgeInsets.all(Space.s4),
-            child: Row(
-              children: [
-                ArtIcon(AppIconName.gift, size: 30, artScale: 1.4, color: c),
-                const SizedBox(width: Space.s4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(l.freeTitle, style: context.text.labelLarge!.copyWith(fontSize: 16)),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.text.bodySmall),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: 6),
-                  decoration: BoxDecoration(color: c, borderRadius: BorderRadius.circular(Radii.pill)),
-                  child: Text(
-                    AppScope.of(context).profile.adsRemoved ? l.freeCtaNoAds : l.freeCta,
-                    style: context.text.labelLarge!.copyWith(color: p.background, fontSize: 13),
-                  ),
-                ),
-              ],
-            ),
+      child: AnimatedOpacity(
+        duration: Motion.pick,
+        opacity: busy ? 0.45 : 1,
+        child: AnimatedContainer(
+          duration: change,
+          decoration: BoxDecoration(
+            color: usedUp ? p.surface : c.withValues(alpha: 0.10),
+            borderRadius: BorderRadius.circular(Radii.xl),
+            border: Border.all(color: usedUp ? p.divider : c.withValues(alpha: 0.35)),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// Flat filled buy button (no glow / shadow).
-class _BuyButton extends StatelessWidget {
-  const _BuyButton({
-    required this.label,
-    required this.busy,
-    required this.color,
-    required this.ink,
-    required this.onTap,
-  });
-  final String label;
-  final bool busy;
-  final Color color;
-  final Color ink;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final enabled = onTap != null && !busy;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      excludeSemantics: true,
-      child: Material(
-        color: color,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.lg)),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(Radii.lg),
-          onTap: enabled
-              ? () {
-                  tapFeedback(context);
-                  onTap!();
-                }
-              : null,
-          child: SizedBox(
-            height: 50,
-            child: Center(
-              child: busy
-                  ? SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2.5, color: ink))
-                  : Text(label, style: context.text.labelLarge!.copyWith(color: ink, fontSize: 16)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(Radii.xl),
+              onTap: enabled ? activate : null,
+              child: Padding(
+                padding: const EdgeInsets.all(Space.s4),
+                child: Row(
+                  children: [
+                    SizedBox.square(
+                      dimension: 40,
+                      child: AnimatedSwitcher(duration: change, child: art),
+                    ),
+                    const SizedBox(width: Space.s3),
+                    Expanded(
+                      // The CTA moves under the text when the two do not fit on
+                      // one line (small phones, large text, long translations).
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: Space.s3,
+                        runSpacing: Space.s2,
+                        children: [
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                l.freeTitle,
+                                style: context.text.labelLarge!.copyWith(
+                                  fontSize: 16,
+                                  color: usedUp ? p.inkMuted : null,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(subtitle, style: context.text.bodySmall),
+                            ],
+                          ),
+                          if (!usedUp)
+                            Container(
+                              padding: const EdgeInsets.fromLTRB(Space.s3, 6, Space.s2, 6),
+                              decoration: BoxDecoration(
+                                color: p.accent,
+                                borderRadius: BorderRadius.circular(Radii.pill),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    l.freeCtaNoAds,
+                                    style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
+                                  ),
+                                  const SizedBox(width: Space.s2),
+                                  rewardTag(app, onAccent: true),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

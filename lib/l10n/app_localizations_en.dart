@@ -191,9 +191,6 @@ class L10nEn extends L10n {
   String get playAgain => 'Play again';
 
   @override
-  String get continueWithAd => 'Continue · watch an ad';
-
-  @override
   String get continueFree => 'Continue';
 
   @override
@@ -506,7 +503,7 @@ class L10nEn extends L10n {
   String get notifications => 'Notifications';
 
   @override
-  String get notificationsDesc => 'At most 1 reminder a day.';
+  String get notificationsDesc => 'Daily puzzle and streak reminders.';
 
   @override
   String get howToPlay => 'How to play';
@@ -525,10 +522,6 @@ class L10nEn extends L10n {
 
   @override
   String get privacyOptions => 'Ad consent options';
-
-  @override
-  String get privacyBody =>
-      'You don\'t need an account; your game data is stored on this device. Google AdMob (for ads) and RevenueCat (for purchases) process limited data. You can change your ad consent here at any time.';
 
   @override
   String get about => 'About & licenses';
@@ -568,6 +561,9 @@ class L10nEn extends L10n {
   String get themeMidnight => 'Midnight';
 
   @override
+  String get themeRoyal => 'Royal';
+
+  @override
   String get tileClassic => 'Classic';
 
   @override
@@ -601,12 +597,6 @@ class L10nEn extends L10n {
   String get storeTitle => 'Shop';
 
   @override
-  String get removeAds => 'Remove ads';
-
-  @override
-  String get removeAdsDesc => 'One-time purchase. No more end-of-game ads, and ad rewards are given without the ad.';
-
-  @override
   String get packSmall => 'Small power-up pack';
 
   @override
@@ -621,19 +611,7 @@ class L10nEn extends L10n {
   String get buy => 'Buy';
 
   @override
-  String get owned => 'Owned';
-
-  @override
   String get storeUnavailable => 'The shop isn\'t available right now. Try again later.';
-
-  @override
-  String get earnWithAd => 'Watch an ad, get 1 power-up';
-
-  @override
-  String get earnFree => 'Get 1 power-up';
-
-  @override
-  String get purchaseThanks => 'Thank you!';
 
   @override
   String get yourPowerups => 'Your power-ups';
@@ -673,8 +651,7 @@ class L10nEn extends L10n {
   String get notifAskTitle => 'Don\'t miss the Daily Puzzle';
 
   @override
-  String get notifAskBody =>
-      'Can we let you know, at most once a day, when a new puzzle is ready or your streak is about to end?';
+  String get notifAskBody => 'Can we let you know when a new puzzle is ready or your streak is about to end?';
 
   @override
   String get notifAllow => 'Notify me';
@@ -899,22 +876,29 @@ class L10nEn extends L10n {
   String get calendarHint => 'Days you solve are colored in here.';
 
   @override
-  String get storeHeroTitle => 'Play ad-free';
+  String get storeHeroTitle => 'Every reward, instantly';
 
   @override
-  String get storeHeroSub => 'One-time purchase';
+  String get storeHeroSub => 'One-time · yours forever';
 
   @override
-  String get storeBenefit1 => 'No more end-of-game ads';
+  String get storeBenefit1 => 'No ads: Continue, 2× XP, streak repair and gifts in one tap';
 
   @override
-  String get storeBenefit2 => 'Continues and gifts without ads';
+  String get storeBenefit2 => 'Your daily gift, doubled every day';
 
   @override
-  String get storeBenefit3 => 'Pay once, yours forever';
+  String storeBenefit3(int n) {
+    return 'Your $n daily free power-ups with no ad';
+  }
 
   @override
-  String get storeOwnedTitle => 'You\'re playing ad-free';
+  String storeBenefit4(int n) {
+    return 'Exclusive Royal theme and a welcome gift: $n of each power-up';
+  }
+
+  @override
+  String get storeOwnedTitle => 'You have Premium';
 
   @override
   String get storeOwnedSub => 'Thanks for your support.';
@@ -937,7 +921,23 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get packLargestTag => 'Biggest';
+  String get packBestValue => 'Best value';
+
+  @override
+  String packPerUnit(String price) {
+    return '$price each';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Pack added: +$n of each';
+  }
+
+  @override
+  String get purchasePending => 'Payment pending. It will arrive once approved.';
+
+  @override
+  String get purchaseRecovered => 'Your pending purchase has arrived.';
 
   @override
   String get packsTitle => 'Power-up packs';
@@ -946,18 +946,12 @@ class L10nEn extends L10n {
   String get freeTitle => 'Free power-up';
 
   @override
-  String get freeSubAd => 'Watch a short ad, earn 1';
-
-  @override
-  String get freeSubNoAds => 'A gift for ad-free players';
-
-  @override
   String get storeFootnote =>
       'Payments are made through your App Store / Google Play account. There are no subscriptions; all purchases are one-time.';
 
   @override
   String get storeMobileOnly =>
-      'Purchases and earning power-ups with ads are available in the Harf Kombo app for iOS and Android. On the web, the whole game is free to play.';
+      'Purchases are available in the Harf Kombo app for iOS and Android. On the web, the whole game is free to play.';
 
   @override
   String get privacyFullPolicy => 'Full privacy policy';
@@ -986,7 +980,7 @@ class L10nEn extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob may process your advertising ID and device info to show ads. You can opt out of personalized ads.';
+      'Ads never start on their own; one only plays when you choose an optional bonus. Google AdMob and its partners Unity Ads and Meta Audience Network may process your advertising ID and device info for this. You can opt out of personalized ads.';
 
   @override
   String get privacyFactPurchasesTitle => 'Purchases';
@@ -1008,6 +1002,20 @@ class L10nEn extends L10n {
   String get supportTitle => 'Contact support';
 
   @override
+  String get reportAd => 'Report an inappropriate ad';
+
+  @override
+  String get reportAdSub => 'Tell us briefly what you saw and we\'ll look into it.';
+
+  @override
+  String get reportAdSubject => 'Ad report';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Couldn\'t open a mail app. Address copied: $email';
+  }
+
+  @override
   String get contactSupport => 'Support: write to us';
 
   @override
@@ -1020,13 +1028,18 @@ class L10nEn extends L10n {
   String get ruleNoPowerupsSub => 'No power-ups allowed';
 
   @override
-  String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'Watch';
+  String get storePremium => 'Harf Kombo Premium';
 
   @override
   String get freeCtaNoAds => 'Get';
+
+  @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · $n left today';
+  }
+
+  @override
+  String get freeBackTomorrow => 'All used today. Back tomorrow.';
 
   @override
   String get missionsToday => 'Today\'s missions';
@@ -1220,9 +1233,6 @@ class L10nEn extends L10n {
   String get doubleXpA11y => 'Double your XP';
 
   @override
-  String get doubleXpA11yAd => 'Watch an ad to double your XP';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1232,9 +1242,6 @@ class L10nEn extends L10n {
 
   @override
   String get streakLostBody => 'You can get it back before you play today\'s puzzle.';
-
-  @override
-  String get streakRepairAd => 'Watch an ad, repair your streak';
 
   @override
   String get streakRepairFree => 'Repair your streak';
@@ -1257,13 +1264,58 @@ class L10nEn extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Watch an ad, get one more';
-
-  @override
   String get giftDoubleFree => 'Get one more';
 
   @override
   String get giftTomorrow => 'A new gift will be waiting for you tomorrow.';
+
+  @override
+  String get giftPremiumDouble => 'Premium: doubled';
+
+  @override
+  String get adTag => 'Ad';
+
+  @override
+  String get adA11y => 'shows an ad';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'instantly with Premium';
+
+  @override
+  String premiumWelcome(int n) {
+    return 'Premium welcome gift: $n of each power-up';
+  }
+
+  @override
+  String get rewardNotReady => 'Not ready yet. Try again in a moment.';
+
+  @override
+  String refillTitle(String name) {
+    return 'Out of $name';
+  }
+
+  @override
+  String refillGift(int n, String name) {
+    return 'Your daily gift is ready: +$n $name';
+  }
+
+  @override
+  String refillFreeLeft(int n) {
+    return '$n left today';
+  }
+
+  @override
+  String refillPremium(int n) {
+    return 'Premium: your $n daily free power-ups with no ad';
+  }
+
+  @override
+  String a11yPowerupEmpty(String name) {
+    return '$name: none left. Tap to get more.';
+  }
 
   @override
   String get wordLanguage => 'Word language';
@@ -1289,5 +1341,45 @@ class L10nEn extends L10n {
   @override
   String unlockStreakDays(int n) {
     return '$n-day streak';
+  }
+
+  @override
+  String continueNearRecord(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: '$n points', one: '1 point');
+    return '$_temp0 from your best · clears the 2 fullest rows';
+  }
+
+  @override
+  String get continueClears => 'clears the 2 fullest rows';
+
+  @override
+  String get nextRunPacks => 'Start your next run with power-ups';
+
+  @override
+  String streakRepairHome(int n) {
+    return 'You can still save your $n-day streak';
+  }
+
+  @override
+  String get notifChannelName => 'Daily puzzle';
+
+  @override
+  String get notifChannelDesc => 'Daily puzzle and streak reminders';
+
+  @override
+  String get praise6 => 'Great!';
+
+  @override
+  String get praise7 => 'Amazing!';
+
+  @override
+  String get praise8 => 'Legendary!';
+
+  @override
+  String get newWordTag => 'New';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Previous $n · +$gain';
   }
 }

@@ -22,12 +22,26 @@ void tapFeedback(BuildContext context) {
 
 /// The one main action of a screen.
 class PrimaryButton extends StatelessWidget {
-  const PrimaryButton({super.key, required this.label, required this.onPressed, this.icon, this.trailing});
+  const PrimaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailing,
+    this.semanticsLabel,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final AppIconName? icon;
+
+  /// A small tag after the label, such as a reward badge; it moves under the
+  /// label when both do not fit on one line.
   final Widget? trailing;
+
+  /// What screen readers say instead of [label]. The button hides its
+  /// children from them, so a [trailing] badge needs its words here.
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +50,7 @@ class PrimaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticsLabel ?? label,
       excludeSemantics: true,
       child: _Pressable(
         onTap: enabled
@@ -52,19 +66,14 @@ class PrimaryButton extends StatelessWidget {
             constraints: const BoxConstraints(minHeight: 56),
             padding: const EdgeInsets.symmetric(horizontal: Space.s6, vertical: Space.s3),
             decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.lg)),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[AppIcon(icon!, color: p.onAccent, size: 22), const SizedBox(width: Space.s2)],
-                Flexible(
-                  child: Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 18),
-                  ),
-                ),
-                if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
-              ],
+            child: _ButtonContent(
+              label: Text(
+                label,
+                textAlign: TextAlign.center,
+                style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 18),
+              ),
+              icon: icon == null ? null : AppIcon(icon!, color: p.onAccent, size: 22),
+              trailing: trailing,
             ),
           ),
         ),
@@ -75,12 +84,24 @@ class PrimaryButton extends StatelessWidget {
 
 /// Secondary action: outlined, same height.
 class SecondaryButton extends StatelessWidget {
-  const SecondaryButton({super.key, required this.label, required this.onPressed, this.icon, this.trailing});
+  const SecondaryButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.trailing,
+    this.semanticsLabel,
+  });
 
   final String label;
   final VoidCallback? onPressed;
   final AppIconName? icon;
+
+  /// See [PrimaryButton.trailing].
   final Widget? trailing;
+
+  /// See [PrimaryButton.semanticsLabel].
+  final String? semanticsLabel;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +110,7 @@ class SecondaryButton extends StatelessWidget {
     return Semantics(
       button: true,
       enabled: enabled,
-      label: label,
+      label: semanticsLabel ?? label,
       excludeSemantics: true,
       child: _Pressable(
         onTap: enabled
@@ -109,21 +130,57 @@ class SecondaryButton extends StatelessWidget {
               borderRadius: BorderRadius.circular(Radii.lg),
               border: Border.all(color: p.divider, width: 1.5),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                if (icon != null) ...[AppIcon(icon!, color: p.ink, size: 20), const SizedBox(width: Space.s2)],
-                Flexible(
-                  child: Text(label, textAlign: TextAlign.center, style: context.text.labelLarge),
-                ),
-                if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
-              ],
+            child: _ButtonContent(
+              label: Text(label, textAlign: TextAlign.center, style: context.text.labelLarge),
+              icon: icon == null ? null : AppIcon(icon!, color: p.ink, size: 20),
+              trailing: trailing,
             ),
           ),
         ),
       ),
     );
   }
+}
+
+/// Icon and label, centred, with an optional [trailing] tag after them.
+class _ButtonContent extends StatelessWidget {
+  const _ButtonContent({required this.label, this.icon, this.trailing});
+  final Widget label;
+  final Widget? icon;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final main = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      mainAxisSize: trailing == null ? MainAxisSize.max : MainAxisSize.min,
+      children: [
+        if (icon != null) ...[icon!, const SizedBox(width: Space.s2)],
+        Flexible(child: label),
+      ],
+    );
+    if (trailing == null) return main;
+    return LabelWithTag(label: main, tag: trailing!);
+  }
+}
+
+/// [label] with a small [tag] (a reward badge) after it, centred. The tag
+/// drops under the label when the two do not fit on one line, so a long
+/// translation or large text wraps cleanly instead of squeezing the label.
+class LabelWithTag extends StatelessWidget {
+  const LabelWithTag({super.key, required this.label, required this.tag});
+  final Widget label;
+  final Widget tag;
+
+  @override
+  Widget build(BuildContext context) => Wrap(
+    alignment: WrapAlignment.center,
+    runAlignment: WrapAlignment.center,
+    crossAxisAlignment: WrapCrossAlignment.center,
+    spacing: Space.s2,
+    runSpacing: Space.s1,
+    children: [label, tag],
+  );
 }
 
 /// 44x44 minimum icon button.
@@ -138,8 +195,11 @@ class IconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = color ?? context.palette.ink;
     return Semantics(
       button: true,
+      // Without [onPressed] it rests: dimmed, and read as unavailable.
+      enabled: onPressed == null ? false : null,
       label: label,
       excludeSemantics: true,
       child: _Pressable(
@@ -155,7 +215,7 @@ class IconBtn extends StatelessWidget {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              AppIcon(icon, color: color ?? context.palette.ink, size: 24),
+              AppIcon(icon, color: onPressed == null ? ink.withValues(alpha: 0.38) : ink, size: 24),
               if (badge != null) Positioned(right: 2, top: 2, child: badge!),
             ],
           ),
@@ -556,13 +616,35 @@ class ListRow extends StatelessWidget {
 }
 
 /// One distinct colour per powerup so they read apart at a glance.
-Color powerupColor(BuildContext context, PowerupType type) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
+Color powerupColor(BuildContext context, PowerupType type) =>
+    powerupColorOf(context.palette, type, dark: Theme.of(context).brightness == Brightness.dark);
+
+/// [powerupColor] in palette [p]. Also used as text on a surface (the gift
+/// sheet's amount), so each one keeps 4.5:1 there in every theme, and the
+/// three stay [powerupHueGap] apart in hue (test/ui/contrast_test.dart).
+Color powerupColorOf(Palette p, PowerupType type, {required bool dark}) {
+  final joker = dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8);
+  // Light: 5.5:1 on white (the old #B4690E was 4.2:1).
+  final hammer = dark ? const Color(0xFFF2B35B) : const Color(0xFF9A5A0C);
   return switch (type) {
-    PowerupType.refresh => context.palette.accent,
-    PowerupType.joker => dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8),
-    PowerupType.hammer => dark ? const Color(0xFFF2B35B) : const Color(0xFFB4690E),
+    // The theme's accent, unless it is the hammer's amber or the joker's
+    // violet (Amber, Lavender): then the classic teal.
+    PowerupType.refresh =>
+      hueGap(p.accent, hammer) >= powerupHueGap && hueGap(p.accent, joker) >= powerupHueGap
+          ? p.accent
+          : (dark ? Palettes.dark : Palettes.light).accent,
+    PowerupType.joker => joker,
+    PowerupType.hammer => hammer,
   };
+}
+
+/// How far apart in hue the power-ups' colours keep, in degrees.
+const double powerupHueGap = 30;
+
+/// The distance of [a] and [b] round the colour wheel, in degrees (0 to 180).
+double hueGap(Color a, Color b) {
+  final d = (HSVColor.fromColor(a).hue - HSVColor.fromColor(b).hue).abs();
+  return d > 180 ? 360 - d : d;
 }
 
 AppIconName powerupIcon(PowerupType type) => switch (type) {
@@ -576,3 +658,105 @@ String powerupName(L10n l, PowerupType type) => switch (type) {
   PowerupType.joker => l.powerupJoker,
   PowerupType.hammer => l.powerupHammer,
 };
+
+/// One line on what [type] does.
+String powerupDescription(L10n l, PowerupType type) => switch (type) {
+  PowerupType.refresh => l.powerupRefreshDesc,
+  PowerupType.joker => l.powerupJokerDesc,
+  PowerupType.hammer => l.powerupHammerDesc,
+};
+
+/// A power-up's full-colour 3D artwork, or its line icon in [color] (default
+/// [powerupColor]) where the artwork is missing. Decorative: the label
+/// beside it names the power-up.
+class PowerupArt extends StatelessWidget {
+  const PowerupArt(this.type, {super.key, this.size = 40, this.color});
+  final PowerupType type;
+  final double size;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = powerupIcon(type);
+    return Image.asset(
+      AssetPaths.powerupArtwork(icon),
+      width: size,
+      height: size,
+      filterQuality: FilterQuality.medium,
+      excludeFromSemantics: true,
+      errorBuilder: (_, _, _) => SizedBox.square(
+        dimension: size,
+        child: Center(
+          child: AppIcon(icon, size: size * 0.7, color: color ?? powerupColor(context, type)),
+        ),
+      ),
+    );
+  }
+}
+
+/// A quiet text action below the main ones ("Satın almaları geri yükle"):
+/// a muted label with no fill or border, on a 44 pt touch target, 45%
+/// opacity while disabled. [busy]: its work is running; a small spinner
+/// stands before the label (a still ring with reduce motion) and taps do
+/// nothing meanwhile.
+class QuietButton extends StatelessWidget {
+  const QuietButton({super.key, required this.label, required this.onPressed, this.icon, this.busy = false});
+
+  final String label;
+  final VoidCallback? onPressed;
+  final AppIconName? icon;
+  final bool busy;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final enabled = onPressed != null && !busy;
+    final lead = busy
+        ? SizedBox.square(
+            dimension: 16,
+            child: CircularProgressIndicator(
+              value: context.reduceMotion ? 0.75 : null,
+              strokeWidth: 2,
+              color: p.inkMuted,
+            ),
+          )
+        : (icon == null ? null : AppIcon(icon!, size: 18, color: p.inkMuted));
+    return Semantics(
+      button: true,
+      enabled: enabled,
+      label: label,
+      excludeSemantics: true,
+      child: _Pressable(
+        onTap: enabled
+            ? () {
+                tapFeedback(context);
+                onPressed!();
+              }
+            : null,
+        child: AnimatedOpacity(
+          duration: Motion.pick,
+          opacity: onPressed == null ? 0.45 : 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: Space.touch),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (lead != null) ...[lead, const SizedBox(width: Space.s2)],
+                  Flexible(
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      style: context.text.labelLarge!.copyWith(color: p.inkMuted),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

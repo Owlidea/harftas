@@ -24,7 +24,7 @@ abstract final class AppInfo {
     defaultValue: 'https://owlidea.github.io/harftas/gizlilik.html',
   );
   static const String supportEmail = String.fromEnvironment('SUPPORT_EMAIL', defaultValue: 'support@owlidea.com');
-  static const String version = '1.1.0';
+  static const String version = '1.2.0';
 
   // In-app purchase product ids (create the same ids in App Store Connect /
   // Play Console).
@@ -35,6 +35,37 @@ abstract final class AppInfo {
   /// Powerups granted per pack (each of the three types).
   static const int powerupsSmallAmount = 3;
   static const int powerupsLargeAmount = 10;
+
+  /// Powerups of each type in pack [productId]; null for a product that is
+  /// no pack.
+  static int? packEach(String productId) => switch (productId) {
+    productPowerupsSmall => powerupsSmallAmount,
+    productPowerupsLarge => powerupsLargeAmount,
+    _ => null,
+  };
+
+  /// How long a pack purchase started here stays open when it did not end
+  /// in the app (pending approval, failed, the app closed during it): its
+  /// pack is granted if the store's history lists it meanwhile (karar 35).
+  /// Ask to Buy requests and pending Play payments lapse well before.
+  static const Duration packAttemptLifetime = Duration(days: 30);
+}
+
+/// Harf Kombo Premium: the one-time [AppInfo.productRemoveAds] purchase
+/// (entitlement [RevenueCatConfig.premiumEntitlement]). Every rewarded bonus
+/// comes at once with no ad, under the same caps; these are its other perks,
+/// given by the app. A refund takes Premium and its theme away, never the
+/// power-ups already given.
+abstract final class PremiumPerks {
+  /// The colour-only theme only owners can pick: navy and champagne gold.
+  static const String themeId = 'royal';
+
+  /// The welcome gift: this many of each power-up, once per profile, also
+  /// for owners from before 1.2.
+  static const int welcomeEach = 5;
+
+  /// What the daily gift box holds for owners; one for everyone else.
+  static const int dailyGift = 2;
 }
 
 /// RevenueCat public SDK keys (Project settings -> API keys). They are meant
@@ -50,36 +81,45 @@ abstract final class RevenueCatConfig {
 /// Ad configuration. Real AdMob ids come from config/prod.json
 /// (`--dart-define-from-file`); without it Google's public TEST ids are used,
 /// so a development build can never show live ads by accident.
+///
+/// One rewarded unit per platform and no other format: an ad only plays
+/// after the player taps an optional reward (karar 34).
 abstract final class AdConfig {
   static const String androidRewarded = String.fromEnvironment(
     'ADMOB_ANDROID_REWARDED',
     defaultValue: 'ca-app-pub-3940256099942544/5224354917',
   );
-  static const String androidInterstitial = String.fromEnvironment(
-    'ADMOB_ANDROID_INTERSTITIAL',
-    defaultValue: 'ca-app-pub-3940256099942544/1033173712',
-  );
   static const String iosRewarded = String.fromEnvironment(
     'ADMOB_IOS_REWARDED',
     defaultValue: 'ca-app-pub-3940256099942544/1712485313',
   );
-  static const String iosInterstitial = String.fromEnvironment(
-    'ADMOB_IOS_INTERSTITIAL',
-    defaultValue: 'ca-app-pub-3940256099942544/4411468910',
-  );
 
   /// True while any unit id is still one of Google's test ids.
-  static bool get usingTestIds =>
-      [androidRewarded, androidInterstitial, iosRewarded, iosInterstitial].any((id) => id.startsWith(_testPublisher));
+  static bool get usingTestIds => [androidRewarded, iosRewarded].any((id) => id.startsWith(_testPublisher));
   static const String _testPublisher = 'ca-app-pub-3940256099942544/';
 
-  /// Spec 12: interstitial at most every N games, never in the first N
-  /// sessions, never after the daily puzzle.
-  static const int interstitialEveryGames = 3;
-  static const int interstitialFreeSessions = 3;
+  /// Highest ad content rating requested, set before the SDK starts: 'G'
+  /// (general audiences, google_mobile_ads' MaxAdContentRating.g) fits the
+  /// 4+ / PEGI 3 store rating (Apple 2.5.18). 'PG' is the fallback should
+  /// fill drop too far.
+  static const String maxAdContentRating = 'G';
 
-  /// No interstitial this soon after the player chose to watch a rewarded ad
-  /// ("2x XP" or "Devam Et" at game over would otherwise be followed by a
-  /// second, forced ad on the way out). The skipped one comes a game later.
-  static const Duration interstitialAfterRewarded = Duration(minutes: 2);
+  /// How long a tap on a reward waits for an ad that is still loading
+  /// before saying it is not ready yet.
+  static const Duration rewardedWait = Duration(seconds: 4);
+
+  /// A loaded ad older than this is replaced: AdMob ads expire after an
+  /// hour.
+  static const Duration rewardedMaxAge = Duration(minutes: 50);
+
+  /// Free power-ups a day (Istanbul day), for everyone: the Shop row and
+  /// the in-game refill share them. Premium owners get theirs at once, with
+  /// no ad, under the same cap, so packs and records keep their meaning.
+  static const int freePowerupsPerDay = 3;
+
+  /// The free power-up may be taken inside a running classic game as well:
+  /// for a free player it is the same opt-in rewarded ad, started only by
+  /// the tap, out of the same daily budget (karar 34). False restores "no ad
+  /// inside a running game": in a game only Premium owners can take it.
+  static const bool rewardedInGame = true;
 }

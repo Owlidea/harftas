@@ -211,20 +211,6 @@ void main() {
       expect(p.powerups[PowerupType.joker], before + 1);
       expect(p.totalXp, 15 + 80);
     });
-
-    test('interstitial policy (spec 12)', () {
-      final p = PlayerProfile()..sessions = 2;
-      bool show(GameMode m) => Progression.shouldShowInterstitial(p, m, everyGames: 3, freeSessions: 3);
-      expect(show(GameMode.classic), isFalse, reason: 'first 3 sessions are ad-free');
-      p.sessions = 4;
-      p.gamesSinceInterstitial = 1;
-      expect(show(GameMode.classic), isFalse);
-      p.gamesSinceInterstitial = 2;
-      expect(show(GameMode.classic), isTrue);
-      expect(show(GameMode.daily), isFalse, reason: 'never after the daily puzzle');
-      p.adsRemoved = true;
-      expect(show(GameMode.classic), isFalse);
-    });
   });
 
   group('Persistence', () {
@@ -233,10 +219,16 @@ void main() {
         ..totalXp = 1234
         ..adsRemoved = true
         ..badges.add('streak_7')
-        ..unlockedThemes.add('dawn');
+        ..unlockedThemes.add('dawn')
+        ..freePowerupDay = '2026-11-13'
+        ..freePowerupsUsed = 2
+        ..packOfferDay = '2026-11-12';
       Progression.ensureMissions(p, const DayKey(2026, 11, 13));
       final p2 = PlayerProfile.fromJson(p.toJson());
       expect(p2.toJson(), p.toJson());
+      expect((p2.freePowerupDay, p2.freePowerupsUsed), ('2026-11-13', 2));
+      expect(p2.packOfferDay, '2026-11-12');
+      expect(PlayerProfile.fromJson(PlayerProfile().toJson()).packOfferDay, isNull);
 
       const s = AppSettings(sound: false, themeMode: AppThemeMode.dark, colorBlind: true);
       expect(AppSettings.fromJson(s.toJson()).toJson(), s.toJson());
@@ -252,6 +244,14 @@ void main() {
     });
     test('future profile version is rejected', () {
       expect(() => PlayerProfile.fromJson({'v': 99}), throwsFormatException);
+    });
+    test('a 1.1 profile with the end-of-game ad counter loads; the next save drops the key', () {
+      final p = PlayerProfile.fromJson({'v': 1, 'xp': 10, 'sessions': 12, 'games': 30, 'gamesSinceAd': 2});
+      expect(p.totalXp, 10);
+      expect(p.sessions, 12);
+      expect(p.totalGames, 30);
+      expect(p.toJson(), isNot(contains('gamesSinceAd')));
+      expect(PlayerProfile.fromJson(p.toJson()).toJson(), p.toJson());
     });
   });
 }

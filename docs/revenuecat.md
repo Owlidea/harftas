@@ -52,7 +52,7 @@ Kimlikler koddakiyle birebir aynı olmalı.
 
 | Paket / Play kimliği | App Store kimliği | Tür | Ne verir | Fiyat (TR / ABD) |
 |---|---|---|---|---|
-| `remove_ads` | `harftas.remove_ads` | Tüketilmeyen (Non-Consumable / tek seferlik) | Reklamsız oyun (kalıcı) | ₺49,99 / $3,99 |
+| `remove_ads` | `harftas.remove_ads` | Tüketilmeyen (Non-Consumable / tek seferlik) | Harf Kombo Premium (kalıcı; 1.1'e kadar adı "Reklamsız Oyun") | ₺49,99 / $3,99 |
 | `powerups_small` | `harftas.powerups_small` | Tüketilen (Consumable) | Her güçlendiriciden 3 | ₺19,99 / $1,99 |
 | `powerups_large` | `harftas.powerups_large` | Tüketilen (Consumable) | Her güçlendiriciden 10 | ₺49,99 / $3,99 |
 
@@ -123,9 +123,41 @@ Anahtar yoksa mağaza ekranı "şu an kullanılamıyor" durumunu gösterir; oyun
   Sandbox hesabı.
 - Android: Play Console → **License testing** listesine Gmail adresini ekle; uygulamayı internal
   testing kanalından yükle.
-- Kontrol et: üç ürün fiyatıyla görünüyor; `remove_ads` alınca reklamlar kalkıyor; uygulamayı
-  silip kurunca Ayarlar → **Satın almaları geri yükle** reklamsızlığı geri getiriyor;
-  güçlendirici paketleri her alımda sayıları artırıyor. RevenueCat → Customers'ta işlemler görünüyor.
+- Kontrol et: üç ürün fiyatıyla görünüyor; `remove_ads` (Harf Kombo Premium) alınca reklamlar
+  kalkıyor, Kraliyet teması açılıyor, hoş geldin hediyesi (her güçlendiriciden 5) bir kez geliyor;
+  uygulamayı silip kurunca Ayarlar → **Satın almaları geri yükle** Premium'u ve Kraliyet'i geri
+  getiriyor; güçlendirici paketleri her alımda sayıları artırıyor. RevenueCat → Customers'ta
+  işlemler görünüyor.
+- Satın almanın her sonu oyuncuya ayrı söylenir (1.2), lisans test hesabıyla tek tek dene:
+  - **Başarılı:** paket → "Paket eklendi: her birinden +3" (büyükte +10), sayılar hemen artar;
+    Premium → "Premium sende" penceresi (dört ayrıcalık) ve taçlı "Premium hoş geldin hediyen: her
+    güçlendiriciden 5"; kart "Premium sende" olur.
+  - **İptal:** Play / App Store penceresini kapat → hiçbir uyarı çıkmaz, hiçbir şey verilmez.
+  - **Bekleyen ödeme:** Play test kartlarından "Slow test card, approves after a few minutes"
+    (iOS'ta Sandbox'ta Ask to Buy) → "Ödeme onay bekliyor; onaylanınca eklenecek." Onaydan sonra
+    Premium kendiliğinden açılır; paket de kendiliğinden gelir ve oyuncuya bir kez "Bekleyen satın
+    alman eklendi." denir; uygulama o sırada kapalıysa bir sonraki açılışta (karar 35). Satın alma
+    sürerken uygulamayı kapatıp açmak da aynı yoldan paketi getirir, iki kez vermez.
+  - **Başarısız:** "Test card, always declines" ya da uçak modu → "Mağaza şu an kullanılamıyor.
+    Daha sonra tekrar dene."; hiçbir şey verilmez.
+  - **Zaten sahip:** Premium'u almış hesapla yeniden "Satın al" → geri yükleme devreye girer,
+    Premium açılır.
+  - **Geri yükle:** Premium'lu hesapta taçlı "Satın almalar kontrol edildi." (hoş geldin hediyesi o
+    an verildiyse hediye kutusu ve taçlı hoş geldin yazısı), satın alması olmayan hesapta aynı yazı
+    tik ile, çevrimdışıyken "Mağaza şu an kullanılamıyor…".
+  - **İade:** sandbox'ta Premium'u iade et (iOS: StoreKit iade testi; Play Console: siparişi iade et
+    ve hakkı kaldır). RevenueCat `premium` hakkını etkin olmayan olarak bildirdiğinde (açılışta, geri
+    yükle'de ya da müşteri bilgisi güncellenince) uygulama Premium'u ve Kraliyet temasını kaldırır,
+    görünüm Klasik'e döner; verilmiş güçlendiriciler kalır. Hata ya da çevrimdışı açılış hiçbir şeyi
+    kaldırmaz. Yeniden satın alınca hoş geldin hediyesi tekrar verilmez.
+- Paket burada biten satın almada hemen verilir; bekleyen ya da yarıda kalan satın almanın paketi
+  RevenueCat'in satın alma geçmişinden (müşteri bilgisinin `nonSubscriptionTransactions` listesi) gelir,
+  yalnız o satın almayı bu kurulum başlattıysa (karar 35). İki sandbox'ta da RevenueCat → Customers'ta
+  test hesabının paket alımlarının tüketilebilir işlem olarak listelendiğini doğrula: listelenmezse
+  bekleyen ödemenin paketi hiç gelmez.
+- Fiyatlar: her paketin altındaki "tanesi …" satırı mağazanın para birimiyle yazılır; "En avantajlı"
+  etiketi yalnızca büyük paketin tanesi küçüğünkinden en az %10 ucuzsa çıkar. Fiyatları
+  değiştirirsen bu oranı yeniden kontrol et.
 
 ## 6. Gizlilik beyanları
 

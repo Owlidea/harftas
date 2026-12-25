@@ -165,7 +165,8 @@ Future<bool> showConfirmSheet(
 }
 
 /// The one bottom-sheet frame used across the app: rounded top, accent
-/// hairline, grab handle, safe-area padding, centred max width.
+/// hairline, grab handle, safe-area padding, centred max width. A sheet
+/// taller than the screen scrolls and stops below the status bar.
 Future<T?> showGameSheet<T>(BuildContext context, {required WidgetBuilder builder, bool dismissible = true}) {
   final p = context.palette;
   return showModalBottomSheet<T>(
@@ -174,6 +175,7 @@ Future<T?> showGameSheet<T>(BuildContext context, {required WidgetBuilder builde
     elevation: 0,
     showDragHandle: false,
     isScrollControlled: true,
+    useSafeArea: true,
     isDismissible: dismissible,
     enableDrag: dismissible,
     barrierColor: p.background.withValues(alpha: 0.72),

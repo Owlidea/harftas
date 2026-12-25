@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,8 @@ import '../../core/config/balance_config.dart';
 import '../../progress/calendar.dart';
 import '../../progress/levels.dart';
 import '../components/hero.dart';
+import '../components/overlays.dart';
+import '../components/packs.dart';
 import '../components/widgets.dart';
 import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
@@ -33,8 +36,46 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _scheduled = false;
+  /// The language the reminder was last planned in (null: not yet).
+  Locale? _plannedIn;
   bool _introShown = false;
+
+  /// Back in the app, maybe on a later day: the reminder is planned again,
+  /// so it never announces a puzzle already solved or warns about a streak
+  /// already safe.
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(onResume: _planReminder);
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  void _planReminder() {
+    if (!mounted) return;
+    final app = AppScope.read(context);
+    if (!app.ready) return;
+    final l = L10n.of(context);
+    _plannedIn = Localizations.localeOf(context);
+    unawaited(
+      app.rescheduleReminder(
+        ReminderTexts(
+          dailyTitle: l.notifDailyTitle,
+          dailyBody: l.notifDailyBody,
+          streakTitle: l.notifStreakTitle,
+          streakBody: l.notifStreakBody,
+          channelName: l.notifChannelName,
+          channelDescription: l.notifChannelDesc,
+        ),
+      ),
+    );
+  }
 
   @override
   void didChangeDependencies() {
@@ -47,20 +88,43 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) Navigator.of(context).push(IntroScreen.route(firstRun: true));
       });
     }
-    if (app.ready && !_scheduled) {
-      _scheduled = true;
-      final l = L10n.of(context);
-      unawaited(
-        app.rescheduleReminder(
-          ReminderTexts(
-            dailyTitle: l.notifDailyTitle,
-            dailyBody: l.notifDailyBody,
-            streakTitle: l.notifStreakTitle,
-            streakBody: l.notifStreakBody,
-          ),
-        ),
-      );
+    // Planned at launch, and again in the new language when it changes.
+    if (app.ready && _plannedIn != Localizations.localeOf(context)) _planReminder();
+    // A pack paid for earlier has just arrived (a payment approved later, a
+    // purchase the app was closed during): said once, over whatever screen
+    // is open, since Home stays under every other one.
+    if (app.recoveredPacks > 0) {
+      app.takeRecoveredPacks();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _packArrived();
+      });
     }
+    // Premium's welcome gift was given with no purchase or restore here to
+    // say so (an owner's first launch of 1.2, a payment approved later):
+    // said once, the same way.
+    if (app.premiumWelcomePending) {
+      app.takePremiumWelcome();
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) showPremiumWelcome(context, quiet: !(ModalRoute.isCurrentOf(context) ?? true));
+      });
+    }
+    // After a Premium refund, consent waits until Home is in front again.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && (ModalRoute.isCurrentOf(context) ?? true)) app.homeInFront();
+      });
+    }
+  }
+
+  void _packArrived() {
+    final l = L10n.of(context);
+    // On Home the gift box opens and chimes, as for a pack bought here; over
+    // a game or a sheet only the toast, so nothing large moves over a board.
+    if (ModalRoute.isCurrentOf(context) ?? true) {
+      AppScope.read(context).services.audio.play(SoundId.missionDone);
+      openGiftFx(context);
+    }
+    showGameToast(context, l.purchaseRecovered, icon: AppIconName.gift);
   }
 
   Future<void> _push(Widget w) => Navigator.of(context).push(MaterialPageRoute(builder: (_) => w));
@@ -89,6 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final today = app.today;
     final streak = app.profile.streak.displayed(today);
     final level = Levels.fromTotalXp(app.profile.totalXp).level;
+    // Records are kept per word language (karar 30): the chip shows the one
+    // new games here play for.
+    final best = app.profile.bestScoreFor(app.wordLanguage.code);
 
     final Widget actions;
     if (app.loadError != null) {
@@ -114,6 +181,8 @@ class _HomeScreenState extends State<HomeScreen> {
     } else {
       final saved = app.savedClassic;
       final daily = app.profile.dailyFor(today, app.wordLanguage.code);
+      // A streak just lost can still be saved on the Daily screen today.
+      final repairable = daily == null && app.rewardOffersVisible ? app.repairableStreak : 0;
       actions = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -125,7 +194,9 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: Space.s3),
           _DailyCard(
             day: today,
-            subtitle: daily != null ? l.dailyDoneSub(daily.score) : l.dailyReadySub,
+            subtitle: daily != null
+                ? l.dailyDoneSub(daily.score)
+                : (repairable > 0 ? l.streakRepairHome(repairable) : l.dailyReadySub),
             done: daily != null,
             streak: streak,
             atRisk: app.profile.streak.atRisk(today),
@@ -146,82 +217,117 @@ class _HomeScreenState extends State<HomeScreen> {
                 constraints: const BoxConstraints(maxWidth: 460),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: Space.s5),
-                  child: Column(
+                  // Spread over the height like a column with spacers; on a
+                  // short phone with large text the logo gives way (_HomeLayout).
+                  child: CustomMultiChildLayout(
+                    delegate: _HomeLayout(),
                     children: [
-                      const SizedBox(height: Space.s2),
-                      Row(
-                        children: [
-                          _RoundIcon(icon: AppIconName.stats, label: l.stats, onTap: () => _push(const StatsScreen())),
-                          const Spacer(),
-                          _RoundIcon(
-                            icon: AppIconName.info,
-                            label: l.introHelp,
-                            onTap: () => Navigator.of(context).push(IntroScreen.route()),
+                      LayoutId(
+                        id: _HomePart.top,
+                        child: Padding(
+                          padding: const EdgeInsets.only(top: Space.s2),
+                          child: Row(
+                            children: [
+                              _RoundIcon(
+                                icon: AppIconName.stats,
+                                label: l.stats,
+                                onTap: () => _push(const StatsScreen()),
+                              ),
+                              const Spacer(),
+                              _RoundIcon(
+                                icon: AppIconName.info,
+                                label: l.introHelp,
+                                onTap: () => Navigator.of(context).push(IntroScreen.route()),
+                              ),
+                              const SizedBox(width: Space.s2),
+                              _RoundIcon(
+                                icon: AppIconName.store,
+                                label: l.store,
+                                onTap: () => _push(const StoreScreen()),
+                              ),
+                            ],
                           ),
-                          const SizedBox(width: Space.s2),
-                          _RoundIcon(icon: AppIconName.store, label: l.store, onTap: () => _push(const StoreScreen())),
-                        ],
+                        ),
                       ),
-                      const Spacer(flex: 3),
-                      const Logo(height: 112, animate: true),
-                      const SizedBox(height: Space.s4),
-                      Text(
-                        l.homeTagline,
-                        textAlign: TextAlign.center,
-                        style: context.text.bodyLarge!.copyWith(color: p.inkMuted, letterSpacing: 0.2),
+                      LayoutId(
+                        id: _HomePart.logo,
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Logo(height: _HomeLayout.logo, animate: true),
+                        ),
                       ),
-                      const SizedBox(height: Space.s4),
-                      if (app.profileLoaded)
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: Space.s2,
-                          runSpacing: Space.s2,
+                      LayoutId(
+                        id: _HomePart.middle,
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
                           children: [
-                            // Today's free gift, until it is opened.
-                            if (app.dailyGiftAvailable)
-                              Semantics(
-                                button: true,
-                                label: l.giftTitle,
-                                excludeSemantics: true,
-                                child: GestureDetector(
-                                  behavior: HitTestBehavior.opaque,
-                                  onTap: () {
-                                    tapFeedback(context);
-                                    showDailyGiftSheet(context);
-                                  },
-                                  // Padding widens the touch target to 44 pt without growing the chip.
-                                  child: Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
-                                    child: InfoChip(icon: AppIconName.gift, text: l.giftChip, highlight: true),
-                                  ),
-                                ),
+                            const SizedBox(height: Space.s4),
+                            Text(
+                              l.homeTagline,
+                              textAlign: TextAlign.center,
+                              style: context.text.bodyLarge!.copyWith(color: p.inkMuted, letterSpacing: 0.2),
+                            ),
+                            const SizedBox(height: Space.s4),
+                            if (app.profileLoaded)
+                              Wrap(
+                                alignment: WrapAlignment.center,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                spacing: Space.s2,
+                                runSpacing: Space.s2,
+                                children: [
+                                  // Today's free gift, until it is opened.
+                                  if (app.dailyGiftAvailable)
+                                    Semantics(
+                                      button: true,
+                                      label: l.giftTitle,
+                                      excludeSemantics: true,
+                                      child: GestureDetector(
+                                        behavior: HitTestBehavior.opaque,
+                                        onTap: () {
+                                          tapFeedback(context);
+                                          showDailyGiftSheet(context);
+                                        },
+                                        // Padding widens the touch target to 44 pt without growing the chip.
+                                        child: Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+                                          child: InfoChip(icon: AppIconName.gift, text: l.giftChip, highlight: true),
+                                        ),
+                                      ),
+                                    ),
+                                  if (app.profile.adsRemoved) InfoChip(icon: AppIconName.crown, text: l.premiumTag),
+                                  InfoChip(icon: AppIconName.missions, text: l.levelN(level)),
+                                  if (streak > 0)
+                                    InfoChip(
+                                      icon: AppIconName.streak,
+                                      text: l.dailyStreakChip(streak),
+                                      highlight: app.profile.streak.atRisk(today),
+                                    ),
+                                  if (best > 0) InfoChip(icon: AppIconName.stats, text: l.bestChip(best)),
+                                ],
                               ),
-                            InfoChip(icon: AppIconName.missions, text: l.levelN(level)),
-                            if (streak > 0)
-                              InfoChip(
-                                icon: AppIconName.streak,
-                                text: l.dailyStreakChip(streak),
-                                highlight: app.profile.streak.atRisk(today),
-                              ),
-                            if (app.profile.bestScore > 0)
-                              InfoChip(icon: AppIconName.stats, text: l.bestChip(app.profile.bestScore)),
                           ],
                         ),
-                      const Spacer(flex: 3),
-                      AnimatedSwitcher(
-                        duration: Motion.screen,
-                        child: KeyedSubtree(key: ValueKey(app.ready), child: actions),
                       ),
-                      const Spacer(flex: 2),
-                      _BottomNav(
-                        items: [
-                          (AppIconName.book, l.wordbook, () => _push(const WordbookScreen())),
-                          (AppIconName.missions, l.missions, () => _push(const MissionsScreen())),
-                          (AppIconName.settings, l.settings, () => _push(const SettingsScreen())),
-                        ],
+                      LayoutId(
+                        id: _HomePart.actions,
+                        child: AnimatedSwitcher(
+                          duration: Motion.screen,
+                          child: KeyedSubtree(key: ValueKey(app.ready), child: actions),
+                        ),
                       ),
-                      const SizedBox(height: Space.s3),
+                      LayoutId(
+                        id: _HomePart.nav,
+                        child: Padding(
+                          padding: const EdgeInsets.only(bottom: Space.s3),
+                          child: _BottomNav(
+                            items: [
+                              (AppIconName.book, l.wordbook, () => _push(const WordbookScreen())),
+                              (AppIconName.missions, l.missions, () => _push(const MissionsScreen())),
+                              (AppIconName.settings, l.settings, () => _push(const SettingsScreen())),
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -232,6 +338,53 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
     );
   }
+}
+
+enum _HomePart { top, logo, middle, actions, nav }
+
+/// Home's column, top to bottom: the top buttons, the logo, the tagline and
+/// chips, the actions and the bottom bar. The height they leave is shared
+/// out as spacers would: 3 parts over the logo, 3 over the actions, 2 over
+/// the bottom bar. Where a short phone with large text leaves less than
+/// [minSpare] (the chips on two or three rows, a two-line Daily card), the
+/// logo gives height back first, down to [minLogo], so nothing is pushed
+/// off the screen.
+class _HomeLayout extends MultiChildLayoutDelegate {
+  /// The logo's height where there is room.
+  static const double logo = 112;
+  static const double minLogo = 56;
+
+  /// The least height left between the parts, all three gaps together.
+  static const double minSpare = 3 * Space.s2;
+
+  @override
+  void performLayout(Size size) {
+    final loose = BoxConstraints(maxWidth: size.width);
+    final top = layoutChild(_HomePart.top, loose);
+    final middle = layoutChild(_HomePart.middle, loose);
+    final actions = layoutChild(_HomePart.actions, loose);
+    final nav = layoutChild(_HomePart.nav, loose);
+    final rest = size.height - top.height - middle.height - actions.height - nav.height;
+    final logoBox = layoutChild(
+      _HomePart.logo,
+      BoxConstraints(maxWidth: size.width, maxHeight: (rest - minSpare).clamp(minLogo, logo)),
+    );
+    final spare = math.max(0.0, rest - logoBox.height) / 8;
+    var y = 0.0;
+    void place(_HomePart id, Size s, double gapAfter) {
+      positionChild(id, Offset((size.width - s.width) / 2, y));
+      y += s.height + gapAfter;
+    }
+
+    place(_HomePart.top, top, 3 * spare);
+    place(_HomePart.logo, logoBox, 0);
+    place(_HomePart.middle, middle, 3 * spare);
+    place(_HomePart.actions, actions, 2 * spare);
+    place(_HomePart.nav, nav, 0);
+  }
+
+  @override
+  bool shouldRelayout(_HomeLayout oldDelegate) => false;
 }
 
 /// Soft glow behind the logo + a few faint, tilted letter tiles near the
@@ -366,7 +519,12 @@ class _DailyCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(l.daily, style: context.text.headlineSmall!.copyWith(fontSize: 18)),
+                      // One line: with large text beside the streak chip a long
+                      // name (Günlük Bulmaca) shrinks a little instead of wrapping.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(l.daily, maxLines: 1, style: context.text.headlineSmall!.copyWith(fontSize: 18)),
+                      ),
                       const SizedBox(height: 2),
                       Text(subtitle, style: context.text.bodySmall),
                     ],

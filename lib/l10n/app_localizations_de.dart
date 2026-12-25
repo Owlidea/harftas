@@ -191,9 +191,6 @@ class L10nDe extends L10n {
   String get playAgain => 'Nochmal spielen';
 
   @override
-  String get continueWithAd => 'Weiter · Werbung ansehen';
-
-  @override
   String get continueFree => 'Weiter';
 
   @override
@@ -511,7 +508,7 @@ class L10nDe extends L10n {
   String get notifications => 'Benachrichtigungen';
 
   @override
-  String get notificationsDesc => 'Höchstens 1 Erinnerung pro Tag.';
+  String get notificationsDesc => 'Erinnerungen an Tagesrätsel und Serie.';
 
   @override
   String get howToPlay => 'So wird gespielt';
@@ -530,10 +527,6 @@ class L10nDe extends L10n {
 
   @override
   String get privacyOptions => 'Werbe-Einwilligung';
-
-  @override
-  String get privacyBody =>
-      'Du brauchst kein Konto; deine Spieldaten werden auf diesem Gerät gespeichert. Google AdMob (für Werbung) und RevenueCat (für Käufe) verarbeiten begrenzte Daten. Deine Werbe-Einwilligung kannst du hier jederzeit ändern.';
 
   @override
   String get about => 'Info & Lizenzen';
@@ -573,6 +566,9 @@ class L10nDe extends L10n {
   String get themeMidnight => 'Mitternacht';
 
   @override
+  String get themeRoyal => 'Royal';
+
+  @override
   String get tileClassic => 'Klassisch';
 
   @override
@@ -606,13 +602,6 @@ class L10nDe extends L10n {
   String get storeTitle => 'Shop';
 
   @override
-  String get removeAds => 'Werbung entfernen';
-
-  @override
-  String get removeAdsDesc =>
-      'Einmaliger Kauf. Keine Werbung mehr am Spielende, und Werbe-Belohnungen gibt es ohne Werbung.';
-
-  @override
   String get packSmall => 'Kleines Power-up-Paket';
 
   @override
@@ -627,19 +616,7 @@ class L10nDe extends L10n {
   String get buy => 'Kaufen';
 
   @override
-  String get owned => 'Gekauft';
-
-  @override
   String get storeUnavailable => 'Der Shop ist gerade nicht verfügbar. Versuch es später noch mal.';
-
-  @override
-  String get earnWithAd => 'Werbung ansehen, 1 Power-up erhalten';
-
-  @override
-  String get earnFree => '1 Power-up erhalten';
-
-  @override
-  String get purchaseThanks => 'Danke!';
 
   @override
   String get yourPowerups => 'Deine Power-ups';
@@ -680,7 +657,7 @@ class L10nDe extends L10n {
 
   @override
   String get notifAskBody =>
-      'Dürfen wir dir höchstens einmal am Tag Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?';
+      'Dürfen wir dir Bescheid geben, wenn ein neues Rätsel bereit ist oder deine Serie bald endet?';
 
   @override
   String get notifAllow => 'Benachrichtigen';
@@ -905,22 +882,29 @@ class L10nDe extends L10n {
   String get calendarHint => 'Gelöste Tage werden hier eingefärbt.';
 
   @override
-  String get storeHeroTitle => 'Werbefrei spielen';
+  String get storeHeroTitle => 'Jede Belohnung sofort';
 
   @override
-  String get storeHeroSub => 'Einmaliger Kauf';
+  String get storeHeroSub => 'Einmalig · für immer deins';
 
   @override
-  String get storeBenefit1 => 'Keine Werbung mehr am Spielende';
+  String get storeBenefit1 => 'Keine Werbung: Weiter, 2× XP, Serie retten und Geschenke mit einem Tipp';
 
   @override
-  String get storeBenefit2 => 'Weiterspielen und Geschenke ohne Werbung';
+  String get storeBenefit2 => 'Dein Tagesgeschenk jeden Tag doppelt';
 
   @override
-  String get storeBenefit3 => 'Einmal zahlen, für immer deins';
+  String storeBenefit3(int n) {
+    return 'Deine $n Gratis-Power-ups am Tag ohne Werbung';
+  }
 
   @override
-  String get storeOwnedTitle => 'Du spielst werbefrei';
+  String storeBenefit4(int n) {
+    return 'Exklusives Royal-Design und ein Willkommensgeschenk: $n von jedem Power-up';
+  }
+
+  @override
+  String get storeOwnedTitle => 'Du hast Premium';
 
   @override
   String get storeOwnedSub => 'Danke für deine Unterstützung.';
@@ -943,7 +927,23 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get packLargestTag => 'Größtes';
+  String get packBestValue => 'Bestes Angebot';
+
+  @override
+  String packPerUnit(String price) {
+    return '$price pro Stück';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Paket hinzugefügt: +$n von jedem';
+  }
+
+  @override
+  String get purchasePending => 'Zahlung ausstehend. Kommt, sobald sie freigegeben ist.';
+
+  @override
+  String get purchaseRecovered => 'Dein ausstehender Kauf ist da.';
 
   @override
   String get packsTitle => 'Power-up-Pakete';
@@ -952,18 +952,12 @@ class L10nDe extends L10n {
   String get freeTitle => 'Gratis-Power-up';
 
   @override
-  String get freeSubAd => 'Kurze Werbung ansehen, 1 erhalten';
-
-  @override
-  String get freeSubNoAds => 'Ein Geschenk für werbefreie Spieler';
-
-  @override
   String get storeFootnote =>
       'Zahlungen laufen über dein App-Store- bzw. Google-Play-Konto. Es gibt keine Abos; alle Käufe sind einmalig.';
 
   @override
   String get storeMobileOnly =>
-      'Käufe und Power-ups per Werbung gibt es in der Harf Kombo-App für iOS und Android. Im Web ist das ganze Spiel kostenlos spielbar.';
+      'Käufe gibt es in der Harf Kombo-App für iOS und Android. Im Web ist das ganze Spiel kostenlos spielbar.';
 
   @override
   String get privacyFullPolicy => 'Vollständige Datenschutzerklärung';
@@ -994,7 +988,7 @@ class L10nDe extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob kann deine Werbe-ID und Geräteinfos verarbeiten, um Werbung anzuzeigen. Personalisierte Werbung kannst du ablehnen.';
+      'Werbung startet nie von selbst, sondern nur, wenn du einen optionalen Bonus wählst. Google AdMob und seine Partner Unity Ads und Meta Audience Network können dafür deine Werbe-ID und Geräteinfos verarbeiten. Personalisierte Werbung kannst du ablehnen.';
 
   @override
   String get privacyFactPurchasesTitle => 'Käufe';
@@ -1007,13 +1001,27 @@ class L10nDe extends L10n {
   String get privacyManage => 'Verwalten';
 
   @override
-  String get privacyOptionsSub => 'Einwilligung ansehen oder ändern';
+  String get privacyOptionsSub => 'Einwilligung prüfen oder ändern';
 
   @override
   String get privacyFullPolicySub => 'Öffnet sich im Browser';
 
   @override
   String get supportTitle => 'Support kontaktieren';
+
+  @override
+  String get reportAd => 'Unpassende Werbung melden';
+
+  @override
+  String get reportAdSub => 'Beschreib kurz, was du gesehen hast. Wir prüfen das.';
+
+  @override
+  String get reportAdSubject => 'Werbung melden';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Mail-App ließ sich nicht öffnen. Adresse kopiert: $email';
+  }
 
   @override
   String get contactSupport => 'Support: Schreib uns';
@@ -1028,13 +1036,18 @@ class L10nDe extends L10n {
   String get ruleNoPowerupsSub => 'Keine Power-ups erlaubt';
 
   @override
-  String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'Ansehen';
+  String get storePremium => 'Harf Kombo Premium';
 
   @override
   String get freeCtaNoAds => 'Holen';
+
+  @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · heute noch $n';
+  }
+
+  @override
+  String get freeBackTomorrow => 'Für heute aufgebraucht. Morgen wieder.';
 
   @override
   String get missionsToday => 'Heutige Missionen';
@@ -1228,9 +1241,6 @@ class L10nDe extends L10n {
   String get doubleXpA11y => 'Verdopple deine XP';
 
   @override
-  String get doubleXpA11yAd => 'Sieh dir Werbung an, um deine XP zu verdoppeln';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1240,9 +1250,6 @@ class L10nDe extends L10n {
 
   @override
   String get streakLostBody => 'Du kannst sie zurückholen, bevor du das heutige Rätsel spielst.';
-
-  @override
-  String get streakRepairAd => 'Werbung ansehen, Serie retten';
 
   @override
   String get streakRepairFree => 'Serie retten';
@@ -1265,13 +1272,58 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Werbung ansehen, noch eins erhalten';
-
-  @override
   String get giftDoubleFree => 'Noch eins erhalten';
 
   @override
   String get giftTomorrow => 'Morgen wartet ein neues Geschenk auf dich.';
+
+  @override
+  String get giftPremiumDouble => 'Premium: doppelt';
+
+  @override
+  String get adTag => 'Werbung';
+
+  @override
+  String get adA11y => 'zeigt Werbung';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'sofort mit Premium';
+
+  @override
+  String premiumWelcome(int n) {
+    return 'Premium-Willkommensgeschenk: $n von jedem Power-up';
+  }
+
+  @override
+  String get rewardNotReady => 'Gerade nicht bereit. Versuch es gleich noch mal.';
+
+  @override
+  String refillTitle(String name) {
+    return '$name aufgebraucht';
+  }
+
+  @override
+  String refillGift(int n, String name) {
+    return 'Dein Tagesgeschenk ist bereit: +$n $name';
+  }
+
+  @override
+  String refillFreeLeft(int n) {
+    return 'Heute noch $n';
+  }
+
+  @override
+  String refillPremium(int n) {
+    return 'Premium: deine $n Gratis-Power-ups am Tag ohne Werbung';
+  }
+
+  @override
+  String a11yPowerupEmpty(String name) {
+    return '$name: keine mehr. Tippen, um mehr zu bekommen.';
+  }
 
   @override
   String get wordLanguage => 'Wortsprache';
@@ -1297,5 +1349,45 @@ class L10nDe extends L10n {
   @override
   String unlockStreakDays(int n) {
     return '$n Tage Serie';
+  }
+
+  @override
+  String continueNearRecord(int n) {
+    String _temp0 = intl.Intl.pluralLogic(n, locale: localeName, other: 'Noch $n Punkte', one: 'Noch 1 Punkt');
+    return '$_temp0 bis zum Rekord · leert die 2 vollsten Reihen';
+  }
+
+  @override
+  String get continueClears => 'leert die 2 vollsten Reihen';
+
+  @override
+  String get nextRunPacks => 'Starte die nächste Runde mit Power-ups';
+
+  @override
+  String streakRepairHome(int n) {
+    return 'Du kannst deine $n-Tage-Serie noch retten';
+  }
+
+  @override
+  String get notifChannelName => 'Tagesrätsel';
+
+  @override
+  String get notifChannelDesc => 'Erinnerungen an Tagesrätsel und Serie';
+
+  @override
+  String get praise6 => 'Super!';
+
+  @override
+  String get praise7 => 'Fantastisch!';
+
+  @override
+  String get praise8 => 'Legendär!';
+
+  @override
+  String get newWordTag => 'Neu';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Vorher $n · +$gain';
   }
 }

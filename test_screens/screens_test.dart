@@ -87,6 +87,7 @@ Future<AppModel> _model(Directory dir, {required bool dark, String lang = 'tr'})
   final today = m.today;
   m.profile.tutorialDone = true;
   m.profile.introSeen = true;
+  await m.ensureAds(); // past the tutorial: consent asked, rewarded offers shown
   for (var i = 1; i <= 9; i++) {
     final d = today.addDays(-i);
     m.profile.daily[d.toString()] = DailyResult(

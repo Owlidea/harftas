@@ -4,6 +4,8 @@
 	<dict>
 		<key>GADApplicationIdentifier</key>
 		<string>ca-app-pub-6048334063594634~7118100666</string>
+		<!-- Turkish here; English and German in en.lproj / de.lproj InfoPlist.strings. The ATT prompt
+		     uses the language iOS runs the app in (the iPhone's, or the one set for the app). -->
 		<key>NSUserTrackingUsageDescription</key>
 		<string>Bu izin yalnızca reklamların sana daha uygun olması için kullanılır. Vermesen de oyun aynı şekilde çalışır.</string>
 		<!-- Google Mobile Ads SKAdNetwork list (developers.google.com/admob/ios/3p-skadnetworks, updated 2026-01-30). -->
@@ -224,8 +226,8 @@
 		<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 		<key>CFBundleInfoDictionaryVersion</key>
 		<string>6.0</string>
-		<!-- The game is Turkish-only in 1.0: the App Store lists the app's languages from this key
-		     (without it, it shows the development region, English). -->
+		<!-- The App Store lists the app's languages from this key, and iOS picks tr, en or de from it for
+		     InfoPlist.strings (tr: the values in this file). -->
 		<key>CFBundleLocalizations</key>
 		<array>
 			<string>tr</string>

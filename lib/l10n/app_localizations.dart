@@ -429,12 +429,6 @@ abstract class L10n {
   /// **'Tekrar Oyna'**
   String get playAgain;
 
-  /// No description provided for @continueWithAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Devam Et · reklam izle'**
-  String get continueWithAd;
-
   /// No description provided for @continueFree.
   ///
   /// In tr, this message translates to:
@@ -918,7 +912,7 @@ abstract class L10n {
   /// No description provided for @notificationsDesc.
   ///
   /// In tr, this message translates to:
-  /// **'Günde en fazla 1 hatırlatma.'**
+  /// **'Günlük bulmaca ve seri hatırlatmaları.'**
   String get notificationsDesc;
 
   /// No description provided for @howToPlay.
@@ -956,12 +950,6 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Reklam izin tercihleri'**
   String get privacyOptions;
-
-  /// No description provided for @privacyBody.
-  ///
-  /// In tr, this message translates to:
-  /// **'Hesap açman gerekmez; oyun verilerin bu cihazda saklanır. Reklamlar için Google AdMob, satın almalar için RevenueCat sınırlı veri işler. Reklam izinlerini istediğin zaman buradan değiştirebilirsin.'**
-  String get privacyBody;
 
   /// No description provided for @about.
   ///
@@ -1029,6 +1017,12 @@ abstract class L10n {
   /// **'Gece Yarısı'**
   String get themeMidnight;
 
+  /// Name of the Harf Kombo Premium theme (navy and champagne gold), shown under its preview in Settings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Kraliyet'**
+  String get themeRoyal;
+
   /// No description provided for @tileClassic.
   ///
   /// In tr, this message translates to:
@@ -1089,18 +1083,6 @@ abstract class L10n {
   /// **'Mağaza'**
   String get storeTitle;
 
-  /// No description provided for @removeAds.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklamları kaldır'**
-  String get removeAds;
-
-  /// No description provided for @removeAdsDesc.
-  ///
-  /// In tr, this message translates to:
-  /// **'Tek seferlik. Oyun sonu reklamları kalkar; ödüllü reklam ödülleri reklamsız verilir.'**
-  String get removeAdsDesc;
-
   /// No description provided for @packSmall.
   ///
   /// In tr, this message translates to:
@@ -1125,35 +1107,11 @@ abstract class L10n {
   /// **'Satın al'**
   String get buy;
 
-  /// No description provided for @owned.
-  ///
-  /// In tr, this message translates to:
-  /// **'Sahipsin'**
-  String get owned;
-
   /// No description provided for @storeUnavailable.
   ///
   /// In tr, this message translates to:
   /// **'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.'**
   String get storeUnavailable;
-
-  /// No description provided for @earnWithAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, 1 güçlendirici kazan'**
-  String get earnWithAd;
-
-  /// No description provided for @earnFree.
-  ///
-  /// In tr, this message translates to:
-  /// **'1 güçlendirici al'**
-  String get earnFree;
-
-  /// No description provided for @purchaseThanks.
-  ///
-  /// In tr, this message translates to:
-  /// **'Teşekkürler!'**
-  String get purchaseThanks;
 
   /// No description provided for @yourPowerups.
   ///
@@ -1224,7 +1182,7 @@ abstract class L10n {
   /// No description provided for @notifAskBody.
   ///
   /// In tr, this message translates to:
-  /// **'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken günde en fazla bir kez haber verelim mi?'**
+  /// **'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken haber verelim mi?'**
   String get notifAskBody;
 
   /// No description provided for @notifAllow.
@@ -1563,40 +1521,46 @@ abstract class L10n {
   /// **'Çözdüğün günler burada renklenir.'**
   String get calendarHint;
 
-  /// No description provided for @storeHeroTitle.
+  /// Title of the Harf Kombo Premium card in the Shop: every rewarded bonus comes at once, with no ad.
   ///
   /// In tr, this message translates to:
-  /// **'Reklamsız oyna'**
+  /// **'Her ödül anında'**
   String get storeHeroTitle;
 
   /// No description provided for @storeHeroSub.
   ///
   /// In tr, this message translates to:
-  /// **'Tek seferlik satın alma'**
+  /// **'Tek seferlik · hep senin'**
   String get storeHeroSub;
 
   /// No description provided for @storeBenefit1.
   ///
   /// In tr, this message translates to:
-  /// **'Oyun sonu reklamları kalkar'**
+  /// **'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla'**
   String get storeBenefit1;
 
   /// No description provided for @storeBenefit2.
   ///
   /// In tr, this message translates to:
-  /// **'Devam Et ve hediyeler reklamsız'**
+  /// **'Günlük hediyen her gün iki kat'**
   String get storeBenefit2;
 
-  /// No description provided for @storeBenefit3.
+  /// Third Harf Kombo Premium perk, on the Shop card and on the sheet shown after buying Premium. {n} is the daily free power-up cap (3), the same for everyone: Premium adds none, it only takes the ad away, so owners get theirs at once with no ad, even inside a running game. Never word it as if Premium gave extra power-ups.
   ///
   /// In tr, this message translates to:
-  /// **'Bir kez öde, hep senin'**
-  String get storeBenefit3;
+  /// **'Günlük {n} ücretsiz güçlendirici reklamsız ve anında'**
+  String storeBenefit3(int n);
 
-  /// No description provided for @storeOwnedTitle.
+  /// Fourth Harf Kombo Premium perk: the colour-only Royal theme (navy and champagne gold) only owners can pick, and the one-time welcome gift of {n} of each power-up (5).
   ///
   /// In tr, this message translates to:
-  /// **'Reklamsız sürümdesin'**
+  /// **'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden {n}'**
+  String storeBenefit4(int n);
+
+  /// Title of the Shop's Premium card once owned, and of the sheet shown right after buying Premium.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium sende'**
   String get storeOwnedTitle;
 
   /// No description provided for @storeOwnedSub.
@@ -1629,11 +1593,35 @@ abstract class L10n {
   /// **'her birinden {n}'**
   String packEachShort(int n);
 
-  /// No description provided for @packLargestTag.
+  /// Tag on the large power-up pack, shown in capitals, only when one power-up in it costs at least 10% less than in the small pack at the store's live prices; never shown otherwise (no fake discounts).
   ///
   /// In tr, this message translates to:
-  /// **'En büyük'**
-  String get packLargestTag;
+  /// **'En avantajlı'**
+  String get packBestValue;
+
+  /// Line under each power-up pack: what one power-up in it costs, e.g. 'tanesi ₺1,67'. {price} is formatted in the store's currency.
+  ///
+  /// In tr, this message translates to:
+  /// **'tanesi {price}'**
+  String packPerUnit(String price);
+
+  /// Toast after a power-up pack was bought: {n} of each of the three power-ups were added.
+  ///
+  /// In tr, this message translates to:
+  /// **'Paket eklendi: her birinden +{n}'**
+  String packGranted(int n);
+
+  /// Toast after a purchase whose payment waits for approval (iOS Ask to Buy, a pending Google Play payment); what was bought is added once the payment is approved.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ödeme onay bekliyor; onaylanınca eklenecek.'**
+  String get purchasePending;
+
+  /// Toast, shown once, when a power-up pack the player paid for earlier arrives with no purchase running in the app: a payment approved later (iOS Ask to Buy, a slow Google Play card) or a purchase the app was closed during. Its power-ups have just been added.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bekleyen satın alman eklendi.'**
+  String get purchaseRecovered;
 
   /// No description provided for @packsTitle.
   ///
@@ -1647,18 +1635,6 @@ abstract class L10n {
   /// **'Ücretsiz güçlendirici'**
   String get freeTitle;
 
-  /// No description provided for @freeSubAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Kısa bir reklam izle, 1 tane kazan'**
-  String get freeSubAd;
-
-  /// No description provided for @freeSubNoAds.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklamsız sürüme hediye'**
-  String get freeSubNoAds;
-
   /// No description provided for @storeFootnote.
   ///
   /// In tr, this message translates to:
@@ -1668,7 +1644,7 @@ abstract class L10n {
   /// No description provided for @storeMobileOnly.
   ///
   /// In tr, this message translates to:
-  /// **'Satın almalar ve reklamla güç kazanma Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.'**
+  /// **'Satın almalar Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.'**
   String get storeMobileOnly;
 
   /// No description provided for @privacyFullPolicy.
@@ -1722,7 +1698,7 @@ abstract class L10n {
   /// No description provided for @privacyFactAdsBody.
   ///
   /// In tr, this message translates to:
-  /// **'Google AdMob, reklam göstermek için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.'**
+  /// **'Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. Google AdMob ve iş ortakları Unity Ads ile Meta Audience Network bunun için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.'**
   String get privacyFactAdsBody;
 
   /// No description provided for @privacyFactPurchasesTitle.
@@ -1761,6 +1737,30 @@ abstract class L10n {
   /// **'Destek ekibine yaz'**
   String get supportTitle;
 
+  /// Privacy screen row (Apple 2.5.18): opens a mail draft to support to report an inappropriate ad. Shown wherever the app has ads.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygunsuz bir reklamı bildir'**
+  String get reportAd;
+
+  /// Subtitle of the report-an-ad row: the player writes what they saw in the mail and we look into it. Keep 'short/brief' away from the word for ad: the wording guard forbids calling an ad short.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne gördüğünü kısaca yaz, inceleyelim.'**
+  String get reportAdSub;
+
+  /// Subject of the report-an-ad mail; the app adds its name, version and platform after it. No personal data.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam bildirimi'**
+  String get reportAdSubject;
+
+  /// Toast when a support or report-an-ad mail could not open (no mail app on the device): the support address was copied instead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Posta uygulaması açılamadı. Adres kopyalandı: {email}'**
+  String supportEmailCopied(String email);
+
   /// No description provided for @contactSupport.
   ///
   /// In tr, this message translates to:
@@ -1788,20 +1788,26 @@ abstract class L10n {
   /// No description provided for @storePremium.
   ///
   /// In tr, this message translates to:
-  /// **'Premium'**
+  /// **'Harf Kombo Premium'**
   String get storePremium;
-
-  /// No description provided for @freeCta.
-  ///
-  /// In tr, this message translates to:
-  /// **'İzle'**
-  String get freeCta;
 
   /// No description provided for @freeCtaNoAds.
   ///
   /// In tr, this message translates to:
   /// **'Al'**
   String get freeCtaNoAds;
+
+  /// Subtitle of the Shop's free power-up row: the power-up one tap gives (the kind the player has fewest of) and how many of today's free power-ups are left (3 a day, for everyone).
+  ///
+  /// In tr, this message translates to:
+  /// **'+1 {name} · bugün {n} hak kaldı'**
+  String freeSubToday(String name, int n);
+
+  /// Subtitle of the Shop's free power-up row once today's free power-ups are used up; the row is no longer tappable and they come back the next day.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugünlük bitti, yarın yenilenir'**
+  String get freeBackTomorrow;
 
   /// No description provided for @missionsToday.
   ///
@@ -2091,12 +2097,6 @@ abstract class L10n {
   /// **'XP\'yi ikiye katla'**
   String get doubleXpA11y;
 
-  /// No description provided for @doubleXpA11yAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izleyerek XP\'yi ikiye katla'**
-  String get doubleXpA11yAd;
-
   /// No description provided for @xpDoubledLabel.
   ///
   /// In tr, this message translates to:
@@ -2114,12 +2114,6 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Bugünün bulmacasını oynamadan önce geri alabilirsin.'**
   String get streakLostBody;
-
-  /// No description provided for @streakRepairAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, seriyi kurtar'**
-  String get streakRepairAd;
 
   /// No description provided for @streakRepairFree.
   ///
@@ -2151,12 +2145,6 @@ abstract class L10n {
   /// **'+{n} {name}'**
   String giftGot(int n, String name);
 
-  /// No description provided for @giftDoubleAd.
-  ///
-  /// In tr, this message translates to:
-  /// **'Reklam izle, bir tane daha al'**
-  String get giftDoubleAd;
-
   /// No description provided for @giftDoubleFree.
   ///
   /// In tr, this message translates to:
@@ -2168,6 +2156,78 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Yarın yeni bir hediye seni bekliyor.'**
   String get giftTomorrow;
+
+  /// Line under the daily gift for Harf Kombo Premium owners, whose gift box holds two instead of one.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium: iki kat'**
+  String get giftPremiumDouble;
+
+  /// Badge noun on every control that shows an optional rewarded ad; shown in capitals (REKLAM / AD / WERBUNG). A noun only, never a verb.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam'**
+  String get adTag;
+
+  /// Read by screen readers after a rewarded control's label, e.g. 'Continue, shows an ad'.
+  ///
+  /// In tr, this message translates to:
+  /// **'reklam gösterilir'**
+  String get adA11y;
+
+  /// Badge on rewarded controls for Premium owners, who get the reward at once with no ad; shown in capitals.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium'**
+  String get premiumTag;
+
+  /// Read by screen readers after a rewarded control's label for Premium owners, e.g. 'Continue, instantly with Premium'.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium ile anında'**
+  String get premiumA11y;
+
+  /// Toast, shown once, when Harf Kombo Premium's welcome gift was added: {n} of each power-up (5). Comes after buying or restoring Premium, or on an owner's first launch of 1.2.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium hoş geldin hediyen: her güçlendiriciden {n}'**
+  String premiumWelcome(int n);
+
+  /// Toast after a player taps an optional reward and no ad could open within a few seconds (offline, or none loaded yet). No ad was shown and nothing was lost.
+  ///
+  /// In tr, this message translates to:
+  /// **'Şu an hazır değil. Birazdan tekrar dene.'**
+  String get rewardNotReady;
+
+  /// Title of the in-game refill sheet, opened by tapping a power-up the player has none of in a classic game (the empty slot, or its row on the 'no room left' panel). {name} is the power-up.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} bitti'**
+  String refillTitle(String name);
+
+  /// Button on the in-game refill sheet when today's free gift is still unopened: it opens the gift right there, adding {n} of the power-up {name} (1, or 2 for Premium owners) to the running game. A no-break space keeps '+{n} {name}' on one line.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük hediyen hazır: +{n} {name}'**
+  String refillGift(int n, String name);
+
+  /// Small line under the refill sheet's '+1 {name}' control: how many of today's free power-ups are left (3 a day, shared with the Shop, for everyone). The control carries the ad badge, or the Premium badge for owners.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bugün {n} hak kaldı'**
+  String refillFreeLeft(int n);
+
+  /// One-line Harf Kombo Premium offer on the in-game refill sheet, next to its price; bought right there. {n} is the daily free power-up cap (3), the same for everyone: Premium only takes the ad away (see storeBenefit3). Shown only while some of today's are left.
+  ///
+  /// In tr, this message translates to:
+  /// **'Premium: günlük {n} ücretsiz güçlendirici reklamsız ve anında'**
+  String refillPremium(int n);
+
+  /// Screen-reader label of an empty power-up slot in a classic game: none are left, and a tap opens the refill sheet.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name}: kalmadı. Daha fazlası için dokun.'**
+  String a11yPowerupEmpty(String name);
 
   /// No description provided for @wordLanguage.
   ///
@@ -2210,6 +2270,72 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'{n} gün seri'**
   String unlockStreakDays(int n);
+
+  /// Line under the optional rewarded Continue button on the game-over sheet when the player lost within reach of their record: {n} points were missing; Continue clears the 2 fullest rows and play goes on.
+  ///
+  /// In tr, this message translates to:
+  /// **'Rekora {n} puan kaldı · en dolu 2 satır temizlenir'**
+  String continueNearRecord(int n);
+
+  /// What Continue does, after the closest mission in the line under the Continue button (e.g. 'Mission: … · clears the 2 fullest rows'). Lower case: it follows a middle dot.
+  ///
+  /// In tr, this message translates to:
+  /// **'en dolu 2 satır temizlenir'**
+  String get continueClears;
+
+  /// Quiet link on the game-over sheet after a near-record loss with no Continue left and at most one power-up: opens the power-up packs for the next game. Shown at most once a day.
+  ///
+  /// In tr, this message translates to:
+  /// **'Bir sonraki oyuna güçlendiricilerle başla'**
+  String get nextRunPacks;
+
+  /// Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.
+  ///
+  /// In tr, this message translates to:
+  /// **'{n} günlük serini hâlâ kurtarabilirsin'**
+  String streakRepairHome(int n);
+
+  /// Name of the reminders channel in Android notification settings (the new daily puzzle in the morning, and a streak about to break in the evening: up to two a day).
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük bulmaca'**
+  String get notifChannelName;
+
+  /// Description of the reminders channel in Android notification settings.
+  ///
+  /// In tr, this message translates to:
+  /// **'Günlük bulmaca ve seri hatırlatmaları'**
+  String get notifChannelDesc;
+
+  /// Short praise in a small tag over a 6-letter word as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Harika!'**
+  String get praise6;
+
+  /// Short praise in a small tag over a 7-letter word as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Muhteşem!'**
+  String get praise7;
+
+  /// Short praise in a small tag over an 8-letter word (the longest possible) as it pops on the board.
+  ///
+  /// In tr, this message translates to:
+  /// **'Efsane!'**
+  String get praise8;
+
+  /// Small tag over a word the player has never built before (not yet in the Word Book), as it pops on the board. Drawn in capitals; one short word.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni'**
+  String get newWordTag;
+
+  /// Under the final score on the result of a game that set a new best score: the best score it beat (n) and by how many points (gain).
+  ///
+  /// In tr, this message translates to:
+  /// **'Önceki {n} · +{gain}'**
+  String previousBest(int n, int gain);
 }
 
 class _L10nDelegate extends LocalizationsDelegate<L10n> {

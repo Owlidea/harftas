@@ -1,0 +1,2 @@
+/* App Tracking Transparency prompt. The Turkish text is in Info.plist. */
+"NSUserTrackingUsageDescription" = "This is only used to make ads more relevant to you. The game works the same if you don't allow it.";

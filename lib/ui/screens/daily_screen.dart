@@ -7,8 +7,10 @@ import '../../config/asset_paths.dart';
 import '../../l10n/app_localizations.dart';
 import '../../progress/calendar.dart';
 import '../../progress/progression.dart';
+import '../../services/ads_service.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
+import '../components/reward_badges.dart';
 import '../components/sprite_anim.dart';
 import '../components/hero.dart';
 import '../components/widgets.dart';
@@ -110,8 +112,12 @@ class _DailyScreenState extends State<DailyScreen> {
                     ],
                   ),
                   const SizedBox(height: Space.s4),
+                  // A streak lost but still repairable: right above Start,
+                  // since playing today's puzzle first would lose it.
+                  if (app.repairableStreak > 0 && app.rewardOffersVisible) _StreakRepair(days: app.repairableStreak),
                   FutureBuilder(
-                    future: app.services.games.loadDaily(today),
+                    // Today's puzzle in the word language, as dailyGame() opens it.
+                    future: app.services.games.loadDaily(today, app.wordLanguage.code),
                     builder: (context, snap) {
                       final saved = snap.data;
                       final hands = saved == null ? 0 : saved.handCounter.clamp(0, limit);
@@ -264,8 +270,9 @@ class _RuleStrip extends StatelessWidget {
   }
 }
 
-/// Shown when a streak worth keeping was just lost: one rewarded ad (free
-/// without ads) brings it back, as long as today's puzzle is still unplayed.
+/// Shown when a streak worth keeping was just lost: one opt-in rewarded ad
+/// (instant for Premium owners) brings it back, as long as today's puzzle is
+/// still unplayed.
 class _StreakRepair extends StatefulWidget {
   const _StreakRepair({required this.days});
   final int days;
@@ -281,10 +288,23 @@ class _StreakRepairState extends State<_StreakRepair> {
     setState(() => _busy = true);
     final app = AppScope.read(context);
     final l = L10n.of(context);
-    final ok = await app.repairStreak();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (ok) showGameToast(context, l.streakRepaired(app.profile.streak.current), icon: AppIconName.streak);
+    final route = ModalRoute.of(context);
+    // An ad that loads after the player left (or started today's puzzle)
+    // stays unshown.
+    final outcome = await app.repairStreak(stillWanted: () => mounted && (route?.isCurrent ?? true));
+    if (mounted) setState(() => _busy = false);
+    // Told through the screen, which outlives this card (once the streak is
+    // back the card is gone), and only to a player still on it.
+    final screen = route?.subtreeContext;
+    if (screen == null || !screen.mounted || !route!.isCurrent) return;
+    switch (outcome) {
+      case RewardOutcome.rewarded:
+        showGameToast(screen, l.streakRepaired(app.profile.streak.current), icon: AppIconName.streak);
+      case RewardOutcome.unavailable:
+        showGameToast(screen, l.rewardNotReady, icon: AppIconName.info);
+      case RewardOutcome.closedEarly || null:
+        break; // closing the ad early is silent
+    }
   }
 
   @override
@@ -307,9 +327,11 @@ class _StreakRepairState extends State<_StreakRepair> {
           const SizedBox(height: 2),
           Text(l.streakLostBody, style: context.text.bodySmall!.copyWith(color: p.inkMuted)),
           const SizedBox(height: Space.s3),
-          PrimaryButton(
-            label: app.profile.adsRemoved ? l.streakRepairFree : l.streakRepairAd,
+          SecondaryButton(
+            label: l.streakRepairFree,
             icon: AppIconName.streak,
+            trailing: rewardTag(app),
+            semanticsLabel: rewardSemantics(l, app, l.streakRepairFree),
             onPressed: _busy ? null : _repair,
           ),
         ],
@@ -332,13 +354,10 @@ class _StreakPanel extends StatelessWidget {
     final current = streak.displayed(today);
     final next = streak.nextMilestone;
     final weekdays = l.weekdaysShort.split(',');
-    final repairable = app.dailyDoneToday ? 0 : app.repairableStreak;
-    final canWatch = app.services.ads.supported || app.profile.adsRemoved;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (repairable > 0 && canWatch) _StreakRepair(days: repairable),
         Row(
           children: [
             SizedBox(

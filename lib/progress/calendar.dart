@@ -60,3 +60,45 @@ class DayKey implements Comparable<DayKey> {
   @override
   String toString() => '$year-${month.toString().padLeft(2, '0')}-${day.toString().padLeft(2, '0')}';
 }
+
+/// When the day's single reminder goes off (spec 8), on the player's own
+/// clock: 1.1 used Istanbul hours for everyone, so a player in the US got
+/// "puzzle ready" around 01:00. The day itself still turns at Istanbul
+/// midnight (karar 5).
+abstract final class ReminderTimes {
+  /// "Streak at risk" for [today]'s puzzle: 20:00 on the device's date as of
+  /// [now], but no later than 2 h before the puzzle changes. Turkey keeps
+  /// 20:00. West of Turkey, once Istanbul's day has turned while the
+  /// device's has not, that evening is over by 20:00, and [today]'s puzzle
+  /// runs into the device's next day: 20:00 then, capped the same way (14:00
+  /// in New York, 19:00 in London). Null where that would wake the player:
+  /// east of Turkey, between midnight and the reset, 2 h before it falls in
+  /// the night (04:00 in Tokyo). [utcOffset] stands in for the device's time
+  /// zone in tests.
+  static DateTime? evening(DateTime now, DayKey today, {Duration? utcOffset}) {
+    final local = _wallClock(now, utcOffset);
+    var at20 = _instant(local.year, local.month, local.day, 20, utcOffset);
+    if (!at20.isAfter(now) && DayKey(local.year, local.month, local.day).compareTo(today) < 0) {
+      at20 = _instant(local.year, local.month, local.day + 1, 20, utcOffset);
+    }
+    final cap = today.nextMidnightUtc.subtract(const Duration(hours: 2));
+    if (at20.isBefore(cap)) return at20;
+    return _wallClock(cap, utcOffset).hour < 8 ? null : cap;
+  }
+
+  /// "New puzzle": the first 09:00 on the device at or after [today]'s
+  /// puzzle changes (the next Istanbul midnight).
+  static DateTime morning(DayKey today, {Duration? utcOffset}) {
+    final reset = today.nextMidnightUtc;
+    final local = _wallClock(reset, utcOffset);
+    final at9 = _instant(local.year, local.month, local.day, 9, utcOffset);
+    return at9.isBefore(reset) ? _instant(local.year, local.month, local.day + 1, 9, utcOffset) : at9;
+  }
+
+  /// [t]'s date and time on the device's clock (or at [offset] from UTC).
+  static DateTime _wallClock(DateTime t, Duration? offset) => offset == null ? t.toLocal() : t.toUtc().add(offset);
+
+  /// The UTC instant of that wall-clock hour on the device (or at [offset]).
+  static DateTime _instant(int y, int m, int d, int h, Duration? offset) =>
+      offset == null ? DateTime(y, m, d, h).toUtc() : DateTime.utc(y, m, d, h).subtract(offset);
+}

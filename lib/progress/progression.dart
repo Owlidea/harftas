@@ -242,19 +242,6 @@ abstract final class Progression {
     ];
     return completed;
   }
-
-  /// Spec 12: interstitial only at game end, at most every 3 games, never in
-  /// the first 3 sessions, never after the daily puzzle, never if ads removed.
-  static bool shouldShowInterstitial(
-    PlayerProfile p,
-    GameMode mode, {
-    required int everyGames,
-    required int freeSessions,
-  }) {
-    if (p.adsRemoved || mode == GameMode.daily) return false;
-    if (p.sessions <= freeSessions) return false;
-    return p.gamesSinceInterstitial + 1 >= everyGames;
-  }
 }
 
 extension DailyStreakX on DailyStreak {

@@ -30,7 +30,8 @@ class _PauseSheet extends StatelessWidget {
     final app = AppScope.of(context);
     final s = app.settings;
     final classic = state.mode == GameMode.classic;
-    final best = math.max(app.profile.bestScore, state.score);
+    // The record of the paused game's word language (karar 30).
+    final best = math.max(app.profile.bestScoreFor(state.language), state.score);
 
     var i = 0;
     Widget enter(Widget child) => _Enter(index: i++, child: child);

@@ -21,6 +21,31 @@ class DailyResult {
   Map<String, dynamic> toJson() => {'score': score, 'words': words, 'longest': longestLength, 'streak': streakAfter};
 }
 
+/// A pack purchase this install started (AppModel.buy) and has not granted
+/// yet: saved before the store's sheet opens, closed by its grant or by a
+/// cancel. A pending, failed or interrupted one stays open (for
+/// AppInfo.packAttemptLifetime), so its pack still arrives when the store's
+/// history lists it. One purchase in the history is granted per attempt;
+/// purchases with none (1.1's, another device's, a restored account's) never
+/// are (karar 35).
+class PackAttempt {
+  PackAttempt({required this.id, required this.productId, required DateTime startedAt}) : startedAt = startedAt.toUtc();
+
+  factory PackAttempt.fromJson(Map<String, dynamic> j) => PackAttempt(
+    id: j['id'] as String,
+    productId: j['product'] as String,
+    startedAt: DateTime.parse(j['at'] as String),
+  );
+
+  final String id;
+  final String productId;
+
+  /// In UTC, on the device's clock: only to let an attempt expire.
+  final DateTime startedAt;
+
+  Map<String, dynamic> toJson() => {'id': id, 'product': productId, 'at': startedAt.toIso8601String()};
+}
+
 /// Everything persistent about the player except the wordbook and saved games.
 class PlayerProfile {
   PlayerProfile({
@@ -28,7 +53,6 @@ class PlayerProfile {
     Map<PowerupType, int>? powerups,
     this.adsRemoved = false,
     this.sessions = 0,
-    this.gamesSinceInterstitial = 0,
     this.tutorialDone = false,
     this.introSeen = false,
     this.notificationAsked = false,
@@ -51,7 +75,15 @@ class PlayerProfile {
     this.boardClears = 0,
     Set<String>? achievements,
     this.giftDay,
-  }) : powerups = powerups ?? {for (final t in PowerupType.values) t: 1},
+    this.freePowerupDay,
+    this.freePowerupsUsed = 0,
+    List<PackAttempt>? packAttempts,
+    Set<String>? packsSeen,
+    this.premiumWelcomeGiven = false,
+    this.packOfferDay,
+  }) : powerups = powerups ?? {for (final t in PowerupType.values) t: starterPowerups},
+       packAttempts = packAttempts ?? [],
+       packsSeen = packsSeen ?? {},
        bestScores = bestScores ?? {},
        daily = daily ?? {},
        badges = badges ?? {},
@@ -67,10 +99,10 @@ class PlayerProfile {
     Set<String> strings(Object? o) => {for (final s in (o as List? ?? const [])) s as String};
     return PlayerProfile(
       totalXp: j['xp'] as int? ?? 0,
+      // Not [starterPowerups]: loading an old save never adds power-ups.
       powerups: {for (final t in PowerupType.values) t: ((j['powerups'] as Map?)?[t.name] as int?) ?? 1},
       adsRemoved: j['adsRemoved'] as bool? ?? false,
       sessions: j['sessions'] as int? ?? 0,
-      gamesSinceInterstitial: j['gamesSinceAd'] as int? ?? 0,
       tutorialDone: j['tutorialDone'] as bool? ?? false,
       // Older saves: players who finished the tutorial already know the rules.
       introSeen: j['introSeen'] as bool? ?? (j['tutorialDone'] as bool? ?? false),
@@ -99,17 +131,31 @@ class PlayerProfile {
       boardClears: j['boardClears'] as int? ?? 0,
       achievements: strings(j['achievements']),
       giftDay: j['giftDay'] as String?,
+      freePowerupDay: j['freePuDay'] as String?,
+      freePowerupsUsed: j['freePuUsed'] as int? ?? 0,
+      packAttempts: [
+        for (final a in (j['packAttempts'] as List? ?? const [])) PackAttempt.fromJson(a as Map<String, dynamic>),
+      ],
+      packsSeen: strings(j['packsSeen']),
+      premiumWelcomeGiven: j['premiumGift'] as bool? ?? false,
+      packOfferDay: j['packOfferDay'] as String?,
     );
   }
 
-  /// v1: initial. Older files (v0 = no field) are read with defaults.
+  /// Power-ups of each kind a new player starts with (1.2): enough to try
+  /// all three before they run short. Saved profiles keep their own counts;
+  /// a count missing from an old save still reads as 1, as it always did.
+  static const int starterPowerups = 3;
+
+  /// v1: initial. Older files (v0 = no field) are read with defaults. Keys no
+  /// longer read (1.1's end-of-game ad counter) are ignored and dropped on
+  /// the next save.
   static const int schemaVersion = 1;
 
   int totalXp;
   final Map<PowerupType, int> powerups;
   bool adsRemoved;
   int sessions;
-  int gamesSinceInterstitial;
   bool tutorialDone;
 
   /// First-run "how to play" intro shown.
@@ -149,6 +195,30 @@ class PlayerProfile {
   /// Day ([DayKey.toString]) the daily gift was last opened.
   String? giftDay;
 
+  /// Day ([DayKey.toString]) of the last free power-up, and how many were
+  /// claimed that day: the Shop row and the in-game refill share one daily
+  /// budget (AdConfig.freePowerupsPerDay, AppModel.freePowerupsLeft).
+  String? freePowerupDay;
+  int freePowerupsUsed;
+
+  /// Pack purchases this install started and has not granted yet, oldest
+  /// first (karar 35).
+  final List<PackAttempt> packAttempts;
+
+  /// Store transaction ids of pack purchases the ledger has dealt with:
+  /// granted, or listed with no attempt of this install waiting for them
+  /// and so never granted here. Each purchase is dealt with once.
+  final Set<String> packsSeen;
+
+  /// Harf Kombo Premium's welcome gift (`PremiumPerks.welcomeEach` of each
+  /// power-up) was given: once per profile, never again, not even after a
+  /// refund and a second purchase.
+  bool premiumWelcomeGiven;
+
+  /// Day ([DayKey.toString]) the near-record link to the packs for the next
+  /// run was last shown on the game-over sheet: at most once a day.
+  String? packOfferDay;
+
   double get averageWordLength => totalWords == 0 ? 0 : totalLetters / totalWords;
 
   int bestScoreFor(String language) => language == 'tr' ? bestScore : (bestScores[language] ?? 0);
@@ -183,7 +253,6 @@ class PlayerProfile {
     'powerups': {for (final e in powerups.entries) e.key.name: e.value},
     'adsRemoved': adsRemoved,
     'sessions': sessions,
-    'gamesSinceAd': gamesSinceInterstitial,
     'tutorialDone': tutorialDone,
     'introSeen': introSeen,
     'notifAsked': notificationAsked,
@@ -206,6 +275,12 @@ class PlayerProfile {
     'boardClears': boardClears,
     'achievements': achievements.toList()..sort(),
     'giftDay': giftDay,
+    'freePuDay': freePowerupDay,
+    'freePuUsed': freePowerupsUsed,
+    'packAttempts': [for (final a in packAttempts) a.toJson()],
+    'packsSeen': packsSeen.toList()..sort(),
+    'premiumGift': premiumWelcomeGiven,
+    'packOfferDay': packOfferDay,
   };
 }
 

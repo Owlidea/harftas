@@ -190,9 +190,6 @@ class L10nTr extends L10n {
   String get playAgain => 'Tekrar Oyna';
 
   @override
-  String get continueWithAd => 'Devam Et · reklam izle';
-
-  @override
   String get continueFree => 'Devam Et';
 
   @override
@@ -487,7 +484,7 @@ class L10nTr extends L10n {
   String get notifications => 'Bildirimler';
 
   @override
-  String get notificationsDesc => 'Günde en fazla 1 hatırlatma.';
+  String get notificationsDesc => 'Günlük bulmaca ve seri hatırlatmaları.';
 
   @override
   String get howToPlay => 'Nasıl oynanır';
@@ -506,10 +503,6 @@ class L10nTr extends L10n {
 
   @override
   String get privacyOptions => 'Reklam izin tercihleri';
-
-  @override
-  String get privacyBody =>
-      'Hesap açman gerekmez; oyun verilerin bu cihazda saklanır. Reklamlar için Google AdMob, satın almalar için RevenueCat sınırlı veri işler. Reklam izinlerini istediğin zaman buradan değiştirebilirsin.';
 
   @override
   String get about => 'Hakkında ve lisanslar';
@@ -549,6 +542,9 @@ class L10nTr extends L10n {
   String get themeMidnight => 'Gece Yarısı';
 
   @override
+  String get themeRoyal => 'Kraliyet';
+
+  @override
   String get tileClassic => 'Klasik';
 
   @override
@@ -582,12 +578,6 @@ class L10nTr extends L10n {
   String get storeTitle => 'Mağaza';
 
   @override
-  String get removeAds => 'Reklamları kaldır';
-
-  @override
-  String get removeAdsDesc => 'Tek seferlik. Oyun sonu reklamları kalkar; ödüllü reklam ödülleri reklamsız verilir.';
-
-  @override
   String get packSmall => 'Küçük güçlendirici paketi';
 
   @override
@@ -602,19 +592,7 @@ class L10nTr extends L10n {
   String get buy => 'Satın al';
 
   @override
-  String get owned => 'Sahipsin';
-
-  @override
   String get storeUnavailable => 'Mağaza şu an kullanılamıyor. Daha sonra tekrar dene.';
-
-  @override
-  String get earnWithAd => 'Reklam izle, 1 güçlendirici kazan';
-
-  @override
-  String get earnFree => '1 güçlendirici al';
-
-  @override
-  String get purchaseThanks => 'Teşekkürler!';
 
   @override
   String get yourPowerups => 'Güçlendiricilerin';
@@ -654,8 +632,7 @@ class L10nTr extends L10n {
   String get notifAskTitle => 'Günlük bulmacayı kaçırma';
 
   @override
-  String get notifAskBody =>
-      'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken günde en fazla bir kez haber verelim mi?';
+  String get notifAskBody => 'Yeni bulmaca hazır olduğunda ya da serin bozulmak üzereyken haber verelim mi?';
 
   @override
   String get notifAllow => 'Haber ver';
@@ -866,22 +843,29 @@ class L10nTr extends L10n {
   String get calendarHint => 'Çözdüğün günler burada renklenir.';
 
   @override
-  String get storeHeroTitle => 'Reklamsız oyna';
+  String get storeHeroTitle => 'Her ödül anında';
 
   @override
-  String get storeHeroSub => 'Tek seferlik satın alma';
+  String get storeHeroSub => 'Tek seferlik · hep senin';
 
   @override
-  String get storeBenefit1 => 'Oyun sonu reklamları kalkar';
+  String get storeBenefit1 => 'Reklam yok: Devam Et, 2× XP, seri kurtarma ve hediye tek dokunuşla';
 
   @override
-  String get storeBenefit2 => 'Devam Et ve hediyeler reklamsız';
+  String get storeBenefit2 => 'Günlük hediyen her gün iki kat';
 
   @override
-  String get storeBenefit3 => 'Bir kez öde, hep senin';
+  String storeBenefit3(int n) {
+    return 'Günlük $n ücretsiz güçlendirici reklamsız ve anında';
+  }
 
   @override
-  String get storeOwnedTitle => 'Reklamsız sürümdesin';
+  String storeBenefit4(int n) {
+    return 'Sana özel Kraliyet teması ve hoş geldin hediyesi: her güçlendiriciden $n';
+  }
+
+  @override
+  String get storeOwnedTitle => 'Premium sende';
 
   @override
   String get storeOwnedSub => 'Desteğin için teşekkürler.';
@@ -903,7 +887,23 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get packLargestTag => 'En büyük';
+  String get packBestValue => 'En avantajlı';
+
+  @override
+  String packPerUnit(String price) {
+    return 'tanesi $price';
+  }
+
+  @override
+  String packGranted(int n) {
+    return 'Paket eklendi: her birinden +$n';
+  }
+
+  @override
+  String get purchasePending => 'Ödeme onay bekliyor; onaylanınca eklenecek.';
+
+  @override
+  String get purchaseRecovered => 'Bekleyen satın alman eklendi.';
 
   @override
   String get packsTitle => 'Güçlendirici paketleri';
@@ -912,18 +912,12 @@ class L10nTr extends L10n {
   String get freeTitle => 'Ücretsiz güçlendirici';
 
   @override
-  String get freeSubAd => 'Kısa bir reklam izle, 1 tane kazan';
-
-  @override
-  String get freeSubNoAds => 'Reklamsız sürüme hediye';
-
-  @override
   String get storeFootnote =>
       'Ödemeler App Store / Google Play hesabın üzerinden alınır. Abonelik yoktur; tüm satın almalar tek seferliktir.';
 
   @override
   String get storeMobileOnly =>
-      'Satın almalar ve reklamla güç kazanma Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.';
+      'Satın almalar Harf Kombo\'nun iOS ve Android uygulamasında. Web sürümünde oyunun tamamı ücretsiz oynanır.';
 
   @override
   String get privacyFullPolicy => 'Gizlilik politikasının tamamı';
@@ -952,7 +946,7 @@ class L10nTr extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob, reklam göstermek için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.';
+      'Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. Google AdMob ve iş ortakları Unity Ads ile Meta Audience Network bunun için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.';
 
   @override
   String get privacyFactPurchasesTitle => 'Satın almalar';
@@ -974,6 +968,20 @@ class L10nTr extends L10n {
   String get supportTitle => 'Destek ekibine yaz';
 
   @override
+  String get reportAd => 'Uygunsuz bir reklamı bildir';
+
+  @override
+  String get reportAdSub => 'Ne gördüğünü kısaca yaz, inceleyelim.';
+
+  @override
+  String get reportAdSubject => 'Reklam bildirimi';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Posta uygulaması açılamadı. Adres kopyalandı: $email';
+  }
+
+  @override
   String get contactSupport => 'Destek: bize yazın';
 
   @override
@@ -986,13 +994,18 @@ class L10nTr extends L10n {
   String get ruleNoPowerupsSub => 'Güçlendirici kullanılmaz';
 
   @override
-  String get storePremium => 'Premium';
-
-  @override
-  String get freeCta => 'İzle';
+  String get storePremium => 'Harf Kombo Premium';
 
   @override
   String get freeCtaNoAds => 'Al';
+
+  @override
+  String freeSubToday(String name, int n) {
+    return '+1 $name · bugün $n hak kaldı';
+  }
+
+  @override
+  String get freeBackTomorrow => 'Bugünlük bitti, yarın yenilenir';
 
   @override
   String get missionsToday => 'Günün görevleri';
@@ -1185,9 +1198,6 @@ class L10nTr extends L10n {
   String get doubleXpA11y => 'XP\'yi ikiye katla';
 
   @override
-  String get doubleXpA11yAd => 'Reklam izleyerek XP\'yi ikiye katla';
-
-  @override
   String get xpDoubledLabel => 'XP ×2';
 
   @override
@@ -1197,9 +1207,6 @@ class L10nTr extends L10n {
 
   @override
   String get streakLostBody => 'Bugünün bulmacasını oynamadan önce geri alabilirsin.';
-
-  @override
-  String get streakRepairAd => 'Reklam izle, seriyi kurtar';
 
   @override
   String get streakRepairFree => 'Seriyi kurtar';
@@ -1221,13 +1228,58 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get giftDoubleAd => 'Reklam izle, bir tane daha al';
-
-  @override
   String get giftDoubleFree => 'Bir tane daha al';
 
   @override
   String get giftTomorrow => 'Yarın yeni bir hediye seni bekliyor.';
+
+  @override
+  String get giftPremiumDouble => 'Premium: iki kat';
+
+  @override
+  String get adTag => 'Reklam';
+
+  @override
+  String get adA11y => 'reklam gösterilir';
+
+  @override
+  String get premiumTag => 'Premium';
+
+  @override
+  String get premiumA11y => 'Premium ile anında';
+
+  @override
+  String premiumWelcome(int n) {
+    return 'Premium hoş geldin hediyen: her güçlendiriciden $n';
+  }
+
+  @override
+  String get rewardNotReady => 'Şu an hazır değil. Birazdan tekrar dene.';
+
+  @override
+  String refillTitle(String name) {
+    return '$name bitti';
+  }
+
+  @override
+  String refillGift(int n, String name) {
+    return 'Günlük hediyen hazır: +$n $name';
+  }
+
+  @override
+  String refillFreeLeft(int n) {
+    return 'Bugün $n hak kaldı';
+  }
+
+  @override
+  String refillPremium(int n) {
+    return 'Premium: günlük $n ücretsiz güçlendirici reklamsız ve anında';
+  }
+
+  @override
+  String a11yPowerupEmpty(String name) {
+    return '$name: kalmadı. Daha fazlası için dokun.';
+  }
 
   @override
   String get wordLanguage => 'Kelime dili';
@@ -1253,5 +1305,44 @@ class L10nTr extends L10n {
   @override
   String unlockStreakDays(int n) {
     return '$n gün seri';
+  }
+
+  @override
+  String continueNearRecord(int n) {
+    return 'Rekora $n puan kaldı · en dolu 2 satır temizlenir';
+  }
+
+  @override
+  String get continueClears => 'en dolu 2 satır temizlenir';
+
+  @override
+  String get nextRunPacks => 'Bir sonraki oyuna güçlendiricilerle başla';
+
+  @override
+  String streakRepairHome(int n) {
+    return '$n günlük serini hâlâ kurtarabilirsin';
+  }
+
+  @override
+  String get notifChannelName => 'Günlük bulmaca';
+
+  @override
+  String get notifChannelDesc => 'Günlük bulmaca ve seri hatırlatmaları';
+
+  @override
+  String get praise6 => 'Harika!';
+
+  @override
+  String get praise7 => 'Muhteşem!';
+
+  @override
+  String get praise8 => 'Efsane!';
+
+  @override
+  String get newWordTag => 'Yeni';
+
+  @override
+  String previousBest(int n, int gain) {
+    return 'Önceki $n · +$gain';
   }
 }

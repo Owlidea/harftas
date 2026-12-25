@@ -7,7 +7,8 @@
 - iOS alt başlık: `Blokları diz, kelimeyi patlat`
 - Google Play kısa açıklama: `Harfli blokları ızgaraya yerleştir, Türkçe kelimeler kur, kombo ve seri yap!`
 
-**Açıklama:**
+**Açıklama** (1.0 metni; 1.1'den beri 20 dildeki güncel metin `tool/store/translations.py` →
+`docs/store/listing.json`; 1.2'de reklam satırı ve kapanış paragrafı karar 34'e göre değişti):
 
 > Harfli blokları 8×8 ızgaraya sürükle. Soldan sağa ya da yukarıdan aşağıya bir Türkçe kelime
 > oluştuğu anda harfler patlar, puanlar yağar.
@@ -20,8 +21,11 @@
 >   tahta zeminleri.
 > • Kelime Defteri: kurduğun her kelime, kaç kez ve ilk ne zaman kurduğunla birlikte kaydedilir.
 > • İnternetsiz oynanır, hesap açman gerekmez.
-> • Oyun sırasında asla reklam yok.
+> • Zorunlu reklam yok.
 > • Renk körlüğü paleti, sol el düzeni, hareketi azalt ve dinamik yazı boyutu desteği.
+>
+> Harf Kombo ücretsizdir. Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde
+> oynar. İsteğe bağlı uygulama içi satın almalar: Harf Kombo Premium ve güçlendirici paketleri.
 >
 > Sözlük: Zemberek-NLP sözlük verisinden türetilmiştir (Apache 2.0).
 
@@ -104,8 +108,9 @@ yok; `UserDefaults` CA92.1 ve `FileTimestamp` C617.1 nedenleri beyan edildi). Xc
 - Hedef kitle: yalnızca 18+ (Play beyanı). "Aileler" programına **katılmayın** (reklam kısıtları).
 
 ### KVKK / GDPR
-- AB/EEA/BK kullanıcıları için Google UMP onay formu ilk açılışta gösterilir; Ayarlar → Gizlilik →
-  "Reklam izin tercihleri" ile tekrar açılır.
+- AB/EEA/BK kullanıcıları için Google UMP onay formu (1.2'den beri) öğretici bitince ya da atlanınca gösterilir,
+  iOS izleme istemi (ATT) hemen ardından; Premium sahiplerine hiçbiri. Ayarlar → Gizlilik → "Reklam izin
+  tercihleri" ile tekrar açılır.
 - Türkiye (KVKK): gizlilik politikasında veri sorumlusu, işleme amacı (reklam), aktarım (Google,
   yurtdışı) ve başvuru yolu belirtilmelidir. Uygulama içi metin: Ayarlar → Gizlilik.
 - Gizlilik politikası URL'si (zorunlu) — `AppInfo.shareUrl` alanıyla aynı alan adında yayınlanmalı.
