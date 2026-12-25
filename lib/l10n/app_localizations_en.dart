@@ -981,7 +981,7 @@ class L10nEn extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob may process your advertising ID and device info to show ads. You can opt out of personalized ads.';
+      'Ads never start on their own; one only plays when you choose an optional bonus. Google AdMob and its partners Unity Ads and Meta Audience Network may process your advertising ID and device info for this. You can opt out of personalized ads.';
 
   @override
   String get privacyFactPurchasesTitle => 'Purchases';

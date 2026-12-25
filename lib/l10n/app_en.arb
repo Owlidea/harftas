@@ -354,7 +354,7 @@
   "privacyFactLocalTitle": "Only on this device",
   "privacyFactLocalBody": "Your scores, progress and Word Book are stored on this device.",
   "privacyFactAdsTitle": "Ads",
-  "privacyFactAdsBody": "Google AdMob may process your advertising ID and device info to show ads. You can opt out of personalized ads.",
+  "privacyFactAdsBody": "Ads never start on their own; one only plays when you choose an optional bonus. Google AdMob and its partners Unity Ads and Meta Audience Network may process your advertising ID and device info for this. You can opt out of personalized ads.",
   "privacyFactPurchasesTitle": "Purchases",
   "privacyFactPurchasesBody": "Apple or Google handles the payment; we don't see your payment details. RevenueCat verifies your purchase and stores it with an anonymous ID.",
   "privacyManage": "Manage",

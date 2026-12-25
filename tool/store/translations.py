@@ -1,12 +1,14 @@
-"""App Store listing text for Harf Kombo 1.1 (word languages: Turkish, English, German; karar 33).
+"""App Store listing text for Harf Kombo 1.2 (word languages: Turkish, English, German; karar 33).
 
 Run to write docs/store/listing.json and check Apple's limits:
     python3 tool/store/translations.py
 Limits: name 30, subtitle 30, promotionalText 170, keywords 100 (comma separated, no spaces after
 commas), description 4000. Every description names the three word languages, so no store page
-promises a language the game cannot be played in. Only facts true for the app: ads appear only
-between games (never during play), in-app purchases are Remove Ads and two power-up packs, no
-account, plays offline. No competitor names, no "best"/"#1" claims, no prices.
+promises a language the game cannot be played in. Only facts true for the app: no forced ads (an ad
+never starts on its own; one only plays after the player taps an optional bonus, karar 34), in-app
+purchases are Harf Kombo Premium and two power-up packs, no account, plays offline. Never a verb that
+asks anyone to watch an ad, and no 'video', in any language (karar 34). No competitor names, no
+"best"/"#1" claims, no prices.
 Screenshots per locale: the word language that fits the store language (tr -> tr, de-DE -> de,
 everything else -> en), see docs/store/README.md.
 """
@@ -31,12 +33,12 @@ FEATURES
 • Word Book: every word you build, how often and when you first built it.
 • Refresh, Joker and Hammer power-ups for tight spots.
 • Plays offline, no account needed.
-• Never an ad during a game.
+• No forced ads.
 • Color-blind palette, left-handed layout, reduced motion and dynamic text size.
 
 Word languages: English, German and Turkish.
 
-Harf Kombo is free to play with ads between games. Optional in-app purchases: Remove Ads and power-up packs."""
+Harf Kombo is free to play. Ads never start on their own: one only plays when you choose an optional bonus. Optional in-app purchases: Harf Kombo Premium and power-up packs."""
 
 TR_DESCRIPTION = """Harfli blokları 8×8 ızgaraya sürükle. Soldan sağa ya da yukarıdan aşağıya bir kelime oluştuğu anda harfler patlar, puanlar yağar.
 
@@ -47,12 +49,12 @@ TR_DESCRIPTION = """Harfli blokları 8×8 ızgaraya sürükle. Soldan sağa ya d
 • Kelime Defteri: kurduğun her kelime, kaç kez ve ilk ne zaman kurduğunla birlikte kaydedilir.
 • Yeni: Türkçenin yanında İngilizce ve Almanca da oynayabilirsin; her dilin kendi sözlüğü ve harf dağılımı var. Kelime dilini Ayarlar'dan seç.
 • İnternetsiz oynanır, hesap açman gerekmez.
-• Oyun sırasında asla reklam yok.
+• Zorunlu reklam yok.
 • Renk körlüğü paleti, sol el düzeni, hareketi azalt ve dinamik yazı boyutu desteği.
 
 Kelime dilleri: Türkçe, İngilizce ve Almanca.
 
-Harf Kombo ücretsizdir; oyunlar arasında reklam gösterir. İsteğe bağlı uygulama içi satın almalar: Reklamsız Oyun ve güçlendirici paketleri.
+Harf Kombo ücretsizdir. Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. İsteğe bağlı uygulama içi satın almalar: Harf Kombo Premium ve güçlendirici paketleri.
 
 Sözlükler: Türkçe Zemberek-NLP (Apache 2.0), İngilizce SCOWL ve 12dicts, Almanca german-wordlist ve FrequencyWords."""
 
@@ -71,12 +73,12 @@ FEATURES
 • Wortsammlung: jedes Wort, das du gelegt hast, wie oft und wann zum ersten Mal.
 • Power-ups für knifflige Momente: Neu mischen, Joker und Hammer.
 • Offline spielbar, kein Konto nötig.
-• Nie Werbung während eines Spiels.
+• Keine Zwangswerbung.
 • Farbenblind-Palette, Linkshänder-Layout, reduzierte Bewegung und dynamische Schriftgröße.
 
 Spielsprachen: Deutsch, Englisch und Türkisch.
 
-Harf Kombo ist kostenlos und zeigt Werbung zwischen den Spielen. Optionale In-App-Käufe: Werbefrei und Power-up-Pakete."""
+Harf Kombo ist kostenlos. Werbung startet nie von selbst, sondern nur, wenn du einen optionalen Bonus wählst. Optionale In-App-Käufe: Harf Kombo Premium und Power-up-Pakete."""
 
 EN = dict(
     name="Harf Kombo: Word Puzzle",
@@ -125,12 +127,12 @@ POINTS FORTS
 • Carnet de mots : chaque mot que tu as formé, combien de fois et quand tu l'as formé pour la première fois.
 • Bonus Mélange, Joker et Marteau pour les situations délicates.
 • Jouable hors ligne, sans compte.
-• Jamais de pub pendant une partie.
+• Aucune pub imposée.
 • Palette pour daltoniens, disposition pour gauchers, animations réduites et taille de texte dynamique.
 
 Langues de jeu : anglais, allemand et turc.
 
-Harf Kombo est gratuit, avec des pubs entre les parties. Achats intégrés facultatifs : Supprimer les pubs et packs de bonus.""",
+Harf Kombo est gratuit. Une pub ne se lance jamais toute seule : elle ne s'affiche que si tu choisis un bonus facultatif. Achats intégrés facultatifs : Harf Kombo Premium et packs de bonus.""",
     ),
     "es-ES": dict(
         name="Harf Kombo: Puzle de palabras",
@@ -152,12 +154,12 @@ CARACTERÍSTICAS
 • Libro de palabras: cada palabra que formas, cuántas veces y cuándo la formaste por primera vez.
 • Potenciadores Renovar, Comodín y Martillo para los momentos difíciles.
 • Se juega sin conexión y sin necesidad de cuenta.
-• Nunca hay anuncios durante una partida.
+• Sin anuncios obligatorios.
 • Paleta para daltónicos, diseño para zurdos, movimiento reducido y tamaño de texto dinámico.
 
 Idiomas de juego: inglés, alemán y turco.
 
-Harf Kombo es gratis, con anuncios entre partidas. Compras opcionales dentro de la app: Quitar anuncios y packs de potenciadores.""",
+Harf Kombo es gratis. Los anuncios nunca se abren solos: solo aparece uno cuando eliges un bonus opcional. Compras opcionales dentro de la app: Harf Kombo Premium y packs de potenciadores.""",
     ),
     "es-MX": dict(
         name="Harf Kombo: Juego de palabras",
@@ -179,12 +181,12 @@ CARACTERÍSTICAS
 • Libro de palabras: cada palabra que armas, cuántas veces y cuándo la armaste por primera vez.
 • Potenciadores Renovar, Comodín y Martillo para los momentos difíciles.
 • Se juega sin internet y sin necesidad de cuenta.
-• Nunca hay anuncios durante una partida.
+• Sin anuncios obligatorios.
 • Paleta para daltónicos, diseño para zurdos, movimiento reducido y tamaño de texto dinámico.
 
 Idiomas de juego: inglés, alemán y turco.
 
-Harf Kombo es gratis, con anuncios entre partidas. Compras opcionales dentro de la app: Quitar anuncios y paquetes de potenciadores.""",
+Harf Kombo es gratis. Los anuncios nunca se abren solos: solo aparece uno cuando eliges un bonus opcional. Compras opcionales dentro de la app: Harf Kombo Premium y paquetes de potenciadores.""",
     ),
     "it": dict(
         name="Harf Kombo: Puzzle di parole",
@@ -206,12 +208,12 @@ CARATTERISTICHE
 • Libro delle parole: ogni parola che hai formato, quante volte e quando l'hai formata la prima volta.
 • Potenziamenti Rimescola, Jolly e Martello per i momenti difficili.
 • Si gioca offline, senza account.
-• Mai pubblicità durante una partita.
+• Nessuna pubblicità forzata.
 • Palette per daltonici, layout per mancini, movimento ridotto e dimensione del testo dinamica.
 
 Lingue di gioco: inglese, tedesco e turco.
 
-Harf Kombo è gratuito, con pubblicità tra una partita e l'altra. Acquisti in-app facoltativi: Rimuovi pubblicità e pacchetti di potenziamenti.""",
+Harf Kombo è gratuito. La pubblicità non parte mai da sola: compare solo quando scegli un bonus facoltativo. Acquisti in-app facoltativi: Harf Kombo Premium e pacchetti di potenziamenti.""",
     ),
     "pt-BR": dict(
         name="Harf Kombo: Jogo de palavras",
@@ -233,12 +235,12 @@ RECURSOS
 • Livro de Palavras: cada palavra que você formou, quantas vezes e quando a formou pela primeira vez.
 • Power-ups Renovar, Coringa e Martelo para os momentos difíceis.
 • Funciona offline, sem precisar de conta.
-• Nunca tem anúncio durante uma partida.
+• Sem anúncios obrigatórios.
 • Paleta para daltônicos, layout para canhotos, movimento reduzido e tamanho de texto dinâmico.
 
 Idiomas do jogo: inglês, alemão e turco.
 
-Harf Kombo é gratuito, com anúncios entre as partidas. Compras opcionais no app: Remover Anúncios e pacotes de power-ups.""",
+Harf Kombo é gratuito. Os anúncios nunca abrem sozinhos: um só aparece quando você escolhe um bônus opcional. Compras opcionais no app: Harf Kombo Premium e pacotes de power-ups.""",
     ),
     "nl-NL": dict(
         name="Harf Kombo: Woordpuzzel",
@@ -260,12 +262,12 @@ FUNCTIES
 • Woordboek: elk woord dat je hebt gemaakt, hoe vaak en wanneer voor het eerst.
 • Power-ups Vernieuwen, Joker en Hamer voor lastige momenten.
 • Offline speelbaar, geen account nodig.
-• Nooit een advertentie tijdens een spel.
+• Geen verplichte advertenties.
 • Kleurenblind-palet, indeling voor linkshandigen, minder beweging en dynamische tekstgrootte.
 
 Speltalen: Engels, Duits en Turks.
 
-Harf Kombo is gratis te spelen met advertenties tussen de spellen. Optionele in-app-aankopen: Advertenties verwijderen en power-up-pakketten.""",
+Harf Kombo is gratis te spelen. Een advertentie start nooit vanzelf: er verschijnt er alleen een als je zelf een optionele bonus kiest. Optionele in-app-aankopen: Harf Kombo Premium en power-up-pakketten.""",
     ),
     "ja": dict(
         name="Harf Kombo: ワードパズル",
@@ -287,12 +289,12 @@ Harf Kombo is gratis te spelen met advertenties tussen de spellen. Optionele in-
 • 単語帳：作ったすべての単語と、その回数、初めて作った日時を記録。
 • ピンチを救うパワーアップ：リフレッシュ、ジョーカー、ハンマー。
 • オフラインでプレイ可能、アカウント不要。
-• ゲーム中に広告は一切表示されません。
+• 強制広告はありません。
 • 色覚サポートパレット、左利き用レイアウト、動きの軽減、文字サイズの変更に対応。
 
 ゲームの言語：英語、ドイツ語、トルコ語。
 
-Harf Kombo は無料で遊べます。広告はゲームとゲームの間にのみ表示されます。任意のアプリ内課金：広告削除、パワーアップパック。""",
+Harf Kombo は無料で遊べます。広告が勝手に始まることはなく、任意のボーナスを選んだときにだけ表示されます。任意のアプリ内課金：Harf Kombo Premium、パワーアップパック。""",
     ),
     "ko": dict(
         name="Harf Kombo: 단어 퍼즐",
@@ -314,12 +316,12 @@ Harf Kombo は無料で遊べます。広告はゲームとゲームの間にの
 • 단어장: 만든 모든 단어와 횟수, 처음 만든 때를 기록합니다.
 • 위기의 순간을 위한 새로고침, 조커, 망치 아이템.
 • 오프라인 플레이, 계정 불필요.
-• 게임 중에는 광고가 절대 나오지 않습니다.
+• 강제 광고가 없습니다.
 • 색맹 팔레트, 왼손잡이 레이아웃, 동작 줄이기, 동적 글자 크기 지원.
 
 게임 언어: 영어, 독일어, 터키어.
 
-Harf Kombo는 무료이며 게임과 게임 사이에 광고가 표시됩니다. 선택형 인앱 구매: 광고 제거, 아이템 팩.""",
+Harf Kombo는 무료입니다. 광고는 절대 저절로 시작되지 않으며, 선택형 보너스를 직접 고를 때만 나옵니다. 선택형 인앱 구매: Harf Kombo Premium, 아이템 팩.""",
     ),
     "id": dict(
         name="Harf Kombo: Teka-teki Kata",
@@ -341,12 +343,12 @@ FITUR
 • Buku Kata: setiap kata yang kamu buat, berapa kali, dan kapan pertama kali kamu membuatnya.
 • Power-up Segarkan, Joker, dan Palu untuk situasi sulit.
 • Bisa dimainkan offline, tanpa akun.
-• Tidak pernah ada iklan saat permainan berlangsung.
+• Tanpa iklan paksa.
 • Palet buta warna, tata letak kidal, gerakan dikurangi, dan ukuran teks dinamis.
 
 Bahasa permainan: bahasa Inggris, Jerman, dan Turki.
 
-Harf Kombo gratis dimainkan, dengan iklan di antara permainan. Pembelian dalam aplikasi opsional: Hapus Iklan dan paket power-up.""",
+Harf Kombo gratis dimainkan. Iklan tidak pernah muncul dengan sendirinya: iklan hanya diputar saat kamu memilih bonus opsional. Pembelian dalam aplikasi opsional: Harf Kombo Premium dan paket power-up.""",
     ),
     "th": dict(
         name="Harf Kombo: เกมปริศนาคำศัพท์",
@@ -368,12 +370,12 @@ Harf Kombo gratis dimainkan, dengan iklan di antara permainan. Pembelian dalam a
 • สมุดคำศัพท์: ทุกคำที่คุณสร้าง สร้างกี่ครั้ง และสร้างครั้งแรกเมื่อไร
 • พาวเวอร์อัปรีเฟรช โจ๊กเกอร์ และค้อน สำหรับช่วงคับขัน
 • เล่นแบบออฟไลน์ได้ ไม่ต้องมีบัญชี
-• ไม่มีโฆษณาขณะกำลังเล่นเกมเด็ดขาด
+• ไม่มีโฆษณาบังคับ
 • พาเลตสำหรับผู้มีภาวะตาบอดสี เลย์เอาต์สำหรับคนถนัดซ้าย ลดการเคลื่อนไหว และขนาดตัวอักษรแบบไดนามิก
 
 ภาษาของเกม: ภาษาอังกฤษ เยอรมัน และตุรกี
 
-Harf Kombo เล่นฟรี โดยมีโฆษณาคั่นระหว่างแต่ละเกม การซื้อในแอปที่ไม่บังคับ: ลบโฆษณา และแพ็กพาวเวอร์อัป""",
+Harf Kombo เล่นฟรี โฆษณาจะไม่เริ่มขึ้นเอง และจะแสดงเฉพาะเมื่อคุณเลือกโบนัสเสริมเท่านั้น การซื้อในแอปที่ไม่บังคับ: Harf Kombo Premium และแพ็กพาวเวอร์อัป""",
     ),
     "vi": dict(
         name="Harf Kombo: Trò chơi chữ",
@@ -395,12 +397,12 @@ TÍNH NĂNG
 • Sổ từ: mọi từ bạn đã ghép, bao nhiêu lần và lần đầu ghép khi nào.
 • Vật phẩm hỗ trợ Làm mới, Joker và Búa cho những lúc khó khăn.
 • Chơi ngoại tuyến, không cần tài khoản.
-• Không bao giờ có quảng cáo trong lúc đang chơi.
+• Không có quảng cáo bắt buộc.
 • Bảng màu cho người mù màu, bố cục cho người thuận tay trái, giảm chuyển động và cỡ chữ động.
 
 Ngôn ngữ chơi: tiếng Anh, tiếng Đức và tiếng Thổ Nhĩ Kỳ.
 
-Harf Kombo miễn phí, có quảng cáo giữa các ván chơi. Mua hàng trong ứng dụng tùy chọn: Xóa quảng cáo và gói vật phẩm hỗ trợ.""",
+Harf Kombo miễn phí. Quảng cáo không bao giờ tự bật: quảng cáo chỉ phát khi bạn chọn một phần thưởng tùy chọn. Mua hàng trong ứng dụng tùy chọn: Harf Kombo Premium và gói vật phẩm hỗ trợ.""",
     ),
     "ru": dict(
         name="Harf Kombo: Игра в слова",
@@ -422,12 +424,12 @@ Harf Kombo miễn phí, có quảng cáo giữa các ván chơi. Mua hàng trong
 • Книга слов: каждое собранное слово, сколько раз и когда ты собрал его впервые.
 • Усилители «Обновить», «Джокер» и «Молот» для трудных моментов.
 • Играй офлайн, аккаунт не нужен.
-• Никакой рекламы во время партии.
+• Никакой навязанной рекламы.
 • Палитра для дальтоников, режим для левшей, уменьшение движения и динамический размер текста.
 
 Языки игры: английский, немецкий и турецкий.
 
-Harf Kombo — бесплатная игра с рекламой между партиями. Необязательные покупки в приложении: «Отключить рекламу» и наборы усилителей.""",
+Harf Kombo — бесплатная игра. Реклама никогда не запускается сама: она показывается, только когда ты выбираешь необязательный бонус. Необязательные покупки в приложении: Harf Kombo Premium и наборы усилителей.""",
     ),
     "uk": dict(
         name="Harf Kombo: Гра в слова",
@@ -449,12 +451,12 @@ Harf Kombo — бесплатная игра с рекламой между па
 • Книга слів: кожне складене слово, скільки разів і коли ти склав його вперше.
 • Підсилювачі «Оновити», «Джокер» і «Молот» для складних моментів.
 • Грай офлайн, обліковий запис не потрібен.
-• Жодної реклами під час партії.
+• Жодної нав'язаної реклами.
 • Палітра для дальтоніків, режим для шульг, зменшення руху та динамічний розмір тексту.
 
 Мови гри: англійська, німецька та турецька.
 
-Harf Kombo — безкоштовна гра з рекламою між партіями. Необов'язкові покупки в застосунку: «Вимкнути рекламу» та набори підсилювачів.""",
+Harf Kombo — безкоштовна гра. Реклама ніколи не вмикається сама: вона з'являється, лише коли ти обираєш необов'язковий бонус. Необов'язкові покупки в застосунку: Harf Kombo Premium та набори підсилювачів.""",
     ),
     "ar-SA": dict(
         name="Harf Kombo: لغز الكلمات",
@@ -476,35 +478,36 @@ Harf Kombo — безкоштовна гра з рекламою між парт
 • دفتر الكلمات: كل كلمة كوّنتها، وكم مرة، ومتى كوّنتها أول مرة.
 • معززات التحديث والجوكر والمطرقة للمواقف الصعبة.
 • تعمل دون اتصال بالإنترنت، ولا تحتاج إلى حساب.
-• لا إعلانات أبدًا أثناء الجولة.
+• لا إعلانات إجبارية.
 • لوحة ألوان لعمى الألوان، وتخطيط لمستخدمي اليد اليسرى، وتقليل الحركة، وحجم نص ديناميكي.
 
 لغات اللعبة: الإنجليزية والألمانية والتركية.
 
-Harf Kombo مجانية مع إعلانات بين الجولات. مشتريات اختيارية داخل التطبيق: إزالة الإعلانات وحزم المعززات.""",
+Harf Kombo مجانية. لا يبدأ أي إعلان من تلقاء نفسه: يظهر الإعلان فقط عندما تختار مكافأة اختيارية. مشتريات اختيارية داخل التطبيق: Harf Kombo Premium وحزم المعززات.""",
     ),
 }
 
-# "What's New" for 1.1.0 (limit 4000; kept short).
-WHATS_NEW_EN = "Now you can play in English and German too! Each word language has its own dictionary and letter mix, its own Daily Puzzle and Word Book. Choose your word language in Settings. Plus small layout improvements."
+# "What's New" for 1.2.0 (limit 4000; kept short). 1.1.0's text is in git history (8c33889).
+# Mention the 1.2 P1 features (rescue offers, the word pop, the record moment...) only once they ship.
+WHATS_NEW_EN = "No more forced ads: an ad only plays when you choose a bonus. New: Harf Kombo Premium and power-up packs right inside the game."
 WHATS_NEW = {
     "en-US": WHATS_NEW_EN, "en-GB": WHATS_NEW_EN, "en-CA": WHATS_NEW_EN, "en-AU": WHATS_NEW_EN,
-    "tr": "Artık İngilizce ve Almanca da oynayabilirsin! Her kelime dilinin kendi sözlüğü, harf dağılımı, Günlük Bulmacası ve Kelime Defteri var. Kelime dilini Ayarlar'dan seç. Ayrıca küçük görünüm iyileştirmeleri.",
-    "de-DE": "Jetzt auch auf Deutsch und Englisch! Jede Wortsprache hat ihr eigenes Wörterbuch, ihre eigene Buchstabenverteilung, ihr eigenes Tagesrätsel und ihre eigene Wortsammlung. Wähle die Wortsprache in den Einstellungen. Dazu kleine Verbesserungen am Layout.",
-    "fr-FR": "Tu peux maintenant jouer aussi en anglais et en allemand ! Chaque langue de jeu a son propre dictionnaire, sa répartition de lettres, son défi du jour et son carnet de mots. Choisis la langue dans les Réglages. Et de petites améliorations d'affichage.",
-    "es-ES": "¡Ahora también puedes jugar en inglés y en alemán! Cada idioma de juego tiene su propio diccionario, reparto de letras, puzle diario y libro de palabras. Elige el idioma en Ajustes. Además, pequeñas mejoras de diseño.",
-    "es-MX": "¡Ahora también puedes jugar en inglés y en alemán! Cada idioma de juego tiene su propio diccionario, reparto de letras, desafío diario y libro de palabras. Elige el idioma en Configuración. Además, pequeñas mejoras de diseño.",
-    "it": "Ora puoi giocare anche in inglese e in tedesco! Ogni lingua di gioco ha il suo dizionario, la sua distribuzione di lettere, il suo puzzle del giorno e il suo libro delle parole. Scegli la lingua nelle Impostazioni. In più, piccoli miglioramenti grafici.",
-    "pt-BR": "Agora você também pode jogar em inglês e alemão! Cada idioma de jogo tem seu próprio dicionário, distribuição de letras, desafio diário e livro de palavras. Escolha o idioma nos Ajustes. E pequenas melhorias de layout.",
-    "nl-NL": "Je kunt nu ook in het Engels en Duits spelen! Elke speltaal heeft een eigen woordenboek, letterverdeling, dagpuzzel en woordboek. Kies de taal in Instellingen. Plus kleine verbeteringen in de weergave.",
-    "ja": "英語とドイツ語でも遊べるようになりました！言語ごとに辞書、文字の出やすさ、デイリーパズル、単語帳があります。言語は設定で選べます。表示の細かな改善も行いました。",
-    "ko": "이제 영어와 독일어로도 플레이할 수 있어요! 언어마다 사전, 글자 분포, 데일리 퍼즐, 단어장이 따로 있습니다. 설정에서 단어 언어를 고르세요. 화면 표시도 조금 개선했습니다.",
-    "id": "Sekarang kamu juga bisa bermain dalam bahasa Inggris dan Jerman! Setiap bahasa punya kamus, sebaran huruf, teka-teki harian, dan buku kata sendiri. Pilih bahasa di Pengaturan. Ditambah perbaikan tampilan kecil.",
-    "th": "ตอนนี้เล่นเป็นภาษาอังกฤษและภาษาเยอรมันได้แล้ว! แต่ละภาษามีพจนานุกรม การกระจายตัวอักษร ปริศนาประจำวัน และสมุดคำศัพท์ของตัวเอง เลือกภาษาได้ในการตั้งค่า พร้อมปรับปรุงการแสดงผลเล็กน้อย",
-    "vi": "Giờ bạn có thể chơi cả bằng tiếng Anh và tiếng Đức! Mỗi ngôn ngữ có từ điển, cách phân bố chữ cái, câu đố hằng ngày và sổ từ riêng. Chọn ngôn ngữ trong Cài đặt. Kèm một số cải thiện giao diện nhỏ.",
-    "ru": "Теперь можно играть и на английском, и на немецком! У каждого языка свой словарь, набор букв, ежедневная головоломка и книга слов. Выбери язык в настройках. А ещё небольшие улучшения интерфейса.",
-    "uk": "Тепер можна грати й англійською та німецькою! Кожна мова має власний словник, набір літер, щоденну головоломку та книгу слів. Обери мову в налаштуваннях. А також невеликі покращення інтерфейсу.",
-    "ar-SA": "يمكنك الآن اللعب بالإنجليزية والألمانية أيضًا! لكل لغة قاموسها وتوزيع حروفها ولغز يومي وكتاب كلمات خاص بها. اختر لغة الكلمات من الإعدادات. بالإضافة إلى تحسينات صغيرة في العرض.",
+    "tr": "Artık zorunlu reklam yok: reklam yalnızca bir bonusu sen seçtiğinde açılır. Yeni: Harf Kombo Premium ve oyunun içinden güçlendirici paketleri.",
+    "de-DE": "Keine Zwangswerbung mehr: Werbung läuft nur, wenn du einen Bonus wählst. Neu: Harf Kombo Premium und Power-up-Pakete direkt im Spiel.",
+    "fr-FR": "Fini les pubs imposées : une pub ne s'affiche que si tu choisis un bonus. Nouveau : Harf Kombo Premium et des packs de bonus directement dans le jeu.",
+    "es-ES": "Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y packs de potenciadores dentro del juego.",
+    "es-MX": "Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y paquetes de potenciadores dentro del juego.",
+    "it": "Basta pubblicità forzata: compare solo quando scegli un bonus. Novità: Harf Kombo Premium e pacchetti di potenziamenti direttamente nel gioco.",
+    "pt-BR": "Chega de anúncios obrigatórios: um anúncio só aparece quando você escolhe um bônus. Novo: Harf Kombo Premium e pacotes de power-ups direto no jogo.",
+    "nl-NL": "Geen verplichte advertenties meer: er verschijnt er alleen een als je een bonus kiest. Nieuw: Harf Kombo Premium en power-up-pakketten direct in het spel.",
+    "ja": "強制広告はなくなりました。広告はボーナスを選んだときにだけ表示されます。新機能：Harf Kombo Premium と、ゲーム内ですぐ買えるパワーアップパック。",
+    "ko": "이제 강제 광고가 없습니다. 광고는 보너스를 고를 때만 나옵니다. 새 기능: Harf Kombo Premium, 그리고 게임 안에서 바로 사는 아이템 팩.",
+    "id": "Tak ada lagi iklan paksa: iklan hanya diputar saat kamu memilih bonus. Baru: Harf Kombo Premium dan paket power-up langsung di dalam permainan.",
+    "th": "ไม่มีโฆษณาบังคับอีกต่อไป โฆษณาจะแสดงเฉพาะเมื่อคุณเลือกโบนัสเท่านั้น ใหม่: Harf Kombo Premium และแพ็กพาวเวอร์อัปที่ซื้อได้ในเกมทันที",
+    "vi": "Không còn quảng cáo bắt buộc: quảng cáo chỉ phát khi bạn chọn một phần thưởng. Mới: Harf Kombo Premium và gói vật phẩm hỗ trợ ngay trong trò chơi.",
+    "ru": "Больше никакой навязанной рекламы: она показывается, только когда ты выбираешь бонус. Новое: Harf Kombo Premium и наборы усилителей прямо в игре.",
+    "uk": "Більше жодної нав'язаної реклами: вона з'являється, лише коли ти обираєш бонус. Нове: Harf Kombo Premium і набори підсилювачів просто в грі.",
+    "ar-SA": "لا مزيد من الإعلانات الإجبارية: يظهر الإعلان فقط عندما تختار مكافأة. جديد: Harf Kombo Premium وحزم المعززات داخل اللعبة مباشرة.",
 }
 
 LIMITS = dict(name=30, subtitle=30, promotionalText=170, keywords=100, description=4000)
@@ -545,7 +548,7 @@ def check(loc, v):
 
 def main():
     listing = {
-        "_note": "App Store listing for Harf Kombo 1.1 (bundle com.owlidea.harftas, App Store Connect app "
+        "_note": "App Store listing for Harf Kombo 1.2 (bundle com.owlidea.harftas, App Store Connect app "
         "6835361847). Word languages: Turkish, English, German. Generated by tool/store/translations.py; "
         "do not edit by hand. Screenshot set per locale is in 'screenshots'.",
         "locales": {},
@@ -559,6 +562,8 @@ def main():
         lang = loc[:2]
         if LANGUAGES_NOTE[lang] not in T[loc]["description"]:
             errors.append(f"{loc}: description must name the word languages")
+        if "Harf Kombo Premium" not in T[loc]["description"]:
+            errors.append(f"{loc}: description must name Harf Kombo Premium (karar 34)")
     if errors:
         raise SystemExit("\n".join(errors))
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

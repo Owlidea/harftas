@@ -947,7 +947,7 @@ class L10nTr extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob, reklam göstermek için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.';
+      'Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. Google AdMob ve iş ortakları Unity Ads ile Meta Audience Network bunun için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.';
 
   @override
   String get privacyFactPurchasesTitle => 'Satın almalar';

@@ -1698,7 +1698,7 @@ abstract class L10n {
   /// No description provided for @privacyFactAdsBody.
   ///
   /// In tr, this message translates to:
-  /// **'Google AdMob, reklam göstermek için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.'**
+  /// **'Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. Google AdMob ve iş ortakları Unity Ads ile Meta Audience Network bunun için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.'**
   String get privacyFactAdsBody;
 
   /// No description provided for @privacyFactPurchasesTitle.

@@ -355,7 +355,7 @@
   "privacyFactLocalTitle": "Yalnızca bu cihazda",
   "privacyFactLocalBody": "Skorların, ilerlemen ve kelime defterin bu cihazda saklanır.",
   "privacyFactAdsTitle": "Reklamlar",
-  "privacyFactAdsBody": "Google AdMob, reklam göstermek için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.",
+  "privacyFactAdsBody": "Reklam asla kendiliğinden açılmaz; yalnızca isteğe bağlı bir bonusu sen seçtiğinde oynar. Google AdMob ve iş ortakları Unity Ads ile Meta Audience Network bunun için reklam kimliğini ve cihaz bilgisini işleyebilir. Kişiselleştirilmiş reklamı reddedebilirsin.",
   "privacyFactPurchasesTitle": "Satın almalar",
   "privacyFactPurchasesBody": "Ödemeyi Apple veya Google alır; ödeme bilgini görmeyiz. RevenueCat satın almanı doğrular ve anonim bir kimlikle saklar.",
   "privacyManage": "Yönet",

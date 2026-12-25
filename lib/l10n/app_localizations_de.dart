@@ -988,7 +988,7 @@ class L10nDe extends L10n {
 
   @override
   String get privacyFactAdsBody =>
-      'Google AdMob kann deine Werbe-ID und Geräteinfos verarbeiten, um Werbung anzuzeigen. Personalisierte Werbung kannst du ablehnen.';
+      'Werbung startet nie von selbst, sondern nur, wenn du einen optionalen Bonus wählst. Google AdMob und seine Partner Unity Ads und Meta Audience Network können dafür deine Werbe-ID und Geräteinfos verarbeiten. Personalisierte Werbung kannst du ablehnen.';
 
   @override
   String get privacyFactPurchasesTitle => 'Käufe';
