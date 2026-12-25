@@ -13,7 +13,16 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
 - [ ] Kombo ×2/×3: ayrı ses, daha çok parçacık, ×3'te hafif sarsıntı.
 - [ ] Izgara tamamen boşalınca +100 etiketi ve ses.
 - [ ] Yenile / Joker (hücre + harf seçici) / Çekiç; sayılar düşer; günlükte uyarı.
-- [ ] Yer kalmayınca "Yer kalmadı" paneli; güçlendirici yoksa doğrudan oyun sonu.
+- [ ] Yer kalmayınca önce kısa bir an (~1 sn, 1.2): sığmayan bloklar tepside sırayla hafifçe sallanır, dolu karolar
+      sol üstten çapraz bir dalgayla kararır, tahtanın ortasında "Yer kalmadı" yazısı belirir, alçak bir ses ve uyarı
+      titreşimi gelir. Son hamle yeni bir el dağıttıysa önce el yerine oturur, sonra başlar. Bu arada bloklar,
+      güçlendiriciler ve duraklat dokunmaya kapalı. Sonra güçlendirici varsa "Yer kalmadı" paneli, yoksa oyun sonu.
+- [ ] Bu an sürerken geri tuşu: ana ekrana dönülür; oyun sonu paneli ya da oyun sonu sesi arkadan gelmez, oyun
+      istatistiklere bir kez yazılır.
+- [ ] Hareketi azalt açık: sallanma ve kararma yok, yalnızca "Yer kalmadı" yazısı ~0,6 sn görünür (sesi ve titreşimi
+      sürer).
+- [ ] Günlük bulmacanın son elini oynayınca oyun sonu hemen gelir ve görev sesi çalar (düşen oyun sonu sesi değil).
+      Günlükte yer kalmazsa kısa an ve oyun sonu sesi.
 - [ ] Oyun sonu: skor, yeni rekor, kelime sayısı, en iyi kelime, XP, görev ilerlemesi;
       "Devam Et" (oyun başına 1), "Tekrar Oyna", "Paylaş".
 - [ ] Duraklat: devam, yeniden başlat (onaylı), ses/müzik/titreşim, ana menü.

@@ -156,6 +156,10 @@ class _BoardPainter extends CustomPainter {
         );
       }
     }
+    // 'Yer kalmadı': the filled tiles dim in a diagonal sweep (no layer: a
+    // veil of the background over each tile).
+    final dimFrom = c.outOfMovesDim && !c.reduceMotion ? c.outOfMovesAt : null;
+    final tileRadius = Radius.circular(g.cell * r.style.radiusFactor);
     for (var i = 0; i < 64; i++) {
       final cell = grid[i];
       if (cell == null) continue;
@@ -186,6 +190,13 @@ class _BoardPainter extends CustomPainter {
         opacity: opacity,
         highlight: hi || inPreview ? p.highlight : null,
       );
+      if (dimFrom != null) {
+        final k = OutOfMovesBeat.dim(now - dimFrom, Grid.xOf(i), Grid.yOf(i));
+        if (k > 0) {
+          _paint.color = p.background.withValues(alpha: OutOfMovesBeat.dimAlpha * k);
+          canvas.drawRRect(RRect.fromRectAndRadius(rect, tileRadius), _paint);
+        }
+      }
     }
 
     if (picking) {
@@ -358,7 +369,16 @@ class _SlotPainter extends CustomPainter {
     final gap = cell * gapF;
     final w = piece.shape.width * cell + (piece.shape.width - 1) * gap;
     final h = piece.shape.height * cell + (piece.shape.height - 1) * gap;
-    final origin = Offset((size.width - w) / 2, (size.height - h) / 2 + (1 - t) * cell * 0.8);
+    // 'Yer kalmadı': the pieces left shake their head, one after the other.
+    var shake = 0.0;
+    if (c.showOutOfMoves && !c.reduceMotion) {
+      var rank = 0;
+      for (var k = 0; k < i; k++) {
+        if (c.state.hand[k] != null) rank++;
+      }
+      shake = OutOfMovesBeat.shake(now - c.outOfMovesAt, rank) * cell;
+    }
+    final origin = Offset((size.width - w) / 2 + shake, (size.height - h) / 2 + (1 - t) * cell * 0.8);
 
     if (selected) {
       final ring = Paint()

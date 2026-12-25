@@ -248,6 +248,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _pause() async {
+    // The 'Yer kalmadı' beat leads straight to the stuck panel or the result,
+    // which cover the pause button too.
+    if (c.phase == UiPhase.outOfMoves) return;
     c.cancelDrag();
     final l = L10n.of(context);
     final app = AppScope.read(context);
@@ -264,7 +267,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         cancel: l.cancel,
         icon: AppIconName.powerupRefresh,
       );
-      if (ok && mounted) c.reset(app.newClassicGame());
+      if (!ok || !mounted) return;
+      // A game that ended behind the sheet keeps its result.
+      await c.leaveFinishedGame();
+      if (mounted) c.reset(app.newClassicGame());
     }
   }
 
@@ -319,11 +325,21 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                           const Spacer(flex: 2),
                           SizedBox.square(
                             dimension: boardSize,
-                            child: BoardView(
-                              controller: c,
-                              renderer: _renderer!,
-                              boardKey: _boardKey,
-                              boardStyle: _boardStyle(context),
+                            child: Stack(
+                              fit: StackFit.expand,
+                              children: [
+                                BoardView(
+                                  controller: c,
+                                  renderer: _renderer!,
+                                  boardKey: _boardKey,
+                                  boardStyle: _boardStyle(context),
+                                ),
+                                // Fades in and, as the panel or result comes up, out.
+                                AnimatedSwitcher(
+                                  duration: OutOfMovesBeat.bannerIn,
+                                  child: c.showOutOfMoves ? const _OutOfMovesBanner() : const SizedBox.shrink(),
+                                ),
+                              ],
                             ),
                           ),
                           const SizedBox(height: Space.s4),
@@ -582,6 +598,47 @@ class _PowerupBar extends StatelessWidget {
           btn(PowerupType.joker, AppIconName.powerupJoker),
           btn(PowerupType.hammer, AppIconName.powerupHammer),
         ],
+      ),
+    );
+  }
+}
+
+/// 'Yer kalmadı' over the board while the out-of-moves beat plays. It lets
+/// touches through and is read out; it scales in (with reduce motion it only
+/// fades, which its AnimatedSwitcher does).
+class _OutOfMovesBanner extends StatelessWidget {
+  const _OutOfMovesBanner();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final pill = Container(
+      padding: const EdgeInsets.symmetric(horizontal: Space.s5, vertical: Space.s3),
+      decoration: BoxDecoration(color: p.ink, borderRadius: BorderRadius.circular(Radii.pill)),
+      child: Text(
+        L10n.of(context).stuckTitle,
+        textAlign: TextAlign.center,
+        style: context.text.titleMedium!.copyWith(color: p.background, fontWeight: FontWeight.w800),
+      ),
+    );
+    return IgnorePointer(
+      child: Padding(
+        padding: const EdgeInsets.all(Space.s4),
+        child: Center(
+          child: Semantics(
+            liveRegion: true,
+            container: true,
+            child: context.reduceMotion
+                ? pill
+                : TweenAnimationBuilder<double>(
+                    tween: Tween(begin: 0.7, end: 1),
+                    duration: OutOfMovesBeat.bannerIn,
+                    curve: Curves.easeOutBack,
+                    builder: (context, scale, child) => Transform.scale(scale: scale, child: child),
+                    child: pill,
+                  ),
+          ),
+        ),
       ),
     );
   }

@@ -20,8 +20,53 @@ import 'fx_art.dart';
 import 'tile_renderer.dart';
 
 /// UI state machine (spec 14): Idle -> Dragging -> Resolving -> Idle | Over.
-/// Input is locked while resolving.
-enum UiPhase { idle, dragging, resolving, pickJokerCell, pickJokerLetter, pickHammerCell, stuck, over }
+/// Input is locked while resolving. A move that leaves nothing that fits goes
+/// Resolving -> OutOfMoves (the 'Yer kalmadı' beat) -> Stuck | Over.
+enum UiPhase { idle, dragging, resolving, pickJokerCell, pickJokerLetter, pickHammerCell, stuck, outOfMoves, over }
+
+/// The 'Yer kalmadı' beat (1.2): before the stuck panel or the result covers
+/// the board, the hand that no longer fits stays in view, shakes, the filled
+/// tiles dim and a banner says why. Times are in milliseconds.
+abstract final class OutOfMovesBeat {
+  /// How long it holds once the hand on the tray has landed.
+  static const double holdMs = 1100;
+
+  /// With reduce motion only the banner shows, for this long.
+  static const double holdReducedMs = 600;
+
+  /// Each piece left shakes sideways: [shakeCycles] of a sine over
+  /// [shakeMs], [shakeAmp] of a cell wide and fading out, one piece
+  /// [shakeStaggerMs] after the other.
+  static const double shakeMs = 360;
+  static const double shakeStaggerMs = 80;
+  static const double shakeCycles = 3;
+  static const double shakeAmp = 0.08;
+
+  /// Filled tiles dim to [dimAlpha] of the background in a diagonal sweep
+  /// from the top left: tile (x, y) starts (x + y) * [dimStepMs] in and
+  /// takes [dimFadeMs].
+  static const double dimStepMs = 25;
+  static const double dimFadeMs = 120;
+  static const double dimAlpha = 0.35;
+
+  /// The shake and the sweep are over by now (the sweep's last tile ends at
+  /// 14 * 25 + 120 = 470): the board is still from here on.
+  static const double fxMs = 2 * shakeStaggerMs + shakeMs;
+
+  /// The banner scales in (fades in with reduce motion).
+  static const Duration bannerIn = Duration(milliseconds: 160);
+
+  /// Sideways offset, in cells, of the [rank]-th piece left on the tray
+  /// [ms] after the beat started.
+  static double shake(double ms, int rank) {
+    final t = (ms - rank * shakeStaggerMs) / shakeMs;
+    if (t <= 0 || t >= 1) return 0;
+    return math.sin(t * shakeCycles * 2 * math.pi) * shakeAmp * (1 - t);
+  }
+
+  /// How far tile (x, y) has dimmed, 0 to 1, [ms] after the beat started.
+  static double dim(double ms, int x, int y) => ((ms - (x + y) * dimStepMs) / dimFadeMs).clamp(0, 1).toDouble();
+}
 
 sealed class GameToast {
   const GameToast();
@@ -174,6 +219,19 @@ class GameController extends ChangeNotifier {
   final Float64List clearAt = Float64List(64);
   double handDealtAt = _never;
 
+  /// When the 'Yer kalmadı' beat's shake, dimming and banner started (once a
+  /// hand dealt by the last move had landed); [never] before that and after
+  /// any later action. It outlives the beat, so the board stays dimmed under
+  /// the stuck panel or the result it leads to.
+  double outOfMovesAt = _never;
+
+  /// The beat's banner is up.
+  bool get showOutOfMoves => phase == UiPhase.outOfMoves && outOfMovesAt > never;
+
+  /// The filled tiles are dimmed: from the beat on, until the next action.
+  bool get outOfMovesDim =>
+      outOfMovesAt > never && (phase == UiPhase.outOfMoves || phase == UiPhase.stuck || phase == UiPhase.over);
+
   int scoreFrom;
   int scoreTo;
   double scoreAt = _never;
@@ -256,7 +314,7 @@ class GameController extends ChangeNotifier {
 
   // ------------------------------------------------------------- drag
 
-  bool get inputLocked => phase == UiPhase.resolving || phase == UiPhase.over;
+  bool get inputLocked => phase == UiPhase.resolving || phase == UiPhase.outOfMoves || phase == UiPhase.over;
 
   bool startDrag(int piece, Offset pointer) {
     if (inputLocked || phase == UiPhase.stuck || state.hand[piece] == null) return false;
@@ -465,6 +523,9 @@ class GameController extends ChangeNotifier {
   bool _rewardBusy = false;
   bool _disposed = false;
 
+  /// The screen is being left ([leaveFinishedGame]) until the next [reset].
+  bool _leaving = false;
+
   /// Set by the screen: false as soon as it is being left (Ana menü, back)
   /// or covered. A reward still loading then opens no ad and shows no toast.
   bool Function()? onScreen;
@@ -545,8 +606,11 @@ class GameController extends ChangeNotifier {
 
   /// Records an unrecorded classic result; safe to call again (Ana menü
   /// records, then pops, and the pop calls it once more). Nothing opens on
-  /// the way out: no forced ads (karar 34).
+  /// the way out: no forced ads (karar 34). The screen calls it on every
+  /// exit, so a 'Yer kalmadı' beat still playing ends without bringing up a
+  /// panel on the screen sliding away; [reset] plays on.
   Future<void> leaveFinishedGame() async {
+    _leaving = true;
     if (tutorial || !state.isOver) return;
     if (!endRecorded) {
       endRecorded = true;
@@ -579,6 +643,8 @@ class GameController extends ChangeNotifier {
     endResult = null;
     endRecorded = false;
     selectedPiece = null;
+    outOfMovesAt = _never;
+    _leaving = false;
     handDealtAt = nowMs;
     _animUntil = nowMs + Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds;
     phase = _phaseFor(s);
@@ -602,6 +668,7 @@ class GameController extends ChangeNotifier {
     final events = r.events;
     final t0 = nowMs;
     final g = geometry;
+    outOfMovesAt = _never;
 
     // Board as it looks right after placement, before explosions.
     final pre = before.grid.copy();
@@ -831,16 +898,75 @@ class GameController extends ChangeNotifier {
         highlightAt[i] = _never;
       }
     }
-    phase = _phaseFor(_state);
+    final beat = _ranOutOfMoves(action, events);
+    phase = beat ? UiPhase.outOfMoves : _phaseFor(_state);
     notifyListeners();
     onResolved?.call(action, events);
-    if (_state.isOver) _onGameOver();
+    if (beat) {
+      _beginOutOfMoves();
+    } else if (_state.isOver) {
+      _onGameOver();
+    }
   }
 
+  /// This move left nothing that fits: the game turned stuck, or over with
+  /// [GameOverReason.noFit]. Ending a stuck game by choice is no news, and a
+  /// stuck game that stays stuck has said it already.
+  bool _ranOutOfMoves(GameAction action, List<GameEvent> events) =>
+      !tutorial &&
+      action is! EndAction &&
+      events.any((e) => e is StatusChanged && (e.status == GameStatus.stuck || e.reason == GameOverReason.noFit));
+
+  /// Plays the 'Yer kalmadı' beat ([OutOfMovesBeat]), then shows the stuck
+  /// panel or the result. Input is locked meanwhile. Leaving is safe: a stuck
+  /// game is saved, and an over one is recorded on the way out.
+  void _beginOutOfMoves() {
+    // A hand this very move dealt slides in first, so the player sees what
+    // does not fit.
+    final landed = handDealtAt + Motion.handIn.inMilliseconds + 3 * Motion.handStagger.inMilliseconds;
+    _at(math.max(nowMs, landed), () {
+      // Left or covered meanwhile: no beat to see.
+      if (_leaving || !_onScreenNow) return _endOutOfMoves();
+      final start = outOfMovesAt = nowMs;
+      final hold = reduceMotion ? OutOfMovesBeat.holdReducedMs : OutOfMovesBeat.holdMs;
+      if (!reduceMotion) _animUntil = math.max(_animUntil, start + OutOfMovesBeat.fxMs + 50);
+      _feedback(SoundId.invalid, HapticKind.warning, volume: 0.6, pitch: 0.7);
+      notifyListeners();
+      // The result is a full replay of the game: work it out while the board
+      // is still, not in the frame that opens the sheet.
+      _at(start + math.min(OutOfMovesBeat.fxMs + 50, hold / 2), () {
+        if (_state.isOver && _state.mode == GameMode.classic && !endRecorded) {
+          endResult ??= app.previewGameEnd(_state);
+        }
+      });
+      _at(start + hold, _endOutOfMoves);
+    });
+  }
+
+  bool get _onScreenNow => onScreen?.call() ?? true;
+
+  /// The beat is over: the stuck panel or the result. After the player left
+  /// during it (back), the screen slides away as they last saw it: a
+  /// finished game was recorded on the way out, and a stuck one is saved.
+  /// Under a sheet the result is worked out silently, ready when the sheet
+  /// goes.
+  void _endOutOfMoves() {
+    if (_leaving) return;
+    phase = _phaseFor(_state);
+    notifyListeners();
+    if (_state.isOver) _onGameOver(initial: !_onScreenNow);
+  }
+
+  /// Shows the result. [initial] (a game opened already over, or one that
+  /// ended under a sheet) skips the game-over sound.
   Future<void> _onGameOver({bool initial = false}) async {
     if (tutorial) return;
     phase = UiPhase.over;
-    if (!initial) _feedback(SoundId.gameOver, null);
+    if (!initial) {
+      // The daily's last hand played out is a success, not a loss.
+      final done = state.mode == GameMode.daily && state.overReason == GameOverReason.handLimit;
+      _feedback(done ? SoundId.missionDone : SoundId.gameOver, null);
+    }
     if (state.mode == GameMode.daily) {
       if (!app.dailyDoneToday) {
         endRecorded = true;
@@ -850,7 +976,8 @@ class GameController extends ChangeNotifier {
         endResult = null;
       }
     } else {
-      endResult = app.previewGameEnd(state);
+      // Usually worked out during the 'Yer kalmadı' beat already.
+      endResult ??= app.previewGameEnd(state);
     }
     if (endResult?.newRecord ?? false) {
       _at(nowMs + 500, () => _feedback(SoundId.newRecord, HapticKind.success));
@@ -909,8 +1036,8 @@ class GameController extends ChangeNotifier {
     }
   }
 
-  void _feedback(SoundId? sound, HapticKind? haptic, {double volume = 1}) {
-    if (sound != null) app.services.audio.play(sound, volume: volume);
+  void _feedback(SoundId? sound, HapticKind? haptic, {double volume = 1, double pitch = 1}) {
+    if (sound != null) app.services.audio.play(sound, volume: volume, pitch: pitch);
     if (haptic != null) app.services.haptics.play(haptic);
   }
 
