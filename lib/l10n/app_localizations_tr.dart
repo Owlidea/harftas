@@ -484,7 +484,7 @@ class L10nTr extends L10n {
   String get notifications => 'Bildirimler';
 
   @override
-  String get notificationsDesc => 'Günde en fazla 1 hatırlatma.';
+  String get notificationsDesc => 'Günlük bulmaca ve seri hatırlatmaları.';
 
   @override
   String get howToPlay => 'Nasıl oynanır';
@@ -1328,5 +1328,5 @@ class L10nTr extends L10n {
   String get notifChannelName => 'Günlük bulmaca';
 
   @override
-  String get notifChannelDesc => 'Günde en fazla bir hatırlatma';
+  String get notifChannelDesc => 'Günlük bulmaca ve seri hatırlatmaları';
 }

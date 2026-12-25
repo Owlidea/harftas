@@ -508,7 +508,7 @@ class L10nDe extends L10n {
   String get notifications => 'Benachrichtigungen';
 
   @override
-  String get notificationsDesc => 'Höchstens 1 Erinnerung pro Tag.';
+  String get notificationsDesc => 'Erinnerungen an Tagesrätsel und Serie.';
 
   @override
   String get howToPlay => 'So wird gespielt';
@@ -1372,5 +1372,5 @@ class L10nDe extends L10n {
   String get notifChannelName => 'Tagesrätsel';
 
   @override
-  String get notifChannelDesc => 'Höchstens eine Erinnerung am Tag';
+  String get notifChannelDesc => 'Erinnerungen an Tagesrätsel und Serie';
 }

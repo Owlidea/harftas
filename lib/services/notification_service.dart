@@ -1,14 +1,18 @@
-import 'dart:io' show Platform;
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import 'crash_reporter.dart';
 
-/// Local reminders (spec 8): at most one per day, only with permission.
+/// Local reminders (spec 8): at most one pending at a time, only with
+/// permission.
 abstract interface class NotificationService {
-  Future<void> init();
+  /// Starts the plugin. True when the player had blocked 1.1's reminders in
+  /// the system settings (its old channel was set to none): the app then
+  /// turns its own reminder setting off, so 1.2's new channel does not bring
+  /// back what they turned off.
+  Future<bool> init();
   Future<bool> requestPermission();
 
   /// Replaces any pending reminder with a single one at [atUtc]. On Android
@@ -26,7 +30,7 @@ abstract interface class NotificationService {
 
 class NoopNotifications implements NotificationService {
   @override
-  Future<void> init() async {}
+  Future<bool> init() async => false;
   @override
   Future<bool> requestPermission() async => false;
   @override
@@ -53,8 +57,12 @@ class LocalNotifications implements NotificationService {
   static const _channelId = 'daily_v2';
   static const _oldChannelId = 'daily';
 
+  /// The Android side of the plugin; null on iOS.
+  AndroidFlutterLocalNotificationsPlugin? get _android =>
+      _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+
   @override
-  Future<void> init() async {
+  Future<bool> init() async {
     tzdata.initializeTimeZones();
     await _plugin.initialize(
       settings: const InitializationSettings(
@@ -66,30 +74,35 @@ class LocalNotifications implements NotificationService {
         ),
       ),
     );
-    if (Platform.isAndroid) {
-      try {
-        await _plugin
-            .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-            ?.deleteNotificationChannel(channelId: _oldChannelId);
-      } on Object catch (e, st) {
-        crash.record(e, st, reason: 'old notification channel');
-      }
+    final android = _android;
+    if (android == null) return false;
+    // Read before it goes: a player who blocked 1.1's reminders in the
+    // system settings set its channel to none. Deleting it forgets that.
+    var blocked = false;
+    try {
+      final channels = await android.getNotificationChannels() ?? const <AndroidNotificationChannel>[];
+      blocked = channels.any((c) => c.id == _oldChannelId && c.importance == Importance.none);
+    } on Object catch (e, st) {
+      crash.record(e, st, reason: 'notification channels');
     }
+    try {
+      await android.deleteNotificationChannel(channelId: _oldChannelId);
+    } on Object catch (e, st) {
+      crash.record(e, st, reason: 'old notification channel');
+    }
+    return blocked;
   }
 
   @override
   Future<bool> requestPermission() async {
     try {
-      if (Platform.isIOS) {
+      if (defaultTargetPlatform == TargetPlatform.iOS) {
         return await _plugin
                 .resolvePlatformSpecificImplementation<IOSFlutterLocalNotificationsPlugin>()
                 ?.requestPermissions(alert: true, sound: true) ??
             false;
       }
-      return await _plugin
-              .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
-              ?.requestNotificationsPermission() ??
-          false;
+      return await _android?.requestNotificationsPermission() ?? false;
     } on Object catch (e, st) {
       crash.record(e, st, reason: 'notification permission');
       return false;
@@ -106,6 +119,13 @@ class LocalNotifications implements NotificationService {
   }) async {
     try {
       await _plugin.cancelAll();
+      // Made (or renamed in the player's language) before anything is
+      // planned in it: Android 8+ drops a notification whose channel does
+      // not exist, and the plugin creates one only as a notification is
+      // shown, never to update a missing one.
+      await _android?.createNotificationChannel(
+        AndroidNotificationChannel(_channelId, channelName, description: channelDescription),
+      );
       await _plugin.zonedSchedule(
         id: _id,
         scheduledDate: tz.TZDateTime.from(atUtc, tz.UTC),
@@ -114,7 +134,6 @@ class LocalNotifications implements NotificationService {
             _channelId,
             channelName,
             channelDescription: channelDescription,
-            channelAction: AndroidNotificationChannelAction.update,
             importance: Importance.defaultImportance,
             priority: Priority.defaultPriority,
           ),

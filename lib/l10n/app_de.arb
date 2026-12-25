@@ -177,7 +177,7 @@
   "leftHanded": "Linkshänder-Layout",
   "leftHandedDesc": "Verschiebt Power-ups und Pause-Taste nach links.",
   "notifications": "Benachrichtigungen",
-  "notificationsDesc": "Höchstens 1 Erinnerung pro Tag.",
+  "notificationsDesc": "Erinnerungen an Tagesrätsel und Serie.",
   "howToPlay": "So wird gespielt",
   "replayTutorial": "Tutorial wiederholen",
   "restorePurchases": "Käufe wiederherstellen",
@@ -509,7 +509,7 @@
   "@streakRepairHome": {"description": "Subtitle of the Daily Puzzle card on Home while a just-broken streak of {n} days can still be repaired (on the Daily screen) before today's puzzle is played.", "placeholders": {"n": {"type": "int"}}},
 
   "notifChannelName": "Tagesrätsel",
-  "@notifChannelName": {"description": "Name of the reminders channel in Android notification settings (at most one reminder a day: streak at risk, or the new daily puzzle)."},
-  "notifChannelDesc": "Höchstens eine Erinnerung am Tag",
+  "@notifChannelName": {"description": "Name of the reminders channel in Android notification settings (the new daily puzzle in the morning, and a streak about to break in the evening: up to two a day)."},
+  "notifChannelDesc": "Erinnerungen an Tagesrätsel und Serie",
   "@notifChannelDesc": {"description": "Description of the reminders channel in Android notification settings."}
 }

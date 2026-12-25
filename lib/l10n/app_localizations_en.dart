@@ -503,7 +503,7 @@ class L10nEn extends L10n {
   String get notifications => 'Notifications';
 
   @override
-  String get notificationsDesc => 'At most 1 reminder a day.';
+  String get notificationsDesc => 'Daily puzzle and streak reminders.';
 
   @override
   String get howToPlay => 'How to play';
@@ -1365,5 +1365,5 @@ class L10nEn extends L10n {
   String get notifChannelName => 'Daily puzzle';
 
   @override
-  String get notifChannelDesc => 'At most one reminder a day';
+  String get notifChannelDesc => 'Daily puzzle and streak reminders';
 }

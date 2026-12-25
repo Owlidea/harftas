@@ -68,12 +68,19 @@ class DayKey implements Comparable<DayKey> {
 abstract final class ReminderTimes {
   /// "Streak at risk" for [today]'s puzzle: 20:00 on the device's date as of
   /// [now], but no later than 2 h before the puzzle changes. Turkey keeps
-  /// 20:00. Null where that would wake the player: east of Turkey, between
-  /// midnight and the reset, 2 h before it falls in the night (04:00 in
-  /// Tokyo). [utcOffset] stands in for the device's time zone in tests.
+  /// 20:00. West of Turkey, once Istanbul's day has turned while the
+  /// device's has not, that evening is over by 20:00, and [today]'s puzzle
+  /// runs into the device's next day: 20:00 then, capped the same way (14:00
+  /// in New York, 19:00 in London). Null where that would wake the player:
+  /// east of Turkey, between midnight and the reset, 2 h before it falls in
+  /// the night (04:00 in Tokyo). [utcOffset] stands in for the device's time
+  /// zone in tests.
   static DateTime? evening(DateTime now, DayKey today, {Duration? utcOffset}) {
     final local = _wallClock(now, utcOffset);
-    final at20 = _instant(local.year, local.month, local.day, 20, utcOffset);
+    var at20 = _instant(local.year, local.month, local.day, 20, utcOffset);
+    if (!at20.isAfter(now) && DayKey(local.year, local.month, local.day).compareTo(today) < 0) {
+      at20 = _instant(local.year, local.month, local.day + 1, 20, utcOffset);
+    }
     final cap = today.nextMidnightUtc.subtract(const Duration(hours: 2));
     if (at20.isBefore(cap)) return at20;
     return _wallClock(cap, utcOffset).hour < 8 ? null : cap;

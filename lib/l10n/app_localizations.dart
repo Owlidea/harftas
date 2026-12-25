@@ -912,7 +912,7 @@ abstract class L10n {
   /// No description provided for @notificationsDesc.
   ///
   /// In tr, this message translates to:
-  /// **'Günde en fazla 1 hatırlatma.'**
+  /// **'Günlük bulmaca ve seri hatırlatmaları.'**
   String get notificationsDesc;
 
   /// No description provided for @howToPlay.
@@ -2295,7 +2295,7 @@ abstract class L10n {
   /// **'{n} günlük serini hâlâ kurtarabilirsin'**
   String streakRepairHome(int n);
 
-  /// Name of the reminders channel in Android notification settings (at most one reminder a day: streak at risk, or the new daily puzzle).
+  /// Name of the reminders channel in Android notification settings (the new daily puzzle in the morning, and a streak about to break in the evening: up to two a day).
   ///
   /// In tr, this message translates to:
   /// **'Günlük bulmaca'**
@@ -2304,7 +2304,7 @@ abstract class L10n {
   /// Description of the reminders channel in Android notification settings.
   ///
   /// In tr, this message translates to:
-  /// **'Günde en fazla bir hatırlatma'**
+  /// **'Günlük bulmaca ve seri hatırlatmaları'**
   String get notifChannelDesc;
 }
 

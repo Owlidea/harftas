@@ -169,7 +169,7 @@ class AppModel extends ChangeNotifier {
     // in-game offer can show them at once.
     _purchasesInit = _startStore();
     unawaited(services.audio.init().then((_) => _applySettings()));
-    unawaited(services.notifications.init());
+    unawaited(_startNotifications());
     // Consent and the iOS tracking prompt wait until the tutorial is done,
     // so nothing covers the first-run intro ([ensureAds]).
     if (profile.tutorialDone) unawaited(ensureAds());
@@ -1060,6 +1060,20 @@ class AppModel extends ChangeNotifier {
 
   // ------------------------------------------------------- notifications
 
+  /// Starts the reminders. A player who blocked 1.1's reminders in the system
+  /// settings had them on here: 1.2's new channel would bring them back, so
+  /// they are turned off, as the player wanted.
+  Future<void> _startNotifications() async {
+    try {
+      final blocked = await services.notifications.init();
+      if (!blocked || _disposed || !settings.notifications) return;
+      await updateSettings(settings.copyWith(notifications: false));
+      await services.notifications.cancelAll();
+    } on Object catch (e, st) {
+      services.crash.record(e, st, reason: 'notifications init');
+    }
+  }
+
   Future<bool> enableNotifications(ReminderTexts texts) async {
     profile.notificationAsked = true;
     unawaited(saveProfile());
@@ -1081,10 +1095,11 @@ class AppModel extends ChangeNotifier {
   }
 
   /// At most one reminder pending (spec 8), on the device's clock
-  /// ([ReminderTimes]): "streak at risk" this evening if a streak is alive
-  /// and today's daily is not done, otherwise "new puzzle" the morning after
-  /// it changes. Planned again whenever that changes, so a puzzle solved in
-  /// the morning never gets the evening alarm.
+  /// ([ReminderTimes]): "streak at risk" this evening if the streak, shared
+  /// by every word language, would break without today's puzzle, otherwise
+  /// "new puzzle" the morning after it changes. Planned again whenever that
+  /// changes, so a puzzle solved in the morning never gets the evening
+  /// alarm.
   Future<void> rescheduleReminder(ReminderTexts t) async {
     _reminderTexts = t;
     if (!settings.notifications) {
@@ -1094,12 +1109,11 @@ class AppModel extends ChangeNotifier {
     final now = clock().toUtc();
     final d = today;
     final evening = ReminderTimes.evening(now, d);
-    final shown = profile.streak.displayed(d);
-    if (!dailyDoneToday && shown > 0 && evening != null && evening.isAfter(now)) {
+    if (profile.streak.atRisk(d) && evening != null && evening.isAfter(now)) {
       await services.notifications.scheduleOnce(
         atUtc: evening,
         title: t.streakTitle,
-        body: t.streakBody(shown),
+        body: t.streakBody(profile.streak.displayed(d)),
         channelName: t.channelName,
         channelDescription: t.channelDescription,
       );

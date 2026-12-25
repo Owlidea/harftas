@@ -27,6 +27,12 @@ Her maddeyi iOS ve Android'de; küçük telefon (iPhone SE / 360 dp), büyük te
       Cihaz saat dilimi New York: yeni bulmaca hatırlatması gece 01:00'de değil, sabah 09:00'da; seri
       hatırlatması en geç İstanbul gece yarısından 2 saat önce. Android → Ayarlar → Bildirimler → Harf Kombo:
       kanal İngilizcede "Daily puzzle", Almancada "Tagesrätsel"; 1.1'in Türkçe "Günlük bulmaca" kanalı yok.
+      Android 8+ temiz kurulum: hatırlatmayı aç, saati ileri al → bildirim gerçekten gelir (kanal planlamadan
+      önce oluşturulur). Cihaz New York saatinde, gece 22:00'de seri canlı ve günlük oynanmamışken: seri
+      hatırlatması ertesi gün 14:00'te gelir, yeni bulmaca sabahını beklemez.
+- [ ] 1.1'de bildirimleri açıp Android ayarlarından "Günlük bulmaca" kanalını kapat → 1.2'ye güncelle: oyunun
+      Ayarlar → Bildirimler anahtarı kapalı gelir, hiçbir hatırlatma gelmez. Kanal açıkken güncellenirse anahtar açık
+      kalır.
 - [ ] Ayarlar → Kelime dili English ya da Deutsch: ana ekrandaki rekor çipi, oyundaki "Best"/"Rekord" sayısı,
       duraklatma ve oyun sonu o dilin rekorunu gösterir, Türkçe rekoru değil; o dilde rekor yoksa çip görünmez.
       Rekorun yakınında bitince alt satır o dilin rekoruna kalanı yazar ("140 points to your best score").
