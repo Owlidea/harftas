@@ -1010,6 +1010,20 @@ class L10nDe extends L10n {
   String get supportTitle => 'Support kontaktieren';
 
   @override
+  String get reportAd => 'Unpassende Werbung melden';
+
+  @override
+  String get reportAdSub => 'Beschreib kurz, was du gesehen hast. Wir prüfen das.';
+
+  @override
+  String get reportAdSubject => 'Werbung melden';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Mail-App ließ sich nicht öffnen. Adresse kopiert: $email';
+  }
+
+  @override
   String get contactSupport => 'Support: Schreib uns';
 
   @override

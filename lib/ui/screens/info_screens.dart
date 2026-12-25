@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -6,6 +10,7 @@ import '../../config/app_info.dart';
 import '../../l10n/app_localizations.dart';
 import '../../config/asset_paths.dart';
 import '../components/app_icon.dart';
+import '../components/overlays.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -48,6 +53,23 @@ class AboutScreen extends StatelessWidget {
 
 class PrivacyScreen extends StatelessWidget {
   const PrivacyScreen({super.key});
+
+  /// Opens a web page or a mail draft outside the app; true when something
+  /// opened. Tests replace it.
+  @visibleForTesting
+  static Future<bool> Function(Uri url, {LaunchMode mode}) launch = launchUrl;
+
+  /// Subject of the report-an-ad mail: what it is, then the app, its version
+  /// and platform, for a support inbox shared by the studio's games. Nothing
+  /// about the player.
+  static String reportAdSubject(L10n l) {
+    final platform = switch (defaultTargetPlatform) {
+      TargetPlatform.iOS => ' · iOS',
+      TargetPlatform.android => ' · Android',
+      _ => '',
+    };
+    return '${l.reportAdSubject} · ${AppInfo.displayName} ${AppInfo.version}$platform';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -104,19 +126,30 @@ class PrivacyScreen extends StatelessWidget {
                     subtitle: l.privacyOptionsSub,
                     onTap: app.services.consent.showPrivacyOptions,
                   ),
+                // Apple 2.5.18: a way to report an inappropriate ad, wherever
+                // the app has ads. A mail to support with only the subject
+                // filled in.
+                if (app.services.ads.supported)
+                  _LinkRow(
+                    icon: AppIconName.info,
+                    title: l.reportAd,
+                    subtitle: l.reportAdSub,
+                    external: true,
+                    onTap: () => unawaited(_mailSupport(context, subject: reportAdSubject(l))),
+                  ),
                 _LinkRow(
                   icon: AppIconName.book,
                   title: l.privacyFullPolicy,
                   subtitle: l.privacyFullPolicySub,
                   external: true,
-                  onTap: () => launchUrl(Uri.parse(AppInfo.privacyUrl), mode: LaunchMode.externalApplication),
+                  onTap: () => unawaited(launch(Uri.parse(AppInfo.privacyUrl), mode: LaunchMode.externalApplication)),
                 ),
                 _LinkRow(
                   icon: AppIconName.share,
                   title: l.supportTitle,
                   subtitle: AppInfo.supportEmail,
                   external: true,
-                  onTap: () => launchUrl(Uri(scheme: 'mailto', path: AppInfo.supportEmail)),
+                  onTap: () => unawaited(_mailSupport(context)),
                 ),
               ],
             ),
@@ -125,6 +158,28 @@ class PrivacyScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Opens a mail draft to support, its [subject] filled in when given. Where no
+/// mail app opens (none installed, or none set up), the address is copied and
+/// a toast says so: the tap never does nothing.
+Future<void> _mailSupport(BuildContext context, {String? subject}) async {
+  final l = L10n.of(context);
+  final mail = Uri(
+    scheme: 'mailto',
+    path: AppInfo.supportEmail,
+    // encodeComponent: spaces reach the mail app as %20; a query map would send '+'.
+    query: subject == null ? null : 'subject=${Uri.encodeComponent(subject)}',
+  );
+  var opened = false;
+  try {
+    opened = await PrivacyScreen.launch(mail);
+  } on PlatformException {
+    // No app handles mailto: copy the address below.
+  }
+  if (opened || !context.mounted) return;
+  await Clipboard.setData(const ClipboardData(text: AppInfo.supportEmail));
+  if (context.mounted) showGameToast(context, l.supportEmailCopied(AppInfo.supportEmail), icon: AppIconName.info);
 }
 
 /// Plain accent lock above the headline.
@@ -221,16 +276,21 @@ class _LinkRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
+    void tap() {
+      tapFeedback(context);
+      onTap();
+    }
+
     return Semantics(
       button: true,
       link: external,
       label: '$title. $subtitle',
+      // excludeSemantics drops the InkWell's tap action: screen readers
+      // activate the row through this one.
+      onTap: tap,
       excludeSemantics: true,
       child: InkWell(
-        onTap: () {
-          tapFeedback(context);
-          onTap();
-        },
+        onTap: tap,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
           child: Row(
@@ -242,12 +302,8 @@ class _LinkRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: context.text.bodyLarge!.copyWith(fontWeight: FontWeight.w600)),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: context.text.bodySmall!.copyWith(color: p.inkMuted),
-                    ),
+                    // Wraps rather than cut a sentence short at large text.
+                    Text(subtitle, style: context.text.bodySmall!.copyWith(color: p.inkMuted)),
                   ],
                 ),
               ),

@@ -1003,6 +1003,20 @@ class L10nEn extends L10n {
   String get supportTitle => 'Contact support';
 
   @override
+  String get reportAd => 'Report an inappropriate ad';
+
+  @override
+  String get reportAdSub => 'Tell us briefly what you saw and we\'ll look into it.';
+
+  @override
+  String get reportAdSubject => 'Ad report';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Couldn\'t open a mail app. Address copied: $email';
+  }
+
+  @override
   String get contactSupport => 'Support: write to us';
 
   @override

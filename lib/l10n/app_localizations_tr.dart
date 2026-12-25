@@ -969,6 +969,20 @@ class L10nTr extends L10n {
   String get supportTitle => 'Destek ekibine yaz';
 
   @override
+  String get reportAd => 'Uygunsuz bir reklamı bildir';
+
+  @override
+  String get reportAdSub => 'Ne gördüğünü kısaca yaz, inceleyelim.';
+
+  @override
+  String get reportAdSubject => 'Reklam bildirimi';
+
+  @override
+  String supportEmailCopied(String email) {
+    return 'Posta uygulaması açılamadı. Adres kopyalandı: $email';
+  }
+
+  @override
   String get contactSupport => 'Destek: bize yazın';
 
   @override

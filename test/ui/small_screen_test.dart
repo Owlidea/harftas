@@ -20,6 +20,7 @@ import 'package:harfblok/ui/screens/daily_gift_sheet.dart';
 import 'package:harfblok/ui/screens/daily_screen.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
 import 'package:harfblok/ui/screens/home_screen.dart';
+import 'package:harfblok/ui/screens/info_screens.dart';
 import 'package:harfblok/ui/screens/missions_screen.dart';
 import 'package:harfblok/ui/screens/settings_screen.dart';
 import 'package:harfblok/ui/screens/store_screen.dart';
@@ -212,6 +213,8 @@ void main() {
         await open(const MissionsScreen(), 'missions');
         await open(const StatsScreen(), 'stats');
         await open(const SettingsScreen(), 'settings');
+        // Gizlilik with the report-an-ad row, its subtitle wrapping.
+        await open(const PrivacyScreen(), 'privacy', check: () => expect(find.text(l.reportAdSub), findsOneWidget));
         // 3 of each: the free row names Yenile / Refresh / Neu mischen, with
         // today's count. The Premium card names its four perks.
         await open(const StoreScreen(), 'store', check: premiumPerks);

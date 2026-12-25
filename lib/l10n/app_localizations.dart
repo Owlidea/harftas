@@ -1737,6 +1737,30 @@ abstract class L10n {
   /// **'Destek ekibine yaz'**
   String get supportTitle;
 
+  /// Privacy screen row (Apple 2.5.18): opens a mail draft to support to report an inappropriate ad. Shown wherever the app has ads.
+  ///
+  /// In tr, this message translates to:
+  /// **'Uygunsuz bir reklamı bildir'**
+  String get reportAd;
+
+  /// Subtitle of the report-an-ad row: the player writes what they saw in the mail and we look into it. Keep 'short/brief' away from the word for ad: the wording guard forbids calling an ad short.
+  ///
+  /// In tr, this message translates to:
+  /// **'Ne gördüğünü kısaca yaz, inceleyelim.'**
+  String get reportAdSub;
+
+  /// Subject of the report-an-ad mail; the app adds its name, version and platform after it. No personal data.
+  ///
+  /// In tr, this message translates to:
+  /// **'Reklam bildirimi'**
+  String get reportAdSubject;
+
+  /// Toast when a support or report-an-ad mail could not open (no mail app on the device): the support address was copied instead.
+  ///
+  /// In tr, this message translates to:
+  /// **'Posta uygulaması açılamadı. Adres kopyalandı: {email}'**
+  String supportEmailCopied(String email);
+
   /// No description provided for @contactSupport.
   ///
   /// In tr, this message translates to:
