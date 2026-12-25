@@ -157,8 +157,8 @@ class _BoardPainter extends CustomPainter {
       }
     }
     // 'Yer kalmadı': the filled tiles dim in a diagonal sweep (no layer: a
-    // veil of the background over each tile).
-    final dimFrom = c.outOfMovesDim && !c.reduceMotion ? c.outOfMovesAt : null;
+    // veil of the background over each tile); with reduce motion, at once.
+    final dimFrom = c.outOfMovesDim ? c.outOfMovesAt : null;
     final tileRadius = Radius.circular(g.cell * r.style.radiusFactor);
     for (var i = 0; i < 64; i++) {
       final cell = grid[i];
@@ -191,7 +191,7 @@ class _BoardPainter extends CustomPainter {
         highlight: hi || inPreview ? p.highlight : null,
       );
       if (dimFrom != null) {
-        final k = OutOfMovesBeat.dim(now - dimFrom, Grid.xOf(i), Grid.yOf(i));
+        final k = c.reduceMotion ? 1.0 : OutOfMovesBeat.dim(now - dimFrom, Grid.xOf(i), Grid.yOf(i));
         if (k > 0) {
           _paint.color = p.background.withValues(alpha: OutOfMovesBeat.dimAlpha * k);
           canvas.drawRRect(RRect.fromRectAndRadius(rect, tileRadius), _paint);
@@ -234,7 +234,8 @@ class _BoardPainter extends CustomPainter {
           width: tp.width + g.cell * 0.36,
           height: tp.height + g.cell * 0.16,
         );
-        _paint.color = p.highlight;
+        // As the word pills: the colour-blind orange is too light for white.
+        _paint.color = WordLabel.legible(p.highlight, p.onAccent);
         canvas.drawRRect(RRect.fromRectAndRadius(bubble, Radius.circular(bubble.height / 2)), _paint);
         tp.paint(canvas, bubble.center - Offset(tp.width / 2, tp.height / 2));
       }

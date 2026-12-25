@@ -126,7 +126,13 @@ enum WordTag { praise6, praise7, praise8, newWord }
 /// What a [WordTag] says, in the UI language. The game screen sets it as it
 /// does the palette.
 class WordFxStrings {
-  const WordFxStrings({required this.praise6, required this.praise7, required this.praise8, required this.newWord});
+  const WordFxStrings({
+    required this.praise6,
+    required this.praise7,
+    required this.praise8,
+    required this.newWord,
+    this.newWordSpoken,
+  });
 
   final String praise6;
   final String praise7;
@@ -135,12 +141,18 @@ class WordFxStrings {
   /// Already upper-cased by the UI language's rules ('YENİ').
   final String newWord;
 
+  /// [newWord] as a screen reader should say it ('Yeni'): all capitals may
+  /// be spelled out. [newWord] when unset.
+  final String? newWordSpoken;
+
   String of(WordTag tag) => switch (tag) {
     WordTag.praise6 => praise6,
     WordTag.praise7 => praise7,
     WordTag.praise8 => praise8,
     WordTag.newWord => newWord,
   };
+
+  String spoken(WordTag tag) => tag == WordTag.newWord ? newWordSpoken ?? newWord : of(tag);
 }
 
 /// A word a move built, shown in a pill as it pops (1.2), with an optional
@@ -330,6 +342,10 @@ class GameController extends ChangeNotifier {
   UiPhase phase = UiPhase.idle;
   bool reduceMotion = false;
 
+  /// The player's text size (MediaQuery's scale, which the app keeps within
+  /// 0.85 to 1.35), set by the game screen. The word tags follow it.
+  double textScale = 1;
+
   /// Bumped every animation frame; painters listen to this, not to the
   /// controller, so widgets do not rebuild per frame.
   final ValueNotifier<int> frame = ValueNotifier(0);
@@ -385,7 +401,8 @@ class GameController extends ChangeNotifier {
   final List<WordLabel> wordLabels = [];
 
   /// What the score's live region says for the last move besides the score:
-  /// its words and their points ('kar, kare, +24'). Null when it built none.
+  /// its words, each with the tag its label wears, and their points
+  /// ('kar (Yeni), kare, +24'). Null when it built none.
   String? moveWordsA11y;
 
   /// Words built earlier in this game, for 'Yeni'. Null until first needed:
@@ -417,6 +434,14 @@ class GameController extends ChangeNotifier {
   /// Snap ticks closer together than this merge into one, so a fast drag
   /// across the board does not buzz.
   static const double snapGapMs = 45;
+
+  /// How near, in cells, the dragged piece's shadow must come to a cell to
+  /// snap onto it.
+  static const double magnet = 0.9;
+
+  /// How much closer, in cells, another cell must be for the shadow to
+  /// leave its target for it.
+  static const double snapMargin = 0.15;
   double _snapAt = _never;
 
   // Return-to-hand spring
@@ -574,7 +599,7 @@ class GameController extends ChangeNotifier {
     final fx = (tl.dx - g.rect.left - g.padding) / g.step;
     final fy = (tl.dy - g.rect.top - g.padding) / g.step;
     ({int x, int y})? best;
-    var bestD = 0.9; // magnet radius in cells
+    var bestD = magnet;
     for (var y = fy.floor() - 1; y <= fy.ceil() + 1; y++) {
       for (var x = fx.floor() - 1; x <= fx.ceil() + 1; x++) {
         if (!shape.fits(state.grid, x, y)) continue;
@@ -584,6 +609,14 @@ class GameController extends ChangeNotifier {
           best = (x: x, y: y);
         }
       }
+    }
+    // A finger resting between two cells keeps the shadow where it is: the
+    // target moves only for a cell clearly closer, so it neither flickers
+    // nor buzzes on the line.
+    final held = dragTarget;
+    if (best != null && held != null && best != held && shape.fits(state.grid, held.x, held.y)) {
+      final d = math.sqrt((held.x - fx) * (held.x - fx) + (held.y - fy) * (held.y - fy));
+      if (d < magnet && d - bestD < snapMargin) best = held;
     }
     if (best != dragTarget) {
       if (best != null) _snap();
@@ -945,9 +978,16 @@ class GameController extends ChangeNotifier {
       w.endMs = math.min(w.endMs, t0 + WordLabel.fadeMs);
     }
     final fresh = _freshWords(before, hits);
+    final tags = _tags(hits, fresh);
+    final strings = wordFx;
+    String said(WordHit h) {
+      final tag = tags[h];
+      return tag == null || strings == null ? _spoken(h.word) : '${_spoken(h.word)} (${strings.spoken(tag)})';
+    }
+
     moveWordsA11y = hits.isEmpty
         ? null
-        : '${[for (final h in hits) _spoken(h.word)].join(', ')}, +${score?.score.wordPoints ?? 0}';
+        : '${[for (final h in hits) said(h)].join(', ')}, +${score?.score.wordPoints ?? 0}';
 
     // Rendered sprite effects (optional art, see FxArt); none with reduced motion.
     void fx(String name, int cell, double cells, double startMs) {
@@ -1095,14 +1135,22 @@ class GameController extends ChangeNotifier {
             );
           } else {
             popups.add(
-              _popup('×$combo', pal.highlight, g.cell * 0.46, at + Offset(0, g.cell * 0.7), popStart + 80, pal),
+              // The colour-blind orange is too light on a light board.
+              _popup(
+                '×$combo',
+                WordLabel.legible(pal.highlight, pal.board),
+                g.cell * 0.46,
+                at + Offset(0, g.cell * 0.7),
+                popStart + 80,
+                pal,
+              ),
             );
           }
         }
         if ((score?.score.clearBonus ?? 0) > 0) {
           popups.add(_popup('+100', pal.success, g.cell * 0.7, g.rect.size.center(Offset.zero), end, pal, big: true));
         }
-        _addWordLabels(hits, fresh, popups.sublist(firstPopup), hiStart, popStart, g, pal);
+        _addWordLabels(hits, fresh, tags, popups.sublist(firstPopup), hiStart, popStart, g, pal);
       }
     }
 
@@ -1346,6 +1394,24 @@ class GameController extends ChangeNotifier {
     textDirection: TextDirection.ltr,
   )..layout();
 
+  /// A word label's tag: [tagSize] of a cell at the player's text size (never
+  /// below the plain size), shrunk if its badge would be wider than [room].
+  TextPainter _tagLabel(String text, Palette pal, double cell, double room) {
+    final padding = cell * 0.28;
+    var size = cell * tagSize * math.max(1.0, textScale);
+    var tp = _label(text, pal.background, size);
+    // Glyphs do not scale quite linearly: try again until it fits.
+    for (var i = 0; i < 4 && tp.width + padding > room; i++) {
+      size *= (room - padding) / tp.width * 0.99;
+      tp.dispose();
+      tp = _label(text, pal.background, size);
+    }
+    return tp;
+  }
+
+  /// A tag's font size at text scale 1, in cells.
+  static const double tagSize = 0.28;
+
   /// A score popup over an outline in the board colour, [_outlineWidth] of
   /// the font size wide outside the letters, so '+N' reads on light tiles in
   /// dark mode too.
@@ -1421,9 +1487,22 @@ class GameController extends ChangeNotifier {
   String _spoken(String word) =>
       _state.language == WordLanguage.turkish.code ? TurkishText.toLower(word) : word.toLowerCase();
 
-  /// Labels for the move's longest words (see [WordLabel]). The longest one
+  /// The tags of the move's labelled words (see [WordLabel]): the longest one
   /// is praised from 6 letters on; otherwise a word never built before is
-  /// tagged 'Yeni'. Each sits above its word, or below it when the top of
+  /// tagged 'Yeni'. Without the tags' texts ([wordFx]) none shows.
+  Map<WordHit, WordTag> _tags(List<WordHit> hits, Set<WordHit> fresh) {
+    final ranked = _longest(hits);
+    return {
+      for (final h in ranked)
+        if (identical(h, ranked.first) && h.length >= 6)
+          h: h.length >= 8 ? WordTag.praise8 : (h.length == 7 ? WordTag.praise7 : WordTag.praise6)
+        else if (fresh.contains(h))
+          h: WordTag.newWord,
+    };
+  }
+
+  /// Labels for the move's longest words (see [WordLabel]), with their
+  /// [tags] (see [_tags]). Each sits above its word, or below it when the top of
   /// the board is in the way, and stays on the board, clear of the other
   /// labels and of the words they belong to; if it can, also of the score
   /// popups rising meanwhile ([moving]) and the combo numeral, and then of
@@ -1431,6 +1510,7 @@ class GameController extends ChangeNotifier {
   void _addWordLabels(
     List<WordHit> hits,
     Set<WordHit> fresh,
+    Map<WordHit, WordTag> tags,
     List<ScorePopup> moving,
     double startMs,
     double popStart,
@@ -1454,12 +1534,10 @@ class GameController extends ChangeNotifier {
     final labeled = <WordHit>{};
     final pillColor = WordLabel.legible(pal.highlight, pal.onAccent);
     for (final h in ranked) {
-      final tag = identical(h, ranked.first) && h.length >= 6
-          ? (h.length >= 8 ? WordTag.praise8 : (h.length == 7 ? WordTag.praise7 : WordTag.praise6))
-          : (fresh.contains(h) ? WordTag.newWord : null);
-      final tagString = tag == null ? null : wordFx?.of(tag);
+      final tag = tags[h];
       final wordText = _label(h.word, pal.onAccent, cell * 0.42);
-      final tagText = tagString == null ? null : _label(tagString, pal.background, cell * 0.28);
+      final strings = wordFx;
+      final tagText = tag == null || strings == null ? null : _tagLabel(strings.of(tag), pal, cell, bounds.width);
       final pillSize = Size(wordText.width + cell * 0.4, wordText.height + cell * 0.2);
       final badgeSize = tagText == null ? null : Size(tagText.width + cell * 0.28, tagText.height + cell * 0.12);
       // The tag overlaps the pill's top padding only, never the letters.

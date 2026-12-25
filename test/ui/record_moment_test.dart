@@ -383,6 +383,29 @@ void main() {
 
     final crown = find.byWidgetPredicate((w) => w is SpriteAnim && w.asset == AssetPaths.fxNewRecord);
 
+    double contrast(Color a, Color b) {
+      final la = a.computeLuminance(), lb = b.computeLuminance();
+      return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+    }
+
+    /// The record's mark at the bar's end: there, and 3:1 on the HUD's
+    /// ground, where the bar's pale track is not.
+    void expectBarEnd(WidgetTester tester, Finder bar) {
+      final end = find.byKey(const ValueKey('recordBarEnd'));
+      expect(end, findsOneWidget);
+      final p = tester.element(bar).palette;
+      final colour =
+          (tester.widget<DecoratedBox>(find.descendant(of: end, matching: find.byType(DecoratedBox))).decoration
+                  as BoxDecoration)
+              .color!;
+      expect(contrast(colour, p.background), greaterThanOrEqualTo(3), reason: 'the mark on the ground');
+      expect(contrast(p.surfaceAlt, p.background), lessThan(3), reason: 'fixture: the track alone does not show');
+      final b = tester.getRect(bar), e = tester.getRect(end);
+      expect(e.center.dx, closeTo(b.right, 0.01), reason: 'at the record');
+      expect(e.center.dy, closeTo(b.center.dy, 0.01));
+      expect(e.height, greaterThan(b.height));
+    }
+
     /// The 'Yeni rekor!' chip shows. It is laid out under the record line
     /// from the start, so the line keeps its height, but unseen and unread
     /// until the record falls.
@@ -415,6 +438,7 @@ void main() {
       expect(opacityOf(tester, bar), 1, reason: 'shown from 70% of the record');
       expect(tester.widget<ProgressBar>(bar).value, closeTo(s.score / _record, 0.001));
       expect(tester.getSize(bar), const Size(64, 3));
+      expectBarEnd(tester, bar);
       expect(chipShown(tester, l.newRecord), isFalse);
       expect(find.bySemanticsLabel(l.newRecord), findsNothing, reason: 'not read out before');
       final board = tester.getRect(find.byType(BoardView));
@@ -446,7 +470,7 @@ void main() {
       m.dispose();
     });
 
-    testWidgets('de, dark, colour-blind, small screen, large text, reduce motion: no bar, the chip at once', (
+    testWidgets('de, dark, colour-blind, small screen, large text, reduce motion: a still bar, the chip at once', (
       tester,
     ) async {
       tester.view.physicalSize = const Size(360, 640);
@@ -467,7 +491,16 @@ void main() {
       );
       final c = await open(tester, m, locale, _crossing(m));
       expect(c.reduceMotion, isTrue);
-      expect(opacityOf(tester, find.byType(ProgressBar)), 0, reason: 'no bar with reduce motion');
+      // The bar shows with reduce motion too, without a fade in.
+      final bar = find.byType(ProgressBar);
+      final s = c.state;
+      expect(opacityOf(tester, bar), 1, reason: 'shown with reduce motion too');
+      expect(
+        tester.widget<AnimatedOpacity>(find.ancestor(of: bar, matching: find.byType(AnimatedOpacity)).first).duration,
+        Duration.zero,
+      );
+      expect(tester.widget<ProgressBar>(bar).value, closeTo(s.score / _record, 0.001));
+      expectBarEnd(tester, bar);
       final board = tester.getRect(find.byType(BoardView));
 
       _play(c, 0, 2, 0);

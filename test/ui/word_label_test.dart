@@ -48,7 +48,18 @@ class _Audio implements AudioService {
 /// The soft chime of a word never built before.
 const _newChime = (id: SoundId.missionDone, volume: 0.4);
 
-const _strings = WordFxStrings(praise6: 'Harika!', praise7: 'Muhteşem!', praise8: 'Efsane!', newWord: 'YENİ');
+const _strings = WordFxStrings(
+  praise6: 'Harika!',
+  praise7: 'Muhteşem!',
+  praise8: 'Efsane!',
+  newWord: 'YENİ',
+  newWordSpoken: 'Yeni',
+);
+
+double _contrast(Color a, Color b) {
+  final la = a.computeLuminance(), lb = b.computeLuminance();
+  return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05);
+}
 
 /// K A _ in the top row and in the third: an R makes KAR in either. The
 /// last tile keeps the board from emptying.
@@ -253,7 +264,8 @@ void main() {
       expect(c.state.hand.first!.shape.height, 4, reason: 'fixture: a tall I');
 
       _play(c, 0, 2, 0);
-      expect(c.moveWordsA11y, startsWith('kar, kare, kar, kare, +'), reason: 'fixture: four words');
+      // Each word with the tag its label wears: the first KAR and KARE are new.
+      expect(c.moveWordsA11y, startsWith('kar (Yeni), kare (Yeni), kar, kare, +'), reason: 'fixture: four words');
       expect(c.wordLabels.map((w) => w.word), ['KARE', 'KARE', 'KAR'], reason: 'the longest first');
       for (var i = 0; i < c.wordLabels.length; i++) {
         final a = _block(c.wordLabels[i]);
@@ -403,6 +415,73 @@ void main() {
     });
   });
 
+  group('the tag at the player\'s text size', () {
+    testWidgets('it grows with the text size, never shrinks below its own, and is read out with its word', (
+      tester,
+    ) async {
+      final m = await model(tester);
+      for (final (scale, grows) in [(1.0, 1.0), (1.35, 1.35), (0.85, 1.0)]) {
+        final c = _controller(m, _kaMiddle, _monos('REE'))..textScale = scale;
+        expect(c.isNewWord('KAR'), isTrue, reason: 'fixture: news on each board');
+        _play(c, 0, 2, 4);
+        final w = c.wordLabels.single;
+        final cell = c.geometry!.cell;
+        expect(
+          w.tagText!.text!.style!.fontSize,
+          closeTo(cell * GameController.tagSize * grows, 1e-9),
+          reason: '$scale',
+        );
+        expect(w.badge!.width, closeTo(w.tagText!.width + cell * 0.28, 1e-9));
+        expect(w.badge!.bottom, lessThan(w.pill.top + cell * 0.1), reason: 'still off its letters at $scale');
+        expect(_board(c).contains(_block(w).topLeft) && _board(c).contains(_block(w).bottomRight), isTrue);
+        expect(c.moveWordsA11y, 'kar (Yeni), ${c.popups.first.painter.text!.toPlainText()}', reason: '$scale');
+        await settle(tester, c);
+        c.dispose();
+      }
+
+      // Praise is read as it shows.
+      final kelime = _controller(m, _kelim, _monos('EEE'));
+      _play(kelime, 0, 5, 0);
+      expect(kelime.moveWordsA11y, startsWith('kelime (Harika!), +'));
+      await settle(tester, kelime);
+      kelime.dispose();
+
+      // Without the strings no tag shows, and none is read.
+      final bare = _controller(m, _kaMiddle, _monos('REE'))..wordFx = null;
+      _play(bare, 0, 2, 4);
+      expect(bare.moveWordsA11y, startsWith('kar, +'));
+      await settle(tester, bare);
+      bare.dispose();
+    });
+
+    testWidgets('a tag too long for the board at a large text size shrinks to fit on it', (tester) async {
+      final m = await model(tester);
+      const long = 'Außergewöhnlich, unglaublich, fantastisch!';
+      final c = GameController(app: m, state: _game(m, _kelim, _monos('EEE')))
+        ..geometry = const BoardGeometry(Rect.fromLTWH(20, 120, 240, 240))
+        ..palette = Palettes.light
+        ..textScale = 1.35
+        ..wordFx = const WordFxStrings(praise6: long, praise7: long, praise8: long, newWord: 'NEU');
+      _play(c, 0, 5, 0);
+      final w = c.wordLabels.single;
+      final cell = c.geometry!.cell;
+      final room = _board(c).deflate(cell * 0.08);
+      expect(w.tagText!.text!.toPlainText(), long);
+      expect(
+        w.tagText!.text!.style!.fontSize,
+        lessThan(cell * GameController.tagSize * 1.35),
+        reason: 'fixture: too long at full size',
+      );
+      expect(w.badge!.width, lessThanOrEqualTo(room.width + 1e-6));
+      expect(
+        room.inflate(1e-6).contains(w.badge!.topLeft) && room.inflate(1e-6).contains(w.badge!.bottomRight),
+        isTrue,
+      );
+      await settle(tester, c);
+      c.dispose();
+    });
+  });
+
   group('drawing', () {
     test('it pops in with an overshoot, holds, and fades by its end; with reduce motion it only fades', () {
       final w = WordLabel(
@@ -468,6 +547,34 @@ void main() {
       c.dispose();
     });
 
+    testWidgets("'×N' keeps 4.5:1 on the board in every theme, mode and colour-blind palette", (tester) async {
+      final m = await model(tester);
+      for (final t in ThemeDef.all) {
+        for (final dark in [false, true]) {
+          for (final cb in [false, true]) {
+            final p = t.resolve(dark: dark, colorBlind: cb);
+            final what = '${t.id} dark=$dark colorBlind=$cb';
+            // With reduce motion (or without the combo art) the combo is text.
+            // A tutorial board: moves that earn nothing (dozens would level
+            // up, and a reward join the game).
+            final c =
+                _controller(m, _fourRows, [_piece(ShapeFamily.i4, 'R', tall: true), ..._monos('EE')], tutorial: true)
+                  ..palette = p
+                  ..reduceMotion = true;
+            _play(c, 0, 2, 0);
+            expect(c.comboFx, isNull);
+            final times = c.popups.singleWhere((x) => x.painter.text!.toPlainText() == '×4');
+            final colour = times.painter.text!.style!.color!;
+            expect(_contrast(colour, p.board), greaterThanOrEqualTo(4.5), reason: what);
+            expect(times.outline!.text!.style!.foreground!.color.toARGB32(), p.board.toARGB32(), reason: what);
+            if (_contrast(p.highlight, p.board) >= 4.5) expect(colour, p.highlight, reason: 'unchanged: $what');
+            await settle(tester, c);
+            c.dispose();
+          }
+        }
+      }
+    });
+
     testWidgets("'+N' gives its text back once it has risen and faded, on a reset, and with the board", (tester) async {
       final m = await model(tester);
       bool gone(ScorePopup p) => p.painter.debugDisposed && p.outline!.debugDisposed;
@@ -526,15 +633,21 @@ void main() {
       await AssetIndex.load();
     });
 
-    for (final (locale, dark, colorBlind, reduce) in [
-      (const Locale('tr'), false, false, false),
-      (const Locale('de'), true, true, true),
+    for (final (locale, dark, colorBlind, reduce, large) in [
+      (const Locale('tr'), false, false, false, false),
+      (const Locale('de'), true, true, true, true),
     ]) {
-      testWidgets('${locale.languageCode}, dark=$dark, colour-blind=$colorBlind, reduce motion=$reduce: '
-          'the word is read out with the score, and the tag is in capitals', (tester) async {
+      testWidgets('${locale.languageCode}, dark=$dark, colour-blind=$colorBlind, reduce motion=$reduce, '
+          'large text=$large: the word is read out with its tag and the score, and the tag is in capitals', (
+        tester,
+      ) async {
         tester.view.physicalSize = const Size(360, 740);
         tester.view.devicePixelRatio = 1;
         addTearDown(tester.view.reset);
+        if (large) {
+          tester.platformDispatcher.textScaleFactorTestValue = 2; // the app clamps this to 1.35
+          addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        }
         if (reduce) {
           tester.platformDispatcher.accessibilityFeaturesTestValue = const FakeAccessibilityFeatures(
             disableAnimations: true,
@@ -567,10 +680,16 @@ void main() {
         expect(w.tagText!.text!.toPlainText(), locale.languageCode == 'tr' ? 'YENİ' : 'NEU');
         final points = c.popups.first.painter.text!.toPlainText();
         expect(points, startsWith('+'));
-        expect(c.moveWordsA11y, 'kar, $points');
-        expect(find.bySemanticsLabel('kar, $points. ${l.a11yScore(c.state.score)}'), findsOneWidget);
+        expect(c.textScale, large ? 1.35 : 1.0);
         expect(
-          tester.getSemantics(find.bySemanticsLabel('kar, $points. ${l.a11yScore(c.state.score)}')),
+          w.tagText!.text!.style!.fontSize,
+          closeTo(c.geometry!.cell * GameController.tagSize * c.textScale, 1e-9),
+        );
+        final said = 'kar (${l.newWordTag}), $points';
+        expect(c.moveWordsA11y, said);
+        expect(find.bySemanticsLabel('$said. ${l.a11yScore(c.state.score)}'), findsOneWidget);
+        expect(
+          tester.getSemantics(find.bySemanticsLabel('$said. ${l.a11yScore(c.state.score)}')),
           isSemantics(isLiveRegion: true),
         );
 
@@ -588,6 +707,47 @@ void main() {
         m.dispose();
       });
     }
+
+    testWidgets("light, colour-blind: the drag's '+N' bubble darkens the orange to keep 4.5:1", (tester) async {
+      tester.view.physicalSize = const Size(430, 932);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final m = (await tester.runAsync(() => buildTestApp(clock: () => _now)))!;
+      m.profile
+        ..tutorialDone = true
+        ..introSeen = true
+        ..missionsDay = m.today.toString()
+        ..missions = [];
+      await tester.runAsync(() => m.updateSettings(m.settings.copyWith(colorBlind: true)));
+      await tester.pumpWidget(HarfBlokApp(model: m, locale: const Locale('tr')));
+      await wait(tester, 1500, step: 100);
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(GameScreen.route(_game(m, _kaMiddle, _monos('REE'))));
+      await wait(tester, 1200, step: 100);
+      final c = tester.widget<BoardView>(find.byType(BoardView)).controller;
+      final p = ThemeDef.byId('classic').resolve(dark: false, colorBlind: true);
+      expect(_contrast(p.highlight, p.onAccent), lessThan(4.5), reason: 'fixture: the orange alone is too light');
+      final pill = WordLabel.legible(p.highlight, p.onAccent);
+
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(HandSlot).first));
+      await gesture.moveBy(const Offset(0, -40));
+      await wait(tester, 60);
+      await gesture.moveTo(_aim(c, 0, 2, 4));
+      await wait(tester, 60);
+      expect(c.dragTarget, (x: 2, y: 4));
+      final label = c.previewLabel!;
+      expect(label.text!.style!.color, p.onAccent);
+      bool bubble(Symbol method, List<dynamic> args) =>
+          method == #drawRRect && (args[1] as Paint).color.toARGB32() == pill.toARGB32();
+      expect(find.byType(BoardView), paints..something(bubble));
+      expect(_contrast(pill, p.onAccent), greaterThanOrEqualTo(4.5));
+      await gesture.moveTo(tester.getCenter(find.byType(HandSlot).first));
+      await gesture.up();
+      await wait(tester, 600);
+      expect(tester.takeException(), isNull);
+      m.dispose();
+    });
 
     testWidgets("'+N' paints straight onto the board as it rises; only its fade takes a layer", (tester) async {
       tester.view.physicalSize = const Size(430, 932);

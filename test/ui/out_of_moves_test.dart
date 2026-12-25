@@ -709,11 +709,24 @@ void main() {
         _game(m, _oneHole, [_mono, _square, _square], powerups: {PowerupType.joker: 1}),
       );
 
+      final pauseBtn = find.byWidgetPredicate((w) => w is IconBtn && w.icon == AppIconName.pause);
+      Color pauseInk() => tester.widget<AppIcon>(find.descendant(of: pauseBtn, matching: find.byType(AppIcon))).color!;
+      expect(tester.widget<IconBtn>(pauseBtn).onPressed, isNotNull);
+      expect(pauseInk().a, 1);
+      expect(tester.getSemantics(find.bySemanticsLabel(l.pause)), isSemantics(isButton: true, hasEnabledState: false));
+
       _playCorner(c);
       await wait(tester, Motion.settle.inMilliseconds + 10.0 + OutOfMovesBeat.bannerIn.inMilliseconds);
       expect(c.phase, UiPhase.outOfMoves);
       final banner = find.text(l.stuckTitle);
       expect(banner, findsOneWidget);
+      // The pause button rests through the beat, and looks and reads so.
+      expect(tester.widget<IconBtn>(pauseBtn).onPressed, isNull);
+      expect(pauseInk().a, lessThan(0.5), reason: 'dimmed');
+      expect(
+        tester.getSemantics(find.bySemanticsLabel(l.pause)),
+        isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
+      );
       expect(find.text(l.stuckBody), findsNothing, reason: 'the panel waits');
       expect(tester.getRect(find.byType(BoardView)).contains(tester.getCenter(banner)), isTrue);
       expect(find.ancestor(of: banner, matching: find.byType(IgnorePointer)), findsWidgets);
@@ -869,6 +882,24 @@ void main() {
       await wait(tester, Motion.settle.inMilliseconds + 10.0 + OutOfMovesBeat.bannerIn.inMilliseconds);
       expect(find.text(l.stuckTitle), findsOneWidget);
       expect(_scaling(find.text(l.stuckTitle)), findsNothing, reason: 'no scale with reduce motion, only the fade');
+      // The tiles dim at once, all of them, instead of in a sweep.
+      final ground = tester.element(find.byType(BoardView)).palette.background;
+      var veils = 0;
+      bool veil(Symbol method, List<dynamic> args) {
+        if (method != #drawRRect) return true;
+        final colour = (args[1] as Paint).color;
+        if ((colour.r - ground.r).abs() < 0.01 &&
+            (colour.g - ground.g).abs() < 0.01 &&
+            (colour.b - ground.b).abs() < 0.01 &&
+            (colour.a - OutOfMovesBeat.dimAlpha).abs() < 0.01) {
+          veils++;
+        }
+        return true;
+      }
+
+      expect(find.byType(BoardView), paints..everything(veil));
+      final filled = [for (var i = 0; i < 64; i++) i].where((i) => c.state.grid.isFilled(i)).length;
+      expect(veils, filled, reason: 'every filled tile, fully dimmed, right as the beat starts');
       expect(find.text(l.playAgain), findsNothing);
       expect(tester.takeException(), isNull);
 

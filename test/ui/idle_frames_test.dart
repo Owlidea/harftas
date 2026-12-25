@@ -249,6 +249,50 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a finger trembling on the line between two cells: the shadow stays put, and nothing buzzes', (
+    tester,
+  ) async {
+    final haptics = _Haptics();
+    final m = await model(tester, haptics: haptics);
+    final c = await open(tester, m, _game(m, _empty, _monos('EEE')));
+    final g = c.geometry!;
+    final slot = tester.getCenter(find.byType(HandSlot).first);
+    final gesture = await tester.startGesture(slot);
+    await gesture.moveBy(const Offset(0, -40));
+    await wait(tester, 60);
+    await gesture.moveTo(_aim(c, 0, 2, 3));
+    await wait(tester, 60);
+    expect(c.dragTarget, (x: 2, y: 3));
+    final snaps = haptics.count(HapticKind.snap);
+
+    // A second either side of the middle between columns 2 and 3.
+    Offset at(double x) => _aim(c, 0, 2, 3) + Offset((x - 2) * g.step, 0);
+    for (var k = 0; k < 20; k++) {
+      await gesture.moveTo(at(k.isEven ? 2.55 : 2.45));
+      await wait(tester, 50);
+      expect(c.dragTarget, (x: 2, y: 3), reason: 'move $k');
+    }
+    expect(haptics.count(HapticKind.snap), snaps, reason: 'no tick on the line');
+
+    // Clearly nearer the next column: there it goes, with one tick, and it
+    // holds there as the finger trembles back over the middle.
+    await gesture.moveTo(at(2.7));
+    await wait(tester, 50);
+    expect(c.dragTarget, (x: 3, y: 3));
+    expect(haptics.count(HapticKind.snap), snaps + 1);
+    for (var k = 0; k < 10; k++) {
+      await gesture.moveTo(at(k.isEven ? 2.45 : 2.55));
+      await wait(tester, 50);
+      expect(c.dragTarget, (x: 3, y: 3), reason: 'back $k');
+    }
+    expect(haptics.count(HapticKind.snap), snaps + 1);
+
+    await gesture.moveTo(slot);
+    await gesture.up();
+    await wait(tester, Motion.returnToHand.inMilliseconds + 100.0);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets("the board's measured cells are there for screen readers before the first move", (tester) async {
     // The board learns its size after its first frame. Nothing used to
     // rebuild it after that until the player acted, so a screen reader found

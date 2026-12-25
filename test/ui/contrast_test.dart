@@ -6,6 +6,7 @@ import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/ui/components/hero.dart';
 import 'package:harfblok/ui/components/reward_badges.dart';
 import 'package:harfblok/ui/components/widgets.dart';
+import 'package:harfblok/ui/game/game_controller.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
 import 'package:harfblok/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -31,11 +32,45 @@ Map<String, (Color, Color)> _onScreen(Palette p, {required bool dark}) {
     // The shop's free row: its subtitle on the hammer tint, 10% over the
     // screen's background (store_screen _FreeRow).
     'free row muted/hammer tint': (p.inkMuted, Color.alphaBlend(hammer.withValues(alpha: 0.10), p.background)),
+    // On the board (test/ui/word_label_test.dart checks the game draws
+    // these): the combo's '×N' over its outline in the board colour, and the
+    // drag's '+N' in white on its bubble, as the word pills.
+    "'×N' combo/board": (WordLabel.legible(p.highlight, p.board), p.board),
+    "drag '+N'/its bubble": (p.onAccent, WordLabel.legible(p.highlight, p.onAccent)),
   };
 }
 
 /// Spec 11: text contrast >= 4.5:1 for every theme / mode / CVD palette.
 void main() {
+  // The power-ups' colours tell them apart (their icons when the art is
+  // missing, the missions' rewards, the gift sheet): the theme's accent,
+  // which the refresh wears, used to be the hammer's amber in Amber.
+  test('the three power-up colours stay apart in hue in every theme, mode and colour-blind palette', () {
+    for (final t in ThemeDef.all) {
+      for (final dark in [false, true]) {
+        for (final cb in [false, true]) {
+          final p = t.resolve(dark: dark, colorBlind: cb);
+          final at = '${t.id} dark=$dark colorBlind=$cb';
+          final c = {for (final type in PowerupType.values) type: powerupColorOf(p, type, dark: dark)};
+          for (final (a, b) in [
+            (PowerupType.refresh, PowerupType.hammer),
+            (PowerupType.refresh, PowerupType.joker),
+            (PowerupType.hammer, PowerupType.joker),
+          ]) {
+            expect(hueGap(c[a]!, c[b]!), greaterThanOrEqualTo(powerupHueGap), reason: '$at ${a.name}/${b.name}');
+          }
+          // The refresh keeps the theme's accent wherever that is apart.
+          final apart = [
+            PowerupType.hammer,
+            PowerupType.joker,
+          ].every((o) => hueGap(p.accent, powerupColorOf(p, o, dark: dark)) >= powerupHueGap);
+          if (apart) expect(c[PowerupType.refresh], p.accent, reason: at);
+          if (t.id == 'amber' && !cb) expect(c[PowerupType.refresh], isNot(p.accent), reason: at);
+        }
+      }
+    }
+  });
+
   // The Play card and the reward badges as built, on what they are drawn
   // on: a faded subtitle or a dimmer badge cannot come back unnoticed.
   testWidgets('the Play card, the reward badges and the gold marks keep their contrast as drawn', (tester) async {

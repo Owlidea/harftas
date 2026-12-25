@@ -195,8 +195,11 @@ class IconBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final ink = color ?? context.palette.ink;
     return Semantics(
       button: true,
+      // Without [onPressed] it rests: dimmed, and read as unavailable.
+      enabled: onPressed == null ? false : null,
       label: label,
       excludeSemantics: true,
       child: _Pressable(
@@ -212,7 +215,7 @@ class IconBtn extends StatelessWidget {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              AppIcon(icon, color: color ?? context.palette.ink, size: 24),
+              AppIcon(icon, color: onPressed == null ? ink.withValues(alpha: 0.38) : ink, size: 24),
               if (badge != null) Positioned(right: 2, top: 2, child: badge!),
             ],
           ),
@@ -617,14 +620,32 @@ Color powerupColor(BuildContext context, PowerupType type) =>
     powerupColorOf(context.palette, type, dark: Theme.of(context).brightness == Brightness.dark);
 
 /// [powerupColor] in palette [p]. Also used as text on a surface (the gift
-/// sheet's amount), so each one keeps 4.5:1 there in every theme
-/// (test/ui/contrast_test.dart).
-Color powerupColorOf(Palette p, PowerupType type, {required bool dark}) => switch (type) {
-  PowerupType.refresh => p.accent,
-  PowerupType.joker => dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8),
+/// sheet's amount), so each one keeps 4.5:1 there in every theme, and the
+/// three stay [powerupHueGap] apart in hue (test/ui/contrast_test.dart).
+Color powerupColorOf(Palette p, PowerupType type, {required bool dark}) {
+  final joker = dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8);
   // Light: 5.5:1 on white (the old #B4690E was 4.2:1).
-  PowerupType.hammer => dark ? const Color(0xFFF2B35B) : const Color(0xFF9A5A0C),
-};
+  final hammer = dark ? const Color(0xFFF2B35B) : const Color(0xFF9A5A0C);
+  return switch (type) {
+    // The theme's accent, unless it is the hammer's amber or the joker's
+    // violet (Amber, Lavender): then the classic teal.
+    PowerupType.refresh =>
+      hueGap(p.accent, hammer) >= powerupHueGap && hueGap(p.accent, joker) >= powerupHueGap
+          ? p.accent
+          : (dark ? Palettes.dark : Palettes.light).accent,
+    PowerupType.joker => joker,
+    PowerupType.hammer => hammer,
+  };
+}
+
+/// How far apart in hue the power-ups' colours keep, in degrees.
+const double powerupHueGap = 30;
+
+/// The distance of [a] and [b] round the colour wheel, in degrees (0 to 180).
+double hueGap(Color a, Color b) {
+  final d = (HSVColor.fromColor(a).hue - HSVColor.fromColor(b).hue).abs();
+  return d > 180 ? 360 - d : d;
+}
 
 AppIconName powerupIcon(PowerupType type) => switch (type) {
   PowerupType.refresh => AppIconName.powerupRefresh,

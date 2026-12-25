@@ -90,8 +90,10 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         praise7: l.praise7,
         praise8: l.praise8,
         newWord: upperUi(context, l.newWordTag),
+        newWordSpoken: l.newWordTag,
       )
       ..reduceMotion = context.reduceMotion
+      ..textScale = MediaQuery.textScalerOf(context).scale(1)
       // Not current once popped (even while it slides away) or covered.
       ..onScreen = () => mounted && (route?.isCurrent ?? true);
   }
@@ -321,7 +323,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                       width: width,
                       child: Column(
                         children: [
-                          _Hud(controller: c, leftHanded: left, onPause: _pause),
+                          // The beat leads straight to the stuck panel or the
+                          // result: the pause button rests (and says so).
+                          _Hud(controller: c, leftHanded: left, onPause: c.phase == UiPhase.outOfMoves ? null : _pause),
                           // What the HUD leaves, measured: the status bar and the
                           // text size have had their say. The HUD keeps one height
                           // through a run, so the board stays put.
@@ -472,7 +476,7 @@ class _Hud extends StatelessWidget {
   const _Hud({required this.controller, required this.leftHanded, required this.onPause});
   final GameController controller;
   final bool leftHanded;
-  final VoidCallback onPause;
+  final VoidCallback? onPause;
 
   /// Each side slot's width: the streak or hand chip on one, the pause
   /// button on the other, each at the outer edge.
@@ -559,7 +563,7 @@ class _Hud extends StatelessWidget {
 
 /// The HUD's record line in a classic game with a record to pass (1.2). It
 /// reads 'En iyi {record}'. From [barFrom] of the record on, a thin bar under
-/// it fills toward the record as the score counts (not with reduce motion).
+/// it fills toward the record, marked at its end, as the score counts.
 /// Once the record falls, the line turns into a highlighted 'Yeni rekor!'
 /// chip that pops in and is read out. The chip is laid out from the start,
 /// unseen, so the line is as tall as the chip all run long and nothing below
@@ -574,6 +578,12 @@ class _RecordLine extends StatelessWidget {
   static const double barFrom = 0.7;
   static const Size barSize = Size(64, 3);
 
+  /// The key and size of the record's mark at the bar's end. The bar's pale
+  /// track barely shows on the HUD's ground; the mark keeps 3:1 there (WCAG
+  /// 1.4.11), so how far the record is still reads.
+  static const Key barEnd = ValueKey('recordBarEnd');
+  static const Size barEndSize = Size(2, 7);
+
   @override
   Widget build(BuildContext context) {
     final l = L10n.of(context);
@@ -581,22 +591,43 @@ class _RecordLine extends StatelessWidget {
     final reduce = context.reduceMotion;
     final past = controller.pastRecord;
     final fade = reduce ? Duration.zero : Motion.pick;
+    final p = context.palette;
     final line = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Text('${l.best} $best', style: context.text.bodySmall),
         const SizedBox(height: 3),
-        // The score counts up frame by frame; so does the bar.
+        // The score counts up frame by frame; so does the bar. With reduce
+        // motion it comes without a fade.
         ValueListenableBuilder<int>(
           valueListenable: controller.frame,
           builder: (context, _, _) {
             final shown = controller.displayedScore;
             return AnimatedOpacity(
-              opacity: !reduce && shown >= barFrom * best ? 1 : 0,
+              opacity: shown >= barFrom * best ? 1 : 0,
               duration: fade,
               child: SizedBox.fromSize(
                 size: barSize,
-                child: ProgressBar(value: math.min(1, shown / best), height: barSize.height),
+                child: Stack(
+                  fit: StackFit.expand,
+                  clipBehavior: Clip.none,
+                  children: [
+                    ProgressBar(value: math.min(1, shown / best), height: barSize.height),
+                    Positioned(
+                      key: barEnd,
+                      right: -barEndSize.width / 2,
+                      top: (barSize.height - barEndSize.height) / 2,
+                      width: barEndSize.width,
+                      height: barEndSize.height,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: p.inkMuted,
+                          borderRadius: BorderRadius.circular(barEndSize.width / 2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           },
