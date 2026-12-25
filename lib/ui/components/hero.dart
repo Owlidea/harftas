@@ -14,6 +14,14 @@ class HeroButton extends StatefulWidget {
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+
+  /// The card's gradient, top left to bottom right. Its text is full
+  /// [Palette.onAccent] and reads on both ends (test/ui/contrast_test.dart).
+  static List<Color> gradient(Palette p, {required bool dark}) => [
+    Color.lerp(p.accent, Colors.white, 0.10)!,
+    Color.lerp(p.accent, Colors.black, dark ? 0.10 : 0.18)!,
+  ];
+
   @override
   State<HeroButton> createState() => _HeroButtonState();
 }
@@ -46,10 +54,7 @@ class _HeroButtonState extends State<HeroButton> {
               gradient: LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  Color.lerp(p.accent, Colors.white, 0.10)!,
-                  Color.lerp(p.accent, Colors.black, dark ? 0.10 : 0.18)!,
-                ],
+                colors: HeroButton.gradient(p, dark: dark),
               ),
             ),
             child: Row(
@@ -65,11 +70,15 @@ class _HeroButtonState extends State<HeroButton> {
                         style: context.text.titleLarge!.copyWith(color: p.onAccent, fontSize: 24, height: 1.1),
                       ),
                       const SizedBox(height: 2),
+                      // Full onAccent: faded, it fell under 4.5:1 on the light
+                      // end in most light themes. Size and weight keep it
+                      // under the title.
                       Text(
                         widget.subtitle,
                         style: context.text.bodyLarge!.copyWith(
-                          color: p.onAccent.withValues(alpha: 0.82),
+                          color: p.onAccent,
                           fontSize: 14,
+                          fontWeight: FontWeight.w400,
                         ),
                       ),
                     ],

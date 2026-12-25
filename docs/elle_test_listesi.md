@@ -158,6 +158,11 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Sistem yazı boyutu en büyük: metin taşmıyor (ölçek 1,35'te sınırlanır).
 - [ ] Hareketi azalt açık: sarsıntı ve parçacık yok, geçişler solma.
 - [ ] Renk körlüğü paleti: vurgu turuncu + çerçeve + alt çizgi (yalnızca renk değil).
+- [ ] Kontrast (1.2): açık temalarda (Klasik, Zeytin, Kehribar, Deniz…) ve renk körlüğü paletinde Ana menü ile
+      Günlük'teki büyük kartın alt yazısı ("Yeni oyun", "Skor … · kaldığın yerden", "Yaklaşık 3 dakika") tam beyaz
+      ve güneşte de okunur; başlıktan küçük ve ince kaldığı için yine ikinci planda. Çekiç rengi açık temada daha
+      koyu kehribar: hediye kutusundaki "+1 Çekiç" beyaz zeminde net, Mağaza'nın ücretsiz satırındaki yazılar
+      kehribar zemin üstünde rahat okunur.
 - [ ] Sol el düzeni: duraklat sola, güçlendiriciler sola.
 
 ## Kesintiler

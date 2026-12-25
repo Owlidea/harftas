@@ -613,14 +613,18 @@ class ListRow extends StatelessWidget {
 }
 
 /// One distinct colour per powerup so they read apart at a glance.
-Color powerupColor(BuildContext context, PowerupType type) {
-  final dark = Theme.of(context).brightness == Brightness.dark;
-  return switch (type) {
-    PowerupType.refresh => context.palette.accent,
-    PowerupType.joker => dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8),
-    PowerupType.hammer => dark ? const Color(0xFFF2B35B) : const Color(0xFFB4690E),
-  };
-}
+Color powerupColor(BuildContext context, PowerupType type) =>
+    powerupColorOf(context.palette, type, dark: Theme.of(context).brightness == Brightness.dark);
+
+/// [powerupColor] in palette [p]. Also used as text on a surface (the gift
+/// sheet's amount), so each one keeps 4.5:1 there in every theme
+/// (test/ui/contrast_test.dart).
+Color powerupColorOf(Palette p, PowerupType type, {required bool dark}) => switch (type) {
+  PowerupType.refresh => p.accent,
+  PowerupType.joker => dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8),
+  // Light: 5.5:1 on white (the old #B4690E was 4.2:1).
+  PowerupType.hammer => dark ? const Color(0xFFF2B35B) : const Color(0xFF9A5A0C),
+};
 
 AppIconName powerupIcon(PowerupType type) => switch (type) {
   PowerupType.refresh => AppIconName.powerupRefresh,
