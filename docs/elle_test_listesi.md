@@ -127,6 +127,9 @@ Hızlı denemek için `--dart-define=TEST_TOOLS=true` ile derleyin: Ayarlar → 
 - [ ] Seviye atlayınca yıldız animasyonu; bildirimde açılan görünümün adı yazar.
 - [ ] Günlük ekranında seri varken alev canlıdır; "Hareketi azalt" açıkken sabittir.
 - [ ] Küçük telefon + en büyük yazı: oyun sonu paneli taşmaz, gerekirse kayar.
+- [ ] Küçük telefon (360 dp, 640 yükseklik) + en büyük yazı, Premium ve canlı bir seriyle (Hediye, Premium, Seviye,
+      seri, rekor çipleri): ana ekran taşmaz; gerekince logo küçülür, "Günlük Bulmaca" tek satırda kalır, alt çubuk
+      tam görünür. Normal yazıda logo eski boyunda.
 
 ## Reklam kuralı, yerleşim yerleşim (1.2, karar 34)
 Her satırda: reklam yalnızca o düğmeye dokununca açılır, düğme ödülü yazar ve yanında REKLAM rozeti durur;

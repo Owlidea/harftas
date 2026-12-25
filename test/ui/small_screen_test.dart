@@ -16,6 +16,7 @@ import 'package:harfblok/progress/calendar.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
+import 'package:harfblok/ui/components/hero.dart';
 import 'package:harfblok/ui/components/premium.dart';
 import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/board_view.dart';
@@ -383,6 +384,105 @@ void main() {
             expect(find.text(l.continueNearRecord(42)), findsOneWidget);
             await play(_continuedLoss(m), 'game over with the link to the packs');
             expect(find.text(l.nextRunPacks), findsOneWidget);
+            m.dispose();
+          });
+        }
+      }
+    }
+  });
+
+  // Home on real short phones: the status bar takes its share of the height,
+  // the chips run to more rows with the largest text, and the Daily card may
+  // say that a streak can still be saved. From the top buttons to the bottom
+  // bar everything stays on the screen, in order, none on top of another;
+  // with a live streak or a broken one, with Premium's crown chip or without.
+  group('home', () {
+    for (final lang in const ['tr', 'en', 'de']) {
+      for (final phone in _phones) {
+        for (final scale in const [1.0, 1.35]) {
+          final w = phone.size.width.round(), h = phone.size.height.round();
+          testWidgets('$lang ${w}x$h, status bar ${phone.top.round()}, text ×$scale: it fits', (tester) async {
+            tester.view
+              ..physicalSize = phone.size
+              ..devicePixelRatio = 1
+              ..padding = FakeViewPadding(top: phone.top)
+              ..viewPadding = FakeViewPadding(top: phone.top);
+            tester.platformDispatcher.textScaleFactorTestValue = scale;
+            addTearDown(tester.view.reset);
+            addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+            final l = lookupL10n(Locale(lang));
+
+            final m = (await tester.runAsync(_model))!;
+            await tester.pumpWidget(HarfBlokApp(model: m, locale: Locale(lang)));
+            await tester.pump(const Duration(milliseconds: 1500));
+            final screen = Offset.zero & phone.size;
+            Finder home(Finder f) => find.descendant(of: find.byType(HomeScreen), matching: f);
+            Finder private(String type) => find.byWidgetPredicate((w) => w.runtimeType.toString() == type);
+
+            /// Home as it is now: top to bottom, each part under the one
+            /// before it and all of them on the screen, under the status bar.
+            void fits(String what) {
+              expect(tester.takeException(), isNull, reason: what);
+              final parts = <String, Finder>{
+                'the top buttons': home(find.byWidgetPredicate((w) => w is IconBtn && w.icon == AppIconName.stats)),
+                'the logo': home(find.byType(Logo)),
+                'the tagline': home(find.text(l.homeTagline)),
+                'the chips': home(find.byType(Wrap)),
+                'the Play card': home(find.byType(HeroButton)),
+                'the Daily card': private('_DailyCard'),
+                'the bottom bar': private('_BottomNav'),
+              };
+              Rect? above;
+              var name = 'the status bar';
+              for (final MapEntry(key: part, value: finder) in parts.entries) {
+                final r = tester.getRect(finder);
+                expect(
+                  r.top,
+                  greaterThanOrEqualTo((above?.bottom ?? phone.top) - 0.01),
+                  reason: '$what: $part under $name',
+                );
+                (above, name) = (r, part);
+              }
+              expect(
+                above!.bottom,
+                lessThanOrEqualTo(screen.bottom + 0.01),
+                reason: '$what: the bottom bar on the screen',
+              );
+            }
+
+            Future<void> streak({required bool broken}) async {
+              if (broken) {
+                _breakStreak(m);
+              } else {
+                m.profile.streak = DailyStreak(current: 9, best: 9, lastPlayed: m.today.addDays(-1));
+              }
+              unawaited(m.saveProfile());
+              await tester.pump();
+              await tester.pump(const Duration(milliseconds: 700));
+            }
+
+            // Today's gift, the level, the streak and the record: the most
+            // chips a free player gets.
+            await streak(broken: false);
+            expect(find.text(l.dailyStreakChip(9)), findsOneWidget);
+            fits('a live streak');
+            await streak(broken: true);
+            expect(find.text(l.streakRepairHome(9)), findsOneWidget);
+            fits('a streak to save');
+
+            // Premium: one chip more, the crown.
+            expect(
+              await tester.runAsync(() => m.buy(AppInfo.productRemoveAds, entry: 'store')),
+              PurchaseOutcome.purchased,
+            );
+            m.takePremiumWelcome();
+            await tester.pump();
+            await tester.pump(const Duration(milliseconds: 700));
+            expect(find.text(l.premiumTag), findsOneWidget);
+            expect(find.text(l.streakRepairHome(9)), findsOneWidget);
+            fits('Premium, a streak to save');
+            await streak(broken: false);
+            fits('Premium, a live streak');
             m.dispose();
           });
         }

@@ -212,7 +212,7 @@ class _RefillSheetState extends State<_RefillSheet> {
               ),
             if (premium) ...[
               const SizedBox(height: Space.s3),
-              _PremiumRow(
+              RefillPremiumRow(
                 price: premiumPrice,
                 busy: app.purchasing == AppInfo.productRemoveAds,
                 onBuy: premiumPrice == null || busy ? null : _buyPremium,
@@ -307,9 +307,10 @@ class _FreeRow extends StatelessWidget {
 
 /// Harf Kombo Premium in one slim navy row: the crown, what it brings in a
 /// line and the store's price, bought right here. On a narrow sheet or with
-/// large text the buy button goes under the line.
-class _PremiumRow extends StatelessWidget {
-  const _PremiumRow({required this.price, required this.busy, required this.onBuy});
+/// large text the buy button goes under the line. Its text keeps 4.5:1 on
+/// both ends of the navy (test/ui/contrast_test.dart).
+class RefillPremiumRow extends StatelessWidget {
+  const RefillPremiumRow({super.key, required this.price, required this.busy, required this.onBuy});
   final String? price;
   final bool busy;
   final VoidCallback? onBuy;

@@ -3,10 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/core/model/game_state.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
+import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/hero.dart';
+import 'package:harfblok/ui/components/packs.dart';
+import 'package:harfblok/ui/components/premium.dart';
 import 'package:harfblok/ui/components/reward_badges.dart';
 import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
+import 'package:harfblok/ui/game/refill_sheet.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
 import 'package:harfblok/ui/theme/tokens.dart';
 import 'package:material_ui/material_ui.dart';
@@ -71,9 +75,12 @@ void main() {
     }
   });
 
-  // The Play card and the reward badges as built, on what they are drawn
-  // on: a faded subtitle or a dimmer badge cannot come back unnoticed.
-  testWidgets('the Play card, the reward badges and the gold marks keep their contrast as drawn', (tester) async {
+  // The Play card, the reward badges, Premium's perk checks and the refill
+  // sheet's Premium row as built, on what they are drawn on: a faded
+  // subtitle or a dimmer badge cannot come back unnoticed.
+  testWidgets('the Play card, the reward badges, the gold marks and the Premium row keep their contrast as drawn', (
+    tester,
+  ) async {
     for (final t in ThemeDef.all) {
       for (final dark in [false, true]) {
         for (final cb in [false, true]) {
@@ -102,6 +109,12 @@ void main() {
                     const AdBadge(key: ValueKey('ad')),
                     const AdBadge(key: ValueKey('adOnAccent'), onAccent: true),
                     const PremiumBadge(key: ValueKey('premium')),
+                    // Premium's perks, on: a check in a gold disc, on the
+                    // app's surface (the Premium sheet) and on the navy card.
+                    const PremiumBenefits(key: ValueKey('perks'), active: true),
+                    const PremiumBenefits(key: ValueKey('perksOnNavy'), active: true, onNavy: true),
+                    // The refill sheet's navy Premium row, priced.
+                    RefillPremiumRow(key: const ValueKey('refillPremium'), price: '₺99,99', busy: false, onBuy: () {}),
                     Builder(
                       builder: (context) {
                         gold = PremiumColors.goldOnSurface(context);
@@ -120,6 +133,26 @@ void main() {
           // The Premium badge brings its own navy capsule.
           final navy =
               (tester.widget<Container>(inBadge('premium', Container).first).decoration! as BoxDecoration).color!;
+          // A perk's check and the disc it sits in.
+          (Color, Color) perkMark(String key) {
+            final check = inBadge(key, AppIcon).first;
+            final disc = find.ancestor(of: check, matching: find.byType(Container)).first;
+            return (
+              tester.widget<AppIcon>(check).color!,
+              (tester.widget<Container>(disc).decoration! as BoxDecoration).color!,
+            );
+          }
+
+          // The refill row's line, on both ends of its navy gradient, and
+          // its gold buy button.
+          final refillTexts = tester.widgetList<Text>(inBadge('refillPremium', Text)).toList();
+          expect(refillTexts, hasLength(2), reason: 'the refill row: its line and its price');
+          final refillLine = refillTexts.firstWhere((t) => t.data != '₺99,99').style!.color!;
+          final refillNavy =
+              (tester.widget<Container>(inBadge('refillPremium', Container).first).decoration! as BoxDecoration)
+                  .gradient!
+                  .colors;
+          final refillBuy = tester.widget<BuyButton>(inBadge('refillPremium', BuyButton));
           // The colour each text is drawn in, and what it is drawn on.
           final shown = <String, (Color, Color)>{
             // Both ends of the card's gradient: the light one is the hard
@@ -131,6 +164,8 @@ void main() {
             'AdBadge/surface': (badge('ad'), p.surface),
             'AdBadge on accent/accent': (badge('adOnAccent'), p.accent),
             'PremiumBadge/its fill': (badge('premium'), navy),
+            for (final (i, end) in refillNavy.indexed) 'refill Premium line/navy $i': (refillLine, end),
+            'refill Premium price/its button': (refillBuy.ink, refillBuy.color),
           };
           for (final MapEntry(key: what, value: (fg, bg)) in shown.entries) {
             expect(contrast(Color.alphaBlend(fg, bg), bg), greaterThanOrEqualTo(4.5), reason: '$at $what');
@@ -138,6 +173,14 @@ void main() {
           // Crowns and check marks carry no text of their own: 3:1 (WCAG
           // 1.4.11). The light gold is too weak for small text.
           expect(contrast(gold, p.surface), greaterThanOrEqualTo(3), reason: '$at gold mark/surface');
+          for (final key in ['perks', 'perksOnNavy']) {
+            final (check, disc) = perkMark(key);
+            expect(
+              contrast(Color.alphaBlend(check, disc), disc),
+              greaterThanOrEqualTo(3),
+              reason: '$at $key check/disc',
+            );
+          }
         }
       }
     }
