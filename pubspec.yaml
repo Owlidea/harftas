@@ -56,6 +56,14 @@ flutter:
     - assets/anim/
     - assets/audio/
 
+  # Game display face (titles, buttons, score): Paytone One, SIL OFL 1.1
+  # (assets/display_font/PaytoneOne_LICENSE.txt). Kept out of assets/fonts/,
+  # whose files all load under the one body family (loadAppFonts).
+  fonts:
+    - family: HarfDisplay
+      fonts:
+        - asset: assets/display_font/PaytoneOne-Regular.ttf
+
 # App icon: `dart run flutter_launcher_icons` (sources: assets/branding, ASSETS.md #4-5).
 flutter_launcher_icons:
   android: "ic_launcher"

@@ -87,7 +87,7 @@ class PrivacyScreen extends StatelessWidget {
           Text(
             l.privacyHeadline,
             textAlign: TextAlign.center,
-            style: context.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+            style: context.text.headlineSmall!.copyWith(letterSpacing: -0.3),
           ),
           const SizedBox(height: Space.s2),
           Padding(

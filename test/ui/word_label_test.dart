@@ -708,7 +708,9 @@ void main() {
       });
     }
 
-    testWidgets("light, colour-blind: the drag's '+N' bubble darkens the orange to keep 4.5:1", (tester) async {
+    // The game look (1.3) draws the game dark whatever the mode setting:
+    // the bubble is checked in the palette it is drawn in.
+    testWidgets("colour-blind: the drag's '+N' bubble keeps 4.5:1 with its words", (tester) async {
       tester.view.physicalSize = const Size(430, 932);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
@@ -726,8 +728,7 @@ void main() {
           .push(GameScreen.route(_game(m, _kaMiddle, _monos('REE'))));
       await wait(tester, 1200, step: 100);
       final c = tester.widget<BoardView>(find.byType(BoardView)).controller;
-      final p = ThemeDef.byId('classic').resolve(dark: false, colorBlind: true);
-      expect(_contrast(p.highlight, p.onAccent), lessThan(4.5), reason: 'fixture: the orange alone is too light');
+      final p = ThemeDef.byId('classic').resolve(dark: true, colorBlind: true);
       final pill = WordLabel.legible(p.highlight, p.onAccent);
 
       final gesture = await tester.startGesture(tester.getCenter(find.byType(HandSlot).first));

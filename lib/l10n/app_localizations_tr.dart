@@ -72,6 +72,14 @@ class L10nTr extends L10n {
   String get best => 'En iyi';
 
   @override
+  String get lastWordLabel => 'Son kelime';
+
+  @override
+  String a11yLastWord(String word, int points) {
+    return 'Son kelime: $word, +$points';
+  }
+
+  @override
   String streakMultiplier(String mult) {
     return 'Seri ×$mult';
   }
@@ -122,6 +130,29 @@ class L10nTr extends L10n {
 
   @override
   String get stuckBody => 'Bir güçlendirici kullanarak devam edebilirsin.';
+
+  @override
+  String stuckStakeNew(int score) {
+    return 'Yeni rekorun tehlikede: $score puan';
+  }
+
+  @override
+  String stuckStakeScore(int score) {
+    return '$score puanın tehlikede';
+  }
+
+  @override
+  String stuckUse(String name) {
+    return '$name kullan';
+  }
+
+  @override
+  String get stuckOr => 'ya da';
+
+  @override
+  String stuckScoreLine(int score, int best) {
+    return 'Skor $score / Rekor $best';
+  }
 
   @override
   String get endGame => 'Oyunu bitir';

@@ -302,7 +302,17 @@ void main() {
     final c = await open(tester, m, _game(m, _empty, _monos('EEE')));
     final l = lookupL10n(const Locale('tr'));
     final g = c.geometry!;
-    expect(tester.getRect(find.bySemanticsLabel(l.a11yEmptyCell(8, 8))), g.cellRect(7, 7).shift(g.rect.topLeft));
+    final cell = tester.getRect(find.bySemanticsLabel(l.a11yEmptyCell(8, 8)));
+    final want = g.cellRect(7, 7).shift(g.rect.topLeft);
+    // The same rect, to the float's last digits (the gilt frame's inset is fractional).
+    for (final (a, b) in [
+      (cell.left, want.left),
+      (cell.top, want.top),
+      (cell.right, want.right),
+      (cell.bottom, want.bottom),
+    ]) {
+      expect(a, moreOrLessEquals(b, epsilon: 0.01), reason: '$cell vs $want');
+    }
     expect(c.state.actions, isEmpty);
     expectIdle(tester, c);
     expect(tester.takeException(), isNull);

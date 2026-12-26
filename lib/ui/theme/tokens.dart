@@ -181,29 +181,31 @@ abstract final class Palettes {
     divider: Color(0xFFDDD6C8),
   );
 
+  // The game look (1.3): emerald ground, gilt panels, ivory tiles, gold
+  // accent. Text pairs still meet >= 4.5:1 (test/ui/contrast_test.dart).
   static const dark = Palette(
-    background: Color(0xFF0F1729),
-    surface: Color(0xFF18223A),
-    surfaceAlt: Color(0xFF212C47),
-    ink: Color(0xFFEDF0F7),
-    inkMuted: Color(0xFFA9B1C6),
-    onAccent: Color(0xFF0F1729),
-    accent: Color(0xFF4CC3BA),
-    accentSoft: Color(0xFF1C3B45),
-    board: Color(0xFF16203A),
-    cellEmpty: Color(0xFF222D4A),
-    tile: Color(0xFFEAE5D8),
-    tileEdge: Color(0xFFB9B19D),
+    background: Color(0xFF0D4843),
+    surface: Color(0xFF0F4F49),
+    surfaceAlt: Color(0xFF0A3B36),
+    ink: Color(0xFFFFF6E3),
+    inkMuted: Color(0xFFC3DCD6),
+    onAccent: Color(0xFF2A1A05),
+    accent: Color(0xFFF5C542),
+    accentSoft: Color(0xFF3A5F3C),
+    board: Color(0xFF082F2B),
+    cellEmpty: Color(0xFF14524B),
+    tile: Color(0xFFFCF6E6),
+    tileEdge: Color(0xFFC9B48A),
     tileInk: Color(0xFF17213A),
-    tileScore: Color(0xFF4E566B),
-    joker: Color(0xFFE2D3F0),
-    preview: Color(0x994CC3BA),
-    highlight: Color(0xFF4CC3BA),
+    tileScore: Color(0xFF5C6377),
+    joker: Color(0xFFF1E4FA),
+    preview: Color(0x99F5C542),
+    highlight: Color(0xFFF5C542),
     invalid: Color(0xFFFF8A80),
-    success: Color(0xFF7FD69A),
-    warning: Color(0xFFF2C14E),
-    shadow: Color(0x66000000),
-    divider: Color(0xFF2A3654),
+    success: Color(0xFF8BE0A4),
+    warning: Color(0xFFF5C542),
+    shadow: Color(0x80000000),
+    divider: Color(0xFF2C6A62),
   );
 }
 
@@ -253,7 +255,7 @@ class ThemeDef {
     ThemeDef(
       'dawn',
       lightAccent: Color(0xFF9E3448),
-      darkAccent: Color(0xFFF08DA0),
+      darkAccent: Color(0xFFF5A3B2),
       lightBg: Color(0xFFF9F1EE),
       lightBoard: Color(0xFFEFDFDA),
     ),
@@ -305,10 +307,11 @@ class ThemeDef {
       // Okabe–Ito blue / orange: distinguishable for common colour-vision types.
       p = dark
           ? p.copyWith(
-              accent: const Color(0xFF56B4E9),
+              // Okabe–Ito sky blue, a step lighter: 4.5:1 on the emerald.
+              accent: const Color(0xFF74C4EF),
               accentSoft: const Color(0xFF173A4F),
               highlight: const Color(0xFFE69F00),
-              preview: const Color(0x9956B4E9),
+              preview: const Color(0x9974C4EF),
             )
           : p.copyWith(
               accent: const Color(0xFF005A96),

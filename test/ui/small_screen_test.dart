@@ -15,6 +15,7 @@ import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/progress/calendar.dart';
 import 'package:harfblok/progress/streak.dart';
 import 'package:harfblok/services/purchase_service.dart';
+import 'package:harfblok/ui/game/stuck_panel.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/hero.dart';
 import 'package:harfblok/ui/components/premium.dart';
@@ -249,13 +250,13 @@ void main() {
         nav.pop();
         await tester.pump(const Duration(milliseconds: 700));
 
-        // Stuck: a row per power-up with what it does; an empty one opens
-        // the same sheet over the panel.
+        // Stuck: Yenile leads with its offers; an empty tile opens the same
+        // sheet over the panel.
         await m.saveGame(_stuckGame(m), null);
         await play(m.savedClassic!);
         expect(find.text(l.stuckTitle), findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'stuck panel');
-        await tapAndSettle(find.text('+ $hammer'));
+        await tapAndSettle(find.descendant(of: find.byType(StuckPanel), matching: find.text(hammer)));
         expect(refillTitle, findsOneWidget);
         expect(tester.takeException(), isNull, reason: 'refill sheet over the stuck panel');
         nav.pop();
@@ -297,11 +298,11 @@ void main() {
         await sheet(showDailyGiftSheet, "an owner's daily gift");
         await open(const SettingsScreen(), 'settings, Royal unlocked');
 
-        // An owner stuck with free power-ups left: '+1' rows with the crown.
+        // An owner stuck with free power-ups left: '+1 Yenile' with the crown.
         m.profile.freePowerupsUsed = 0;
         await m.saveGame(_stuckGame(m), null);
         await play(m.savedClassic!);
-        expect(find.text(l.earnedPowerup(l.powerupHammer)), findsOneWidget);
+        expect(find.text(l.earnedPowerup(l.powerupRefresh)), findsOneWidget);
         expect(tester.takeException(), isNull, reason: "an owner's stuck panel");
         nav.pop();
         await tester.pump(const Duration(milliseconds: 700));

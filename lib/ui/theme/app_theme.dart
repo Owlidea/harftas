@@ -10,19 +10,28 @@ import 'tokens.dart';
 /// the platform font is used.
 const String appFontFamily = 'AppFont';
 
+/// Display face for titles, buttons and scores (pubspec `fonts:`).
+const String displayFontFamily = 'HarfDisplay';
+
 Future<void> loadAppFonts() async {
   final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
   final files = manifest
       .listAssets()
       .where((a) => a.startsWith(AssetPaths.fontsDir) && (a.endsWith('.ttf') || a.endsWith('.otf')))
       .toList();
-  if (files.isEmpty) return;
+  // The display face is a pubspec font, there by itself in the app; loaded
+  // here too so it is ready for the first frame (and in widget tests).
+  final display = FontLoader(displayFontFamily)..addFont(rootBundle.load(displayFontAsset));
+  if (files.isEmpty) return display.load();
   final loader = FontLoader(appFontFamily);
   for (final f in files) {
     loader.addFont(rootBundle.load(f));
   }
-  await loader.load();
+  await Future.wait([loader.load(), display.load()]);
 }
+
+/// The display face's file (pubspec `fonts:`, family [displayFontFamily]).
+const String displayFontAsset = 'assets/display_font/PaytoneOne-Regular.ttf';
 
 /// Type scale (sizes in logical px, scaled by the system text size).
 abstract final class TypeScale {
@@ -76,6 +85,9 @@ class AppTheme extends ThemeExtension<AppTheme> {
       onSurface: palette.ink,
     );
     TextStyle c(TextStyle s, [Color? color]) => s.copyWith(color: color ?? palette.ink, fontFamily: appFontFamily);
+    // Titles use the game display face (one weight: no synthetic bold).
+    TextStyle d(TextStyle s) =>
+        c(s).copyWith(fontFamily: displayFontFamily, fontWeight: FontWeight.w400, letterSpacing: 0.3);
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -84,9 +96,9 @@ class AppTheme extends ThemeExtension<AppTheme> {
       fontFamily: appFontFamily,
       splashFactory: InkSparkle.splashFactory,
       textTheme: TextTheme(
-        displayLarge: c(TypeScale.display),
-        titleLarge: c(TypeScale.title),
-        headlineSmall: c(TypeScale.headline),
+        displayLarge: d(TypeScale.display),
+        titleLarge: d(TypeScale.title),
+        headlineSmall: d(TypeScale.headline),
         bodyLarge: c(TypeScale.body),
         bodyMedium: c(TypeScale.body),
         labelLarge: c(TypeScale.label),

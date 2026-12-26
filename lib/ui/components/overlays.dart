@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../config/asset_paths.dart';
 import '../theme/app_theme.dart';
+import 'game_look.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
 import 'widgets.dart';
@@ -145,7 +146,7 @@ Future<bool> showConfirmSheet(
           Text(
             title,
             textAlign: TextAlign.center,
-            style: ctx.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800),
+            style: ctx.text.headlineSmall!,
           ),
           const SizedBox(height: Space.s2),
           Text(
@@ -189,18 +190,21 @@ class GameSheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     return Container(
       constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
-      decoration: BoxDecoration(
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
+      decoration: const BoxDecoration(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(32)),
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color.lerp(p.surface, p.accent, 0.06)!, p.surface, Color.lerp(p.surface, p.background, 0.5)!],
-          stops: const [0, 0.35, 1],
+          colors: [Color(0xFF1A6D65), Color(0xFF0F4F49), Color(0xFF09332F)],
+          stops: [0, 0.35, 1],
         ),
-        border: Border(top: BorderSide(color: p.accent.withValues(alpha: 0.35))),
+        border: Border(top: BorderSide(color: GameLook.gold, width: 3)),
+        boxShadow: [
+          BoxShadow(color: GameLook.ink, offset: Offset(0, -2)),
+          BoxShadow(color: Color(0x99000000), offset: Offset(0, -6), blurRadius: 18),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -214,7 +218,7 @@ class GameSheetFrame extends StatelessWidget {
                 child: Container(
                   width: 40,
                   height: 4,
-                  decoration: BoxDecoration(color: p.divider, borderRadius: BorderRadius.circular(Radii.pill)),
+                  decoration: BoxDecoration(color: GameLook.gold, borderRadius: BorderRadius.circular(Radii.pill)),
                 ),
               ),
               const SizedBox(height: Space.s5),

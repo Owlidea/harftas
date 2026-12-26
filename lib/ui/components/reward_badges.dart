@@ -39,11 +39,11 @@ abstract final class PremiumColors {
 /// get the reward at once, otherwise [AdBadge], whose glyph turns into a
 /// spinner while no ad is loaded ([AppModel.rewardedReady]). [onAccent]:
 /// the control is accent-filled.
-Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false}) => app.profile.adsRemoved
+Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false, Color? ink}) => app.profile.adsRemoved
     ? PremiumBadge(compact: compact)
     : ValueListenableBuilder<bool>(
         valueListenable: app.rewardedReady,
-        builder: (_, ready, _) => AdBadge(onAccent: onAccent, compact: compact, loading: !ready),
+        builder: (_, ready, _) => AdBadge(onAccent: onAccent, compact: compact, loading: !ready, ink: ink),
       );
 
 /// What a screen reader says for a rewarded control: its [label] plus how
@@ -57,10 +57,13 @@ String rewardSemantics(L10n l, AppModel app, String label) =>
 /// contrast is the palette's own inkMuted/surface or onAccent/accent pair
 /// (test/ui/contrast_test.dart). The glyph never appears without the noun.
 class AdBadge extends StatelessWidget {
-  const AdBadge({super.key, this.onAccent = false, this.compact = false, this.loading = false});
+  const AdBadge({super.key, this.onAccent = false, this.compact = false, this.loading = false, this.ink});
 
   /// On an accent-filled control instead of a surface.
   final bool onAccent;
+
+  /// Its ink on a coloured game button (white on red); null: the palette's.
+  final Color? ink;
 
   /// 16 pt tall instead of 18.
   final bool compact;
@@ -73,7 +76,7 @@ class AdBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final ink = onAccent ? p.onAccent : p.inkMuted;
+    final ink = this.ink ?? (onAccent ? p.onAccent : p.inkMuted);
     return _Capsule(
       compact: compact,
       border: ink.withValues(alpha: onAccent ? 0.6 : 0.5),

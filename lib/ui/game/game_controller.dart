@@ -405,6 +405,12 @@ class GameController extends ChangeNotifier {
   /// ('kar (Yeni), kare, +24'). Null when it built none.
   String? moveWordsA11y;
 
+  /// The last word a move popped in this game (its longest, as on the
+  /// board) and that move's word points, shown beside the power-ups until
+  /// the next word pops (1.3). Null before the first word.
+  String? lastWord;
+  int lastWordPoints = 0;
+
   /// Words built earlier in this game, for 'Yeni'. Null until first needed:
   /// a resumed game replays its history for them.
   Set<String>? _seenWords;
@@ -912,6 +918,8 @@ class GameController extends ChangeNotifier {
     _clearPopups();
     _clearWordLabels();
     moveWordsA11y = null;
+    lastWord = null;
+    lastWordPoints = 0;
     _seenWords = s.actions.isEmpty ? <String>{} : null;
     particles.clear();
     boardFx.clear();
@@ -1003,6 +1011,10 @@ class GameController extends ChangeNotifier {
     moveWordsA11y = hits.isEmpty
         ? null
         : '${[for (final h in hits) said(h)].join(', ')}, +${score?.score.wordPoints ?? 0}';
+    if (hits.isNotEmpty) {
+      lastWord = hits.reduce((a, b) => b.word.length > a.word.length ? b : a).word;
+      lastWordPoints = score?.score.wordPoints ?? 0;
+    }
 
     // Rendered sprite effects (optional art, see FxArt); none with reduced motion.
     void fx(String name, int cell, double cells, double startMs) {
@@ -1476,7 +1488,14 @@ class GameController extends ChangeNotifier {
     var words = <String>{};
     if (s.actions.isNotEmpty) {
       try {
-        words = {for (final w in app.summarize(s).words) w.word};
+        final played = app.summarize(s).words;
+        words = {for (final w in played) w.word};
+        // A resumed game shows the last word it popped, as it did before.
+        if (lastWord == null && played.isNotEmpty) {
+          lastWord = played.last.word;
+          lastWordPoints = played.last.score;
+          notifyListeners();
+        }
       } catch (e, st) {
         app.services.crash.record(e, st, reason: 'words of a resumed game');
       }

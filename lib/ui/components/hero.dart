@@ -6,6 +6,7 @@ import '../../progress/calendar.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'game_look.dart';
 import 'widgets.dart';
 
 /// Primary action: big accent card with a play mark.
@@ -15,108 +16,84 @@ class HeroButton extends StatefulWidget {
   final String subtitle;
   final VoidCallback onTap;
 
-  /// The card's gradient, top left to bottom right. Its text is full
-  /// [Palette.onAccent] and reads on both ends (test/ui/contrast_test.dart).
-  static List<Color> gradient(Palette p, {required bool dark}) => [
-    Color.lerp(p.accent, Colors.white, 0.10)!,
-    Color.lerp(p.accent, Colors.black, dark ? 0.10 : 0.18)!,
-  ];
-
   @override
   State<HeroButton> createState() => _HeroButtonState();
 }
 
 class _HeroButtonState extends State<HeroButton> {
-  bool _down = false;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final dark = Theme.of(context).brightness == Brightness.dark;
-    return Semantics(
-      button: true,
-      label: '${widget.title}. ${widget.subtitle}',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTapDown: (_) => setState(() => _down = true),
-        onTapCancel: () => setState(() => _down = false),
-        onTapUp: (_) => setState(() => _down = false),
-        onTap: () {
-          tapFeedback(context);
-          widget.onTap();
-        },
-        child: AnimatedScale(
-          scale: _down && !context.reduceMotion ? 0.97 : 1,
-          duration: Motion.pick,
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(Space.s4, Space.s4, Space.s5, Space.s4),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Radii.xl),
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: HeroButton.gradient(p, dark: dark),
-              ),
-            ),
-            child: Row(
+    return GlossyButton(
+      semanticsLabel: '${widget.title}. ${widget.subtitle}',
+      radius: 26,
+      minHeight: 86,
+      shine: true,
+      padding: const EdgeInsets.fromLTRB(Space.s4, Space.s3, Space.s5, Space.s3),
+      onTap: () {
+        tapFeedback(context);
+        widget.onTap();
+      },
+      child: Row(
+        children: [
+          const SizedBox(width: 46, height: 56, child: CustomPaint(painter: _PlayMark(Colors.white))),
+          const SizedBox(width: Space.s3),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(width: 40, height: 52, child: CustomPaint(painter: _PlayMark(p.onAccent))),
-                const SizedBox(width: Space.s4),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.title,
-                        style: context.text.titleLarge!.copyWith(color: p.onAccent, fontSize: 24, height: 1.1),
-                      ),
-                      const SizedBox(height: 2),
-                      // Full onAccent: faded, it fell under 4.5:1 on the light
-                      // end in most light themes. Size and weight keep it
-                      // under the title.
-                      Text(
-                        widget.subtitle,
-                        style: context.text.bodyLarge!.copyWith(
-                          color: p.onAccent,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                        ),
-                      ),
-                    ],
-                  ),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedText(widget.title, size: 32, textAlign: TextAlign.start),
                 ),
-                Transform.flip(
-                  flipX: true,
-                  child: AppIcon(AppIconName.back, color: p.onAccent.withValues(alpha: 0.8), size: 22),
+                const SizedBox(height: 2),
+                // Outlined like the title: the ink edge, not the green,
+                // is what the white reads against.
+                MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.2,
+                  child: OutlinedText(
+                    widget.subtitle,
+                    size: 15,
+                    strokeWidth: 3,
+                    maxLines: 2,
+                    textAlign: TextAlign.start,
+                    letterSpacing: 0.2,
+                  ),
                 ),
               ],
             ),
           ),
-        ),
+          Transform.flip(flipX: true, child: const AppIcon(AppIconName.back, color: Colors.white, size: 24)),
+        ],
       ),
     );
   }
 }
 
 class _PlayMark extends CustomPainter {
-  _PlayMark(this.color);
+  const _PlayMark(this.color);
   final Color color;
   @override
   void paint(Canvas canvas, Size size) {
     final c = size.center(Offset.zero);
-    final r = size.width * 0.2;
+    final r = size.width * 0.34;
     final path = Path()
-      ..moveTo(c.dx - r * 0.7, c.dy - r)
-      ..lineTo(c.dx + r * 1.05, c.dy)
-      ..lineTo(c.dx - r * 0.7, c.dy + r)
+      ..moveTo(c.dx - r * 0.75, c.dy - r)
+      ..lineTo(c.dx + r * 1.0, c.dy)
+      ..lineTo(c.dx - r * 0.75, c.dy + r)
       ..close();
+    // Dark outline under a white fill, as the outlined text.
+    canvas.drawPath(path.shift(const Offset(0, 3)), Paint()..color = const Color(0xD90B1F1C));
     canvas.drawPath(
       path,
       Paint()
-        ..color = color
+        ..color = const Color(0xFF0B1F1C)
+        ..style = PaintingStyle.stroke
         ..strokeJoin = StrokeJoin.round
-        ..strokeWidth = r * 0.35
-        ..style = PaintingStyle.fill,
+        ..strokeWidth = 7,
     );
+    canvas.drawPath(path, Paint()..color = color);
   }
 
   @override

@@ -24,8 +24,8 @@ import 'package:harfblok/services/crash_reporter.dart';
 import 'package:harfblok/services/purchase_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/game/board_view.dart';
+import 'package:harfblok/ui/game/stuck_panel.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
-import 'package:harfblok/ui/game/refill_sheet.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
@@ -701,29 +701,32 @@ void main() {
       m.dispose();
     });
 
-    testWidgets('stuck: a grant shows on the panel at once and its row works', (tester) async {
+    testWidgets('stuck: a grant shows on the panel at once and its tile works', (tester) async {
+      final semantics = tester.ensureSemantics();
       final m = await home(tester);
       await m.saveGame(_stuckGame(m), null);
       final c = await play(tester, m.savedClassic!);
       expect(c.phase, UiPhase.stuck);
+      expect(find.byType(StuckPanel), findsOneWidget);
       expect(find.text(_l.stuckTitle), findsOneWidget);
-      Finder row(String name, int n) => find.widgetWithText(PowerupRow, '$name · $n');
-      // None left: the row offers more (the refill sheet) instead of a 0.
-      expect(find.widgetWithText(PowerupRow, '+ ${_l.powerupHammer}'), findsOneWidget);
-      expect(row(_l.powerupHammer, 0), findsNothing);
+      Finder tile(String name, int n, String desc) => find.bySemanticsLabel('${_l.a11yPowerup(name, n)}. $desc');
+      // None left: the tile offers more (the refill sheet) instead of a 0.
+      expect(find.bySemanticsLabel('${_l.a11yPowerupEmpty(_l.powerupHammer)} ${_l.powerupHammerDesc}'), findsOneWidget);
+      expect(tile(_l.powerupHammer, 0, _l.powerupHammerDesc), findsNothing);
 
       m.addPowerup(PowerupType.hammer);
       await tester.pump();
       expect(c.phase, UiPhase.stuck, reason: 'still stuck: a grant moves no tile');
-      expect(row(_l.powerupJoker, 1), findsOneWidget);
-      final hammer = row(_l.powerupHammer, 1);
-      expect(tester.widget<PowerupRow>(hammer).onTap, isNotNull, reason: 'the row can be used now');
+      expect(tile(_l.powerupJoker, 1, _l.powerupJokerDesc), findsOneWidget);
+      final hammer = tile(_l.powerupHammer, 1, _l.powerupHammerDesc);
+      expect(hammer, findsOneWidget, reason: 'the tile can be used now');
 
       await tester.tap(hammer);
       await tester.pump();
       expect(c.phase, UiPhase.pickHammerCell);
       expect(find.text(_l.hammerPickCell), findsOneWidget);
 
+      semantics.dispose();
       expect(tester.takeException(), isNull);
       m.dispose();
     });

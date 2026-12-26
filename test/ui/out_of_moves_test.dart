@@ -25,6 +25,7 @@ import 'package:harfblok/services/haptics_service.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
 import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/board_view.dart';
+import 'package:harfblok/ui/game/stuck_panel.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
@@ -727,7 +728,7 @@ void main() {
         tester.getSemantics(find.bySemanticsLabel(l.pause)),
         isSemantics(isButton: true, hasEnabledState: true, isEnabled: false),
       );
-      expect(find.text(l.stuckBody), findsNothing, reason: 'the panel waits');
+      expect(find.byType(StuckPanel), findsNothing, reason: 'the panel waits');
       expect(tester.getRect(find.byType(BoardView)).contains(tester.getCenter(banner)), isTrue);
       expect(find.ancestor(of: banner, matching: find.byType(IgnorePointer)), findsWidgets);
       expect(tester.getSemantics(banner), isSemantics(label: l.stuckTitle, isLiveRegion: true));
@@ -740,7 +741,7 @@ void main() {
 
       await waitUntil(tester, c.outOfMovesAt + OutOfMovesBeat.holdMs + 500, step: 50);
       expect(c.phase, UiPhase.stuck);
-      expect(find.text(l.stuckBody), findsOneWidget);
+      expect(find.byType(StuckPanel), findsOneWidget);
       expect(find.text(l.stuckTitle), findsOneWidget, reason: "the panel's title; the banner is gone");
       expect(find.text(l.paused), findsNothing, reason: 'the tap in the beat opens no pause sheet later either');
       expect(tester.takeException(), isNull);

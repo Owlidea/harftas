@@ -153,7 +153,8 @@ void main() {
         expect(find.text(l.continueHint), findsNothing);
         // Under the title, which keeps its badge; read as one control.
         expect(tester.getCenter(find.text(l.continueFree)).dy, lessThan(tester.getCenter(find.text(line)).dy));
-        expect(tester.getCenter(find.text(l.playAgain)).dy, lessThan(tester.getCenter(find.text(l.continueFree)).dy));
+        // The rescue leads (1.3): Devam Et above Tekrar Oyna.
+        expect(tester.getCenter(find.text(l.continueFree)).dy, lessThan(tester.getCenter(find.text(l.playAgain)).dy));
         expect(find.bySemanticsLabel('${l.continueFree}, ${l.adA11y}. $line'), findsOneWidget);
         // Devam Et is offered, so no link to the packs, even with one power-up.
         expect(find.text(l.nextRunPacks), findsNothing);

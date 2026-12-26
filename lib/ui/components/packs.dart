@@ -14,6 +14,7 @@ import '../theme/tokens.dart';
 import 'overlays.dart';
 import 'premium.dart';
 import 'sprite_anim.dart';
+import 'game_look.dart';
 import 'widgets.dart';
 
 // Buying, wherever an offer is shown (the Shop, an in-game sheet): honest
@@ -186,9 +187,7 @@ class PackCard extends StatelessWidget {
     final p = context.palette;
     final dark = Theme.of(context).brightness == Brightness.dark;
     // Small pack: theme accent. Large pack: violet, so the two read apart.
-    final base = large
-        ? (dark ? const Color(0xFF6F55CF) : const Color(0xFF5B3FC0))
-        : (dark ? Color.lerp(p.accent, Colors.black, 0.38)! : p.accent);
+    final base = large ? (dark ? GameLook.purple : const Color(0xFF5B3FC0)) : (dark ? GameLook.teal : p.accent);
     final band = [Color.lerp(base, Colors.white, 0.12)!, Color.lerp(base, Colors.black, 0.22)!];
     const onBand = Colors.white;
     final unit = PackValue.unitPrice(product, each, locale: Localizations.localeOf(context).toString());
@@ -199,7 +198,11 @@ class PackCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: p.surface,
         borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: large ? base.withValues(alpha: 0.6) : p.divider),
+        border: Border.all(color: large ? GameLook.gold : GameLook.gold.withValues(alpha: 0.55), width: 2),
+        boxShadow: const [
+          BoxShadow(color: GameLook.ink, spreadRadius: 1.5),
+          BoxShadow(color: Color(0x66000000), offset: Offset(0, 6), blurRadius: 10),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: Column(
@@ -232,12 +235,7 @@ class PackCard extends StatelessWidget {
                     bottom: compact ? Space.s2 : Space.s3,
                     child: Text(
                       '×${each * PowerupType.values.length}',
-                      style: context.text.titleLarge!.copyWith(
-                        color: onBand,
-                        fontSize: compact ? 26 : 34,
-                        height: 1,
-                        fontWeight: FontWeight.w800,
-                      ),
+                      style: context.text.titleLarge!.copyWith(color: onBand, fontSize: compact ? 26 : 34, height: 1),
                     ),
                   ),
                 ],
@@ -390,7 +388,13 @@ class BuyButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final enabled = onTap != null && !busy;
-    final style = context.text.labelLarge!.copyWith(color: ink, fontSize: height < 50 ? 15 : 16);
+    final size = height < 50 ? 17.0 : 19.0;
+    // Light words on a coloured face are outlined, as on every game button;
+    // dark words (on gold) stay plain.
+    final lightInk = ink.computeLuminance() > 0.5;
+    final style = GameLook.display(size, color: ink);
+    Widget words(String t) =>
+        lightInk ? OutlinedText(t, size: size) : Text(t, textAlign: TextAlign.center, style: style);
     final Widget content;
     if (busy) {
       content = SizedBox.square(
@@ -398,7 +402,7 @@ class BuyButton extends StatelessWidget {
         child: CircularProgressIndicator(value: context.reduceMotion ? 0.75 : null, strokeWidth: 2.5, color: ink),
       );
     } else if (price != null) {
-      content = Text(label == null ? price! : '$label · $price', textAlign: TextAlign.center, style: style);
+      content = FittedBox(fit: BoxFit.scaleDown, child: words(label == null ? price! : '$label · $price'));
     } else {
       content = Row(
         mainAxisSize: MainAxisSize.min,
@@ -408,34 +412,24 @@ class BuyButton extends StatelessWidget {
         ],
       );
     }
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticsLabel ?? [label ?? l.buy, ?price].join(', '),
-      excludeSemantics: true,
-      child: AnimatedOpacity(
-        duration: Motion.pick,
-        opacity: onTap == null && !busy ? 0.45 : 1,
-        child: Material(
-          color: color,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(Radii.lg)),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            onTap: enabled
-                ? () {
-                    tapFeedback(context);
-                    onTap!();
-                  }
-                : null,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: height),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
-                child: Center(child: content),
-              ),
-            ),
-          ),
-        ),
+    // Dimmed while it waits (another purchase runs); a busy one stays lit.
+    return AnimatedOpacity(
+      duration: Motion.pick,
+      opacity: onTap == null ? 0.45 : 1,
+      child: GlossyButton(
+        semanticsLabel: semanticsLabel ?? [label ?? l.buy, ?price].join(', '),
+        face: color,
+        lip: Color.lerp(color, Colors.black, 0.45)!,
+        radius: Radii.lg + 2,
+        minHeight: height,
+        padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s2),
+        onTap: enabled
+            ? () {
+                tapFeedback(context);
+                onTap!();
+              }
+            : null,
+        child: content,
       ),
     );
   }

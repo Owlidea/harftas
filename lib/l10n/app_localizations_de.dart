@@ -73,6 +73,14 @@ class L10nDe extends L10n {
   String get best => 'Rekord';
 
   @override
+  String get lastWordLabel => 'Letztes Wort';
+
+  @override
+  String a11yLastWord(String word, int points) {
+    return 'Letztes Wort: $word, +$points';
+  }
+
+  @override
   String streakMultiplier(String mult) {
     return 'Serie ×$mult';
   }
@@ -123,6 +131,29 @@ class L10nDe extends L10n {
 
   @override
   String get stuckBody => 'Nutze ein Power-up, um weiterzuspielen.';
+
+  @override
+  String stuckStakeNew(int score) {
+    return 'Dein neuer Rekord steht auf dem Spiel: $score';
+  }
+
+  @override
+  String stuckStakeScore(int score) {
+    return '$score Punkte stehen auf dem Spiel';
+  }
+
+  @override
+  String stuckUse(String name) {
+    return '$name einsetzen';
+  }
+
+  @override
+  String get stuckOr => 'oder';
+
+  @override
+  String stuckScoreLine(int score, int best) {
+    return 'Punkte $score / Rekord $best';
+  }
 
   @override
   String get endGame => 'Spiel beenden';

@@ -13,7 +13,7 @@ import '../../l10n/app_localizations.dart';
 import '../../progress/calendar.dart';
 import '../../progress/next_goal.dart';
 import '../../progress/progression.dart';
-import '../../services/ads_service.dart';
+import '../components/game_look.dart';
 import '../components/app_icon.dart';
 import '../components/confetti.dart';
 import '../components/overlays.dart';
@@ -25,6 +25,7 @@ import '../game/board_view.dart';
 import '../game/game_controller.dart';
 import '../game/pause_sheet.dart';
 import '../game/refill_sheet.dart';
+import '../game/stuck_panel.dart';
 import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
@@ -334,6 +335,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
         backgroundColor: p.background,
         body: Stack(
           children: [
+            const Positioned.fill(child: GameBackdrop()),
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, box) {
@@ -360,8 +362,22 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                                 return Column(
                                   children: [
                                     const Spacer(flex: 2),
-                                    SizedBox.square(
-                                      dimension: fit.board,
+                                    Container(
+                                      width: fit.board,
+                                      height: fit.board,
+                                      // A gilt rim on the board's edge, drawn over it: the
+                                      // board keeps its size, so taps find their cells.
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(fit.board * 0.04),
+                                        boxShadow: const [
+                                          BoxShadow(color: GameLook.ink, spreadRadius: 2),
+                                          BoxShadow(color: Color(0x8C000000), offset: Offset(0, 10), blurRadius: 18),
+                                        ],
+                                      ),
+                                      foregroundDecoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(fit.board * 0.04),
+                                        border: Border.all(color: GameLook.gold, width: 2.5),
+                                      ),
                                       child: Stack(
                                         fit: StackFit.expand,
                                         children: [
@@ -386,10 +402,9 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                                     const Spacer(),
                                     Container(
                                       height: fit.tray,
-                                      decoration: BoxDecoration(
-                                        color: p.surface.withValues(alpha: 0.55),
-                                        borderRadius: BorderRadius.circular(Radii.xl + 4),
-                                        border: Border.all(color: p.divider.withValues(alpha: 0.7)),
+                                      decoration: GiltPanel.decoration(
+                                        radius: Radii.xl + 4,
+                                        fill: const Color(0xFF0A3A35),
                                       ),
                                       child: Row(
                                         children: [
@@ -443,7 +458,7 @@ class _GameScreenState extends State<GameScreen> with SingleTickerProviderStateM
                     ? L10n.of(context).hammerPickCell
                     : L10n.of(context).jokerPickCell,
               ),
-            if (c.phase == UiPhase.stuck) _StuckPanel(controller: c),
+            if (c.phase == UiPhase.stuck) StuckPanel(controller: c, host: context),
             if (c.phase == UiPhase.over)
               _GameOverPanel(controller: c, onPlayAgain: _playAgain, onHome: _home, shareKey: _shareKey),
             if (c.phase == UiPhase.over && (c.endResult?.newRecord ?? false))
@@ -512,7 +527,7 @@ class _Hud extends StatelessWidget {
     final l = L10n.of(context);
     final app = AppScope.of(context);
     final s = controller.state;
-    final pause = IconBtn(icon: AppIconName.pause, label: l.pause, onPressed: onPause);
+    final pause = IconBtn(icon: AppIconName.pause, label: l.pause, onPressed: onPause, plate: true);
     final streak10 = s.streak == 0 ? 10 : math.min(10 + s.streak - 1, 20);
     final side = s.mode == GameMode.daily
         ? InfoChip(
@@ -547,7 +562,7 @@ class _Hud extends StatelessWidget {
               child: Text(
                 '$v',
                 style: TypeScale.score.copyWith(color: context.palette.ink, fontFamily: appFontFamily),
-              ),
+              ).outlinedScore(),
             );
           },
         ),
@@ -557,7 +572,9 @@ class _Hud extends StatelessWidget {
               ? _RecordLine(controller: controller, reach: chipReach)
               : Text(
                   '${l.best} ${math.max(app.profile.bestScoreFor(s.language), s.score)}',
-                  style: context.text.bodySmall,
+                  style: GameLook.display(15, color: GameLook.goldPale).copyWith(
+                    shadows: const [Shadow(color: GameLook.ink, offset: Offset(0, 1.5))],
+                  ),
                 ),
       ],
     );
@@ -758,14 +775,21 @@ class _PowerupBar extends StatelessWidget {
                   children: [
                     AnimatedContainer(
                       duration: Motion.pick,
-                      width: 52,
-                      height: 52,
+                      width: 56,
+                      height: 56,
                       alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: active ? p.accent : p.surface,
-                        borderRadius: BorderRadius.circular(Radii.md + 2),
-                        border: Border.all(color: active ? p.accent : p.divider, width: 1.2),
-                      ),
+                      decoration: active
+                          ? BoxDecoration(
+                              borderRadius: BorderRadius.circular(Radii.lg),
+                              gradient: const LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [GameLook.goldPale, GameLook.gold, GameLook.goldDeep],
+                              ),
+                              border: Border.all(color: GameLook.ink, width: 2),
+                              boxShadow: const [BoxShadow(color: Color(0x99F5C542), blurRadius: 14)],
+                            )
+                          : GiltPanel.decoration(radius: Radii.lg, fill: const Color(0xFF15615A)),
                       child: Opacity(
                         opacity: empty && !active ? 0.55 : 1,
                         child: Image.asset(
@@ -787,31 +811,33 @@ class _PowerupBar extends StatelessWidget {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                         alignment: Alignment.center,
                         decoration: BoxDecoration(
-                          color: refill ? p.accent : (empty ? p.surfaceAlt : p.ink),
+                          color: refill ? GameLook.green : (empty ? const Color(0xFF3B4A47) : GameLook.red),
                           borderRadius: BorderRadius.circular(Radii.pill),
-                          border: Border.all(color: p.background, width: 2),
+                          border: Border.all(color: GameLook.ink, width: 2),
+                          boxShadow: const [BoxShadow(color: Color(0x66000000), offset: Offset(0, 2), blurRadius: 3)],
                         ),
                         child: Text(
                           refill ? '+' : '$n',
                           textScaler: TextScaler.noScaling,
-                          style: context.text.bodySmall!.copyWith(
-                            color: refill ? p.onAccent : (empty ? p.inkMuted : p.background),
-                            fontWeight: FontWeight.w800,
-                            height: 1,
-                          ),
+                          style: GameLook.display(13, color: Colors.white).copyWith(height: 1.05),
                         ),
                       ),
                     ),
                   ],
                 ),
                 const SizedBox(height: Space.s1 + 2),
-                Text(
-                  powerupName(l, t),
-                  textScaler: TextScaler.noScaling,
-                  style: context.text.bodySmall!.copyWith(
-                    color: active ? p.accent : p.inkMuted,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
+                // Long names ('Neu mischen') shrink rather than widen the bar.
+                SizedBox(
+                  width: 72,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      powerupName(l, t),
+                      textScaler: TextScaler.noScaling,
+                      style: GameLook.display(13, color: active ? GameLook.gold : p.ink).copyWith(
+                        shadows: const [Shadow(color: GameLook.ink, offset: Offset(0, 1.5))],
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -821,16 +847,98 @@ class _PowerupBar extends StatelessWidget {
       );
     }
 
+    final word = Expanded(
+      child: _LastWord(controller: controller, alignEnd: leftHanded),
+    );
     return SizedBox(
       height: _GameColumn.bar,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
-        mainAxisAlignment: leftHanded ? MainAxisAlignment.start : MainAxisAlignment.end,
         children: [
+          if (!leftHanded) word,
           btn(PowerupType.refresh, AppIconName.powerupRefresh),
           btn(PowerupType.joker, AppIconName.powerupJoker),
           btn(PowerupType.hammer, AppIconName.powerupHammer),
+          if (leftHanded) word,
         ],
+      ),
+    );
+  }
+}
+
+/// The last word a move popped, in small ivory tiles with its points, in
+/// the room the power-ups leave (1.3). It stays until the next word pops.
+class _LastWord extends StatelessWidget {
+  const _LastWord({required this.controller, required this.alignEnd});
+  final GameController controller;
+  final bool alignEnd;
+
+  @override
+  Widget build(BuildContext context) {
+    final word = controller.lastWord;
+    if (word == null) return const SizedBox.shrink();
+    final l = L10n.of(context);
+    final p = context.palette;
+    final letters = word.characters.toList();
+    return Semantics(
+      label: l.a11yLastWord(word, controller.lastWordPoints),
+      excludeSemantics: true,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: Space.s1),
+        child: AnimatedSwitcher(
+          duration: Motion.pop,
+          transitionBuilder: (child, a) => ScaleTransition(
+            scale: CurvedAnimation(parent: a, curve: Curves.easeOutBack),
+            child: FadeTransition(opacity: a, child: child),
+          ),
+          child: Column(
+            key: ValueKey('$word ${controller.lastWordPoints} ${controller.state.actions.length}'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+            children: [
+              Text(
+                upperUi(context, l.lastWordLabel),
+                textScaler: TextScaler.noScaling,
+                style: GameLook.display(12, color: GameLook.goldPale, letterSpacing: 1.2).copyWith(
+                  shadows: const [Shadow(color: GameLook.ink, offset: Offset(0, 1.5))],
+                ),
+              ),
+              const SizedBox(height: 4),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (final ch in letters)
+                      Container(
+                        width: 28,
+                        height: 30,
+                        margin: const EdgeInsets.only(right: 3),
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: p.tile,
+                          borderRadius: BorderRadius.circular(6),
+                          border: Border.all(color: GameLook.ink, width: 1.5),
+                          boxShadow: [
+                            BoxShadow(color: p.tileEdge, offset: const Offset(0, 3)),
+                            const BoxShadow(color: Color(0x66000000), offset: Offset(0, 5), blurRadius: 4),
+                          ],
+                        ),
+                        child: Text(
+                          ch,
+                          textScaler: TextScaler.noScaling,
+                          style: GameLook.display(17, color: p.tileInk).copyWith(height: 1),
+                        ),
+                      ),
+                    const SizedBox(width: 6),
+                    OutlinedText('+${controller.lastWordPoints}', size: 20, color: GameLook.gold),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -930,7 +1038,7 @@ class _Sheet extends StatelessWidget {
             // Never under the status bar, even when the sheet fills the screen.
             margin: EdgeInsets.fromLTRB(Space.s3, Space.s3 + MediaQuery.paddingOf(context).top, Space.s3, Space.s3),
             padding: const EdgeInsets.fromLTRB(Space.s5, Space.s6, Space.s5, Space.s5),
-            decoration: BoxDecoration(color: p.surface, borderRadius: BorderRadius.circular(Radii.xl)),
+            decoration: GiltPanel.decoration(radius: Radii.xl, fill: p.surface),
             // Scrolls instead of overflowing when a small screen and large
             // text make the sheet taller than the display.
             child: SafeArea(
@@ -939,105 +1047,6 @@ class _Sheet extends StatelessWidget {
             ),
           ),
         ),
-      ),
-    );
-  }
-}
-
-/// No piece fits, but a power-up can help (spec 14): one row per power-up,
-/// with what it does. One that is left is used from here. An empty one
-/// opens the refill sheet ('+ Çekiç'), or, for a Premium owner with free
-/// power-ups left today, gives one at once ('+1 Çekiç' with the crown).
-/// The panel itself never starts an ad.
-class _StuckPanel extends StatelessWidget {
-  const _StuckPanel({required this.controller});
-  final GameController controller;
-
-  /// A Premium owner's free power-up: at once, with no ad.
-  Future<void> _claim(BuildContext context, PowerupType t) async {
-    final app = AppScope.read(context);
-    final l = L10n.of(context);
-    if (!app.profile.adsRemoved) return; // never an ad from this panel
-    final outcome = await app.claimFreePowerup(type: t, inGame: true);
-    if (outcome == RewardOutcome.rewarded && context.mounted) {
-      showGameToast(context, l.earnedPowerup(powerupName(l, t)), icon: AppIconName.gift);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l = L10n.of(context);
-    final app = AppScope.of(context);
-    final s = controller.state;
-    // An owner's free power-up needs no ad, so it is given right here.
-    final instant = app.profile.adsRemoved && app.freePowerupOffered(inGame: true);
-    Widget row(PowerupType t) {
-      final name = powerupName(l, t);
-      final desc = powerupDescription(l, t);
-      final n = s.powerup(t);
-      final Widget child;
-      if (n > 0) {
-        child = PowerupRow(
-          type: t,
-          title: '$name · $n',
-          subtitle: desc,
-          semanticsLabel: '${l.a11yPowerup(name, n)}. $desc',
-          onTap: () => controller.tapPowerup(t),
-        );
-      } else if (instant) {
-        final title = l.earnedPowerup(name);
-        child = PowerupRow(
-          type: t,
-          title: title,
-          subtitle: desc,
-          tag: const PremiumBadge(compact: true),
-          semanticsLabel: '${rewardSemantics(l, app, title)}. $desc',
-          faded: true,
-          onTap: () => unawaited(_claim(context, t)),
-        );
-      } else if (refillOffered(app, type: t)) {
-        child = PowerupRow(
-          type: t,
-          title: '+ $name',
-          subtitle: desc,
-          semanticsLabel: '${l.a11yPowerupEmpty(name)} $desc',
-          faded: true,
-          onTap: () => controller.tapPowerup(t),
-        );
-      } else {
-        // Nothing to offer here (the web build): none left, and no tap.
-        child = PowerupRow(
-          type: t,
-          title: '$name · 0',
-          subtitle: desc,
-          semanticsLabel: '${l.a11yPowerup(name, 0)}. $desc',
-          faded: true,
-          onTap: null,
-        );
-      }
-      return Padding(
-        padding: const EdgeInsets.only(bottom: Space.s2),
-        child: child,
-      );
-    }
-
-    return _Sheet(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(l.stuckTitle, textAlign: TextAlign.center, style: context.text.titleLarge),
-          const SizedBox(height: Space.s1),
-          Text(l.stuckBody, textAlign: TextAlign.center, style: context.text.bodySmall),
-          const SizedBox(height: Space.s4),
-          row(PowerupType.refresh),
-          row(PowerupType.hammer),
-          row(PowerupType.joker),
-          const SizedBox(height: Space.s1),
-          Center(
-            child: QuietButton(label: l.endGame, onPressed: controller.endGame),
-          ),
-        ],
       ),
     );
   }
@@ -1131,11 +1140,8 @@ class _GameOverPanel extends StatelessWidget {
               tween: Tween(begin: 0, end: s.score.toDouble()),
               duration: context.reduceMotion ? Duration.zero : const Duration(milliseconds: 900),
               curve: Curves.easeOutCubic,
-              builder: (_, v, _) => Text(
-                '${v.round()}',
-                textAlign: TextAlign.center,
-                style: TypeScale.display.copyWith(color: p.ink, fontSize: 64, fontFamily: appFontFamily, height: 1),
-              ),
+              builder: (_, v, _) =>
+                  Center(child: OutlinedText('${v.round()}', size: 64, color: record ? GameLook.gold : Colors.white)),
             ),
             if (!record) ...[
               const SizedBox(height: Space.s1),
@@ -1211,9 +1217,10 @@ class _GameOverPanel extends StatelessWidget {
               child: _LinkButton(icon: AppIconName.home, label: l.mainMenu, onTap: onHome),
             ),
           ] else ...[
-            PrimaryButton(label: l.playAgain, onPressed: onPlayAgain),
+            // The hard moment leads with its rescue (1.3): Devam Et first,
+            // a new game under it. Neither opens anything by itself.
+            if (!continueOffered) PrimaryButton(label: l.playAgain, onPressed: onPlayAgain),
             if (continueOffered) ...[
-              const SizedBox(height: Space.s2),
               _ContinueButton(
                 title: l.continueFree,
                 // What it is worth right now: the record within reach, or
@@ -1227,6 +1234,8 @@ class _GameOverPanel extends StatelessWidget {
                 },
                 onTap: controller.rewardBusy ? null : controller.continueGame,
               ),
+              const SizedBox(height: Space.s3),
+              SecondaryButton(label: l.playAgain, onPressed: onPlayAgain),
             ],
             const SizedBox(height: Space.s3),
             Row(
@@ -1497,9 +1506,10 @@ class _Mini extends StatelessWidget {
   }
 }
 
-/// Outlined two-line rewarded button: the reward with its badge, and a small
-/// explanation under it. [onTap] null: a reward call is running, the button
-/// is dimmed.
+/// Devam Et, the game over's rescue: a red glossy button (gold for a
+/// Premium owner) with the reward, its badge and what it does. Its tap
+/// alone starts the opt-in ad. [onTap] null: a reward call is running, the
+/// button is dimmed.
 class _ContinueButton extends StatelessWidget {
   const _ContinueButton({required this.title, required this.subtitle, required this.onTap});
   final String title;
@@ -1507,46 +1517,46 @@ class _ContinueButton extends StatelessWidget {
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final l = L10n.of(context);
     final app = AppScope.of(context);
+    final owner = app.profile.adsRemoved;
     final tap = onTap;
-    return Semantics(
-      button: true,
-      enabled: tap != null,
-      label: '${rewardSemantics(l, app, title)}. $subtitle',
-      excludeSemantics: true,
-      child: AnimatedOpacity(
-        duration: Motion.pick,
-        opacity: tap == null ? 0.45 : 1,
-        child: Material(
-          color: Colors.transparent,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            side: BorderSide(color: p.divider, width: 1.5),
-          ),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(Radii.lg),
-            onTap: tap == null
-                ? null
-                : () {
-                    tapFeedback(context);
-                    tap();
-                  },
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s3),
-              child: Column(
-                children: [
-                  LabelWithTag(
-                    label: Text(title, textAlign: TextAlign.center, style: context.text.labelLarge),
-                    tag: rewardTag(app),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(subtitle, textAlign: TextAlign.center, style: context.text.bodySmall!.copyWith(fontSize: 12)),
-                ],
+    return AnimatedOpacity(
+      duration: Motion.pick,
+      opacity: tap == null ? 0.55 : 1,
+      child: GlossyButton(
+        face: owner ? GameLook.gold : GameLook.red,
+        lip: owner ? GameLook.goldDeep : GameLook.redLip,
+        minHeight: 72,
+        radius: 22,
+        shine: tap != null,
+        padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
+        semanticsLabel: '${rewardSemantics(l, app, title)}. $subtitle',
+        onTap: tap,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(title, size: 25)),
+                ),
+                const SizedBox(width: Space.s2),
+                rewardTag(app, ink: Colors.white),
+              ],
+            ),
+            const SizedBox(height: 2),
+            Text(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: context.text.bodySmall!.copyWith(
+                fontSize: 12.5,
+                color: Colors.white.withValues(alpha: 0.95),
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -1598,4 +1608,9 @@ class _LinkButton extends StatelessWidget {
       ),
     );
   }
+}
+
+extension on Text {
+  /// The score in the game face: outlined, large.
+  Widget outlinedScore() => OutlinedText(data ?? '', size: 46);
 }

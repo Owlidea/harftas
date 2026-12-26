@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/core/model/game_state.dart';
 import 'package:harfblok/l10n/app_localizations.dart';
 import 'package:harfblok/ui/components/app_icon.dart';
+import 'package:harfblok/ui/components/game_look.dart';
 import 'package:harfblok/ui/components/hero.dart';
 import 'package:harfblok/ui/components/packs.dart';
 import 'package:harfblok/ui/components/premium.dart';
@@ -155,12 +156,15 @@ void main() {
           final refillBuy = tester.widget<BuyButton>(inBadge('refillPremium', BuyButton));
           // The colour each text is drawn in, and what it is drawn on.
           final shown = <String, (Color, Color)>{
-            // Both ends of the card's gradient: the light one is the hard
-            // one in light mode, the dark one in dark mode.
-            for (final (i, end) in HeroButton.gradient(p, dark: dark).indexed) ...{
-              'hero title/gradient $i': (ink(find.text('Oyna')), end),
-              'hero subtitle/gradient $i': (ink(find.text('Yeni oyun')), end),
-            },
+            // The Play card (1.3) is a glossy green face: its words are
+            // outlined in ink, and an outlined glyph reads against its edge.
+            for (final word in ['Oyna', 'Yeni oyun'])
+              'hero $word/its outline': (
+                ink(find.text(word)),
+                tester
+                    .widget<OutlinedText>(find.ancestor(of: find.text(word), matching: find.byType(OutlinedText)))
+                    .stroke,
+              ),
             'AdBadge/surface': (badge('ad'), p.surface),
             'AdBadge on accent/accent': (badge('adOnAccent'), p.accent),
             'PremiumBadge/its fill': (badge('premium'), navy),

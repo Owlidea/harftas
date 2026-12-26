@@ -124,7 +124,7 @@ class _PremiumSheet extends StatelessWidget {
         Text(
           l.storeOwnedTitle,
           textAlign: TextAlign.center,
-          style: context.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800),
+          style: context.text.headlineSmall!,
         ),
         const SizedBox(height: Space.s1),
         Text(

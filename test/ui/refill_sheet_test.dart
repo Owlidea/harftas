@@ -5,10 +5,10 @@
 // ('+1 Çekiç' with the ad badge, or Premium's crown; the ad starts only on
 // that row's tap), the two packs and Premium. Whatever is taken or bought is
 // in the running game at once and stays after the next move. The stuck panel
-// itself never starts an ad; a Premium owner takes '+1' there at once. The
-// daily puzzle and the tutorial keep their own words.
-import 'dart:async';
-
+// (1.3) leads with Yenile: '+1 Yenile' with the ad badge starts an ad on its
+// own tap only and uses what it gives; the packs sit under it; a Premium
+// owner takes '+1' there at once. The daily puzzle and the tutorial keep
+// their own words.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harfblok/app/app.dart';
 import 'package:harfblok/app/app_model.dart';
@@ -25,6 +25,7 @@ import 'package:harfblok/ui/components/reward_badges.dart';
 import 'package:harfblok/ui/components/widgets.dart';
 import 'package:harfblok/ui/game/board_view.dart';
 import 'package:harfblok/ui/game/game_controller.dart';
+import 'package:harfblok/ui/game/stuck_panel.dart';
 import 'package:harfblok/ui/game/refill_sheet.dart';
 import 'package:harfblok/ui/screens/game_screen.dart';
 import 'package:harfblok/ui/theme/app_theme.dart';
@@ -321,6 +322,9 @@ void main() {
       m.dispose();
     });
 
+    /// A tile of the stuck panel, read as [name] with [n] left.
+    Finder tile(String name, int n, String desc) => find.bySemanticsLabel('${_l.a11yPowerup(name, n)}. $desc');
+
     testWidgets("stuck with 1 Joker and no Çekiç: '+ Çekiç' opens the sheet; after a pack it is still stuck, with 3", (
       tester,
     ) async {
@@ -332,21 +336,28 @@ void main() {
       final c = await play(tester, m.savedClassic!);
       expect(c.phase, UiPhase.stuck);
 
-      // Each row says what its power-up does; empty ones offer more. The
-      // panel shows no ad badge: it never starts an ad.
-      expect(_row('${_l.powerupJoker} · 1'), findsOneWidget);
-      expect(_row('+ $_hammer'), findsOneWidget);
-      expect(_row('+ ${_l.powerupRefresh}'), findsOneWidget);
-      for (final desc in [_l.powerupRefreshDesc, _l.powerupHammerDesc, _l.powerupJokerDesc]) {
-        expect(find.text(desc), findsOneWidget, reason: desc);
-      }
+      // Yenile leads, as none are left: '+1 Yenile' with the ad badge (its
+      // tap alone starts the ad) and the packs. The others are tiles; an
+      // empty one offers more. Nothing has started: no ad yet.
+      expect(find.byType(StuckPanel), findsOneWidget);
+      expect(find.text(_l.powerupRefreshDesc), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          '+1 ${_l.powerupRefresh}, ${_l.adA11y}. ${_l.refillFreeLeft(AdConfig.freePowerupsPerDay)}',
+        ),
+        findsOneWidget,
+      );
+      expect(find.byType(AdBadge), findsOneWidget);
+      expect(find.textContaining('₺19,99'), findsOneWidget, reason: 'the small pack, priced, on the panel');
+      expect(tile(_l.powerupJoker, 1, _l.powerupJokerDesc), findsOneWidget);
       expect(find.bySemanticsLabel('${_l.a11yPowerupEmpty(_hammer)} ${_l.powerupHammerDesc}'), findsOneWidget);
-      expect(find.byType(AdBadge), findsNothing);
       expect(find.widgetWithText(QuietButton, _l.endGame), findsOneWidget);
+      expect(ads.rewardedShown, 0);
 
-      await tap(tester, _row('+ $_hammer'));
+      await tap(tester, find.bySemanticsLabel('${_l.a11yPowerupEmpty(_hammer)} ${_l.powerupHammerDesc}'));
       expect(title, findsOneWidget);
       expect(_logged(analytics, AnalyticsEvent.offerOpened), [
+        {'entry': 'stuck_panel', 'type': 'refresh'},
         {'entry': 'stuck', 'type': 'hammer'},
       ]);
       expect(ads.rewardedShown, 0);
@@ -355,14 +366,47 @@ void main() {
       expect(title, findsNothing, reason: 'the sheet closed first');
       expect(c.phase, UiPhase.stuck, reason: 'a grant moves no tile');
       const n = AppInfo.powerupsSmallAmount;
-      expect(_row('$_hammer · $n'), findsOneWidget);
-      expect(_row('${_l.powerupJoker} · ${1 + n}'), findsOneWidget);
-      expect(_row('${_l.powerupRefresh} · $n'), findsOneWidget);
+      expect(tile(_hammer, n, _l.powerupHammerDesc), findsOneWidget);
+      expect(tile(_l.powerupJoker, 1 + n, _l.powerupJokerDesc), findsOneWidget);
+      expect(
+        find.bySemanticsLabel(
+          '${_l.stuckUse(_l.powerupRefresh)}. ${_l.a11yPowerup(_l.powerupRefresh, n)}',
+        ),
+        findsOneWidget,
+        reason: 'Yenile is owned now: one tap uses it',
+      );
+      expect(find.byType(AdBadge), findsNothing, reason: 'no offer for what the player has');
 
-      await tap(tester, _row('$_hammer · $n'));
+      await tap(tester, tile(_hammer, n, _l.powerupHammerDesc));
       expect(c.phase, UiPhase.pickHammerCell);
       expect(find.text(_l.hammerPickCell), findsOneWidget);
       expect(ads.rewardedShown, 0);
+
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      m.dispose();
+    });
+
+    testWidgets("stuck, a free player: '+1 Yenile' shows one ad on its tap, then the hand is renewed", (tester) async {
+      final semantics = tester.ensureSemantics();
+      final ads = FakeAdsService();
+      final m = await home(tester, ads: ads);
+      await m.saveGame(_stuckGame(m), null);
+      final c = await play(tester, m.savedClassic!);
+      final hand = c.state.handCounter;
+
+      await tap(
+        tester,
+        find.bySemanticsLabel(
+          '+1 ${_l.powerupRefresh}, ${_l.adA11y}. ${_l.refillFreeLeft(AdConfig.freePowerupsPerDay)}',
+        ),
+      );
+      expect(ads.rewardedShown, 1, reason: 'one ad, on that tap');
+      expect(c.state.actions.last, isA<RefreshAction>(), reason: 'used at once: the reason it was asked for');
+      expect(c.state.handCounter, greaterThan(hand));
+      expect(c.state.powerup(PowerupType.refresh), 0, reason: 'given, then used');
+      expect(m.freePowerupsLeft, AdConfig.freePowerupsPerDay - 1, reason: "one of today's");
+      expect(_toast(tester), (_l.earnedPowerup(_l.powerupRefresh), AppIconName.gift));
 
       expect(tester.takeException(), isNull);
       semantics.dispose();
@@ -378,31 +422,39 @@ void main() {
       await m.saveGame(_stuckGame(m), null);
       final c = await play(tester, m.savedClassic!);
 
-      expect(_badgeIn('+1 $_hammer', PremiumBadge), findsOneWidget);
-      expect(_badgeIn('+1 ${_l.powerupRefresh}', PremiumBadge), findsOneWidget);
+      // '+1 Yenile' with the crown leads; the empty Çekiç tile gives one too.
+      expect(find.byType(PremiumBadge), findsOneWidget);
       expect(find.byType(AdBadge), findsNothing);
-      expect(find.bySemanticsLabel('+1 $_hammer, ${_l.premiumA11y}. ${_l.powerupHammerDesc}'), findsOneWidget);
+      final hammer = find.bySemanticsLabel('+1 $_hammer, ${_l.premiumA11y}. ${_l.powerupHammerDesc}');
+      expect(hammer, findsOneWidget);
 
-      await tap(tester, _row('+1 $_hammer'));
+      await tap(tester, hammer);
       expect(title, findsNothing, reason: 'no sheet: it is given right here');
       expect(c.state.powerup(PowerupType.hammer), 1);
-      expect(c.phase, UiPhase.stuck);
-      expect(_row('$_hammer · 1'), findsOneWidget);
+      expect(c.phase, UiPhase.pickHammerCell, reason: 'and taken up at once, to pick its cell');
       expect(_toast(tester), (_l.earnedPowerup(_hammer), AppIconName.gift));
       expect(m.freePowerupsLeft, AdConfig.freePowerupsPerDay - 1);
       expect(ads.rewardedShown, 0);
 
-      // Today's used up: '+ Yenile' opens the sheet, with packs and no
-      // Premium offer.
+      expect(tester.takeException(), isNull);
+      semantics.dispose();
+      m.dispose();
+    });
+
+    testWidgets("a Premium owner with today's used up: the packs, and no '+1'", (tester) async {
+      final semantics = tester.ensureSemantics();
+      final ads = FakeAdsService(ready: false);
+      final m = await home(tester, ads: ads, owner: true);
       m.profile
         ..freePowerupDay = m.today.toString()
         ..freePowerupsUsed = AdConfig.freePowerupsPerDay;
-      unawaited(m.saveProfile());
-      await tester.pump();
-      expect(_row('+1 ${_l.powerupRefresh}'), findsNothing);
-      await tap(tester, _row('+ ${_l.powerupRefresh}'));
-      expect(find.text(_l.refillTitle(_l.powerupRefresh)), findsOneWidget);
-      expect(find.widgetWithText(BuyButton, '₺19,99'), findsOneWidget);
+      await m.saveGame(_stuckGame(m), null);
+      final c = await play(tester, m.savedClassic!);
+      expect(c.phase, UiPhase.stuck);
+
+      expect(find.text('+1 ${_l.powerupRefresh}'), findsNothing);
+      expect(find.byType(PremiumBadge), findsNothing);
+      expect(find.textContaining('₺19,99'), findsOneWidget);
       expect(find.text(_l.refillPremium(AdConfig.freePowerupsPerDay)), findsNothing);
       expect(ads.rewardedShown, 0);
 

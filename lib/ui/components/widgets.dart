@@ -13,6 +13,7 @@ import '../game/tile_renderer.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'game_look.dart';
 
 void tapFeedback(BuildContext context) {
   final app = AppScope.read(context);
@@ -45,38 +46,21 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticsLabel ?? label,
-      excludeSemantics: true,
-      child: _Pressable(
-        onTap: enabled
-            ? () {
-                tapFeedback(context);
-                onPressed!();
-              }
-            : null,
-        child: AnimatedOpacity(
-          duration: Motion.pick,
-          opacity: enabled ? 1 : 0.45,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 56),
-            padding: const EdgeInsets.symmetric(horizontal: Space.s6, vertical: Space.s3),
-            decoration: BoxDecoration(color: p.accent, borderRadius: BorderRadius.circular(Radii.lg)),
-            child: _ButtonContent(
-              label: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 18),
-              ),
-              icon: icon == null ? null : AppIcon(icon!, color: p.onAccent, size: 22),
-              trailing: trailing,
-            ),
-          ),
-        ),
+    return GlossyButton(
+      semanticsLabel: semanticsLabel ?? label,
+      radius: 20,
+      minHeight: 58,
+      onTap: enabled
+          ? () {
+              tapFeedback(context);
+              onPressed!();
+            }
+          : null,
+      child: _ButtonContent(
+        label: OutlinedText(label, size: 21, maxLines: 2),
+        icon: icon == null ? null : AppIcon(icon!, color: Colors.white, size: 22),
+        trailing: trailing,
       ),
     );
   }
@@ -105,38 +89,23 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
     final enabled = onPressed != null;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: semanticsLabel ?? label,
-      excludeSemantics: true,
-      child: _Pressable(
-        onTap: enabled
-            ? () {
-                tapFeedback(context);
-                onPressed!();
-              }
-            : null,
-        child: AnimatedOpacity(
-          duration: Motion.pick,
-          opacity: enabled ? 1 : 0.45,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: const EdgeInsets.symmetric(horizontal: Space.s5, vertical: Space.s3),
-            decoration: BoxDecoration(
-              color: p.surface,
-              borderRadius: BorderRadius.circular(Radii.lg),
-              border: Border.all(color: p.divider, width: 1.5),
-            ),
-            child: _ButtonContent(
-              label: Text(label, textAlign: TextAlign.center, style: context.text.labelLarge),
-              icon: icon == null ? null : AppIcon(icon!, color: p.ink, size: 20),
-              trailing: trailing,
-            ),
-          ),
-        ),
+    return GlossyButton(
+      semanticsLabel: semanticsLabel ?? label,
+      face: GameLook.parchment,
+      lip: const Color(0xFFC29A57),
+      radius: 20,
+      minHeight: 52,
+      onTap: enabled
+          ? () {
+              tapFeedback(context);
+              onPressed!();
+            }
+          : null,
+      child: _ButtonContent(
+        label: Text(label, textAlign: TextAlign.center, style: GameLook.display(18, color: GameLook.brownInk)),
+        icon: icon == null ? null : AppIcon(icon!, color: GameLook.brownInk, size: 20),
+        trailing: trailing,
       ),
     );
   }
@@ -185,13 +154,24 @@ class LabelWithTag extends StatelessWidget {
 
 /// 44x44 minimum icon button.
 class IconBtn extends StatelessWidget {
-  const IconBtn({super.key, required this.icon, required this.label, required this.onPressed, this.color, this.badge});
+  const IconBtn({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.color,
+    this.badge,
+    this.plate = false,
+  });
 
   final AppIconName icon;
   final String label;
   final VoidCallback? onPressed;
   final Color? color;
   final Widget? badge;
+
+  /// On a round gilt plate (top bars on the game ground).
+  final bool plate;
 
   @override
   Widget build(BuildContext context) {
@@ -215,7 +195,25 @@ class IconBtn extends StatelessWidget {
             alignment: Alignment.center,
             clipBehavior: Clip.none,
             children: [
-              AppIcon(icon, color: onPressed == null ? ink.withValues(alpha: 0.38) : ink, size: 24),
+              if (plate)
+                Container(
+                  width: Space.touch,
+                  height: Space.touch,
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [Color(0xFF1C7A71), Color(0xFF0B3D38)],
+                    ),
+                    border: Border.fromBorderSide(BorderSide(color: GameLook.gold, width: 2)),
+                    boxShadow: [
+                      BoxShadow(color: GameLook.ink, spreadRadius: 1.5),
+                      BoxShadow(color: Color(0x66000000), offset: Offset(0, 4), blurRadius: 6),
+                    ],
+                  ),
+                ),
+              AppIcon(icon, color: onPressed == null ? ink.withValues(alpha: 0.38) : ink, size: plate ? 22 : 24),
               if (badge != null) Positioned(right: 2, top: 2, child: badge!),
             ],
           ),
@@ -287,7 +285,8 @@ class AppScaffold extends StatelessWidget {
     );
     return Scaffold(
       backgroundColor: context.palette.background,
-      body: SafeArea(
+      body: GameBackdrop(
+        child: SafeArea(
         child: Column(
           children: [
             if (title != null || showBack)
@@ -296,17 +295,20 @@ class AppScaffold extends StatelessWidget {
                 child: Row(
                   children: [
                     if (showBack)
-                      IconBtn(icon: AppIconName.back, label: l.back, onPressed: () => Navigator.of(context).maybePop())
+                      IconBtn(
+                        icon: AppIconName.back,
+                        label: l.back,
+                        plate: true,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                      )
                     else
                       const SizedBox(width: Space.touch),
                     Expanded(
-                      child: Text(
-                        title ?? '',
-                        textAlign: TextAlign.center,
-                        style: context.text.headlineSmall,
-                        semanticsLabel: title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                      child: Semantics(
+                        header: true,
+                        label: title,
+                        excludeSemantics: true,
+                        child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(title ?? '', size: 28)),
                       ),
                     ),
                     if (actions.isEmpty) const SizedBox(width: Space.touch) else ...actions,
@@ -324,6 +326,7 @@ class AppScaffold extends StatelessWidget {
           ],
         ),
       ),
+      ),
     );
   }
 }
@@ -336,15 +339,7 @@ class Panel extends StatelessWidget {
   final Color? color;
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return Container(
-      width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(color: color ?? p.surface, borderRadius: BorderRadius.circular(Radii.lg)),
-      child: child,
-    );
-  }
+  Widget build(BuildContext context) => GiltPanel(padding: padding, fill: color, child: child);
 }
 
 /// Upper case by the rules of the UI language: Turkish maps i -> İ, English
@@ -376,7 +371,9 @@ class SectionHeader extends StatelessWidget {
       header: true,
       child: Text(
         upperUi(context, text),
-        style: context.text.bodySmall!.copyWith(letterSpacing: 1.2, fontWeight: FontWeight.w700),
+        style: GameLook.display(15, color: GameLook.goldPale, letterSpacing: 1.4).copyWith(
+          shadows: const [Shadow(color: GameLook.ink, offset: Offset(0, 1.5))],
+        ),
       ),
     ),
   );
@@ -420,8 +417,16 @@ class InfoChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1 + 2),
       decoration: BoxDecoration(
-        color: highlight ? p.accent : p.accentSoft,
+        gradient: highlight
+            ? const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [GameLook.goldPale, GameLook.gold, GameLook.goldDeep],
+              )
+            : null,
+        color: highlight ? null : const Color(0x59000000),
         borderRadius: BorderRadius.circular(Radii.pill),
+        border: Border.all(color: highlight ? GameLook.ink : GameLook.gold.withValues(alpha: 0.7), width: 1.5),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -623,16 +628,16 @@ Color powerupColor(BuildContext context, PowerupType type) =>
 /// sheet's amount), so each one keeps 4.5:1 there in every theme, and the
 /// three stay [powerupHueGap] apart in hue (test/ui/contrast_test.dart).
 Color powerupColorOf(Palette p, PowerupType type, {required bool dark}) {
-  final joker = dark ? const Color(0xFFB9A4F7) : const Color(0xFF6B4FC8);
+  final joker = dark ? const Color(0xFFC8B6FA) : const Color(0xFF6B4FC8);
   // Light: 5.5:1 on white (the old #B4690E was 4.2:1).
   final hammer = dark ? const Color(0xFFF2B35B) : const Color(0xFF9A5A0C);
   return switch (type) {
-    // The theme's accent, unless it is the hammer's amber or the joker's
-    // violet (Amber, Lavender): then the classic teal.
+    // The theme's accent, unless it is near the hammer's amber or the
+    // joker's violet (the game look's gold, Amber, Lavender): then teal.
     PowerupType.refresh =>
       hueGap(p.accent, hammer) >= powerupHueGap && hueGap(p.accent, joker) >= powerupHueGap
           ? p.accent
-          : (dark ? Palettes.dark : Palettes.light).accent,
+          : (dark ? const Color(0xFF6FE0D2) : Palettes.light.accent),
     PowerupType.joker => joker,
     PowerupType.hammer => hammer,
   };

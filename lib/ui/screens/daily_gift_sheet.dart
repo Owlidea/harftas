@@ -92,7 +92,7 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
         Text(
           l.giftTitle,
           textAlign: TextAlign.center,
-          style: context.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800),
+          style: context.text.headlineSmall!,
         ),
         const SizedBox(height: Space.s2),
         SizedBox(
@@ -131,7 +131,7 @@ class _DailyGiftSheetState extends State<_DailyGiftSheet> {
               l.giftGot(_count, powerupName(l, gift)),
               key: ValueKey(_count),
               textAlign: TextAlign.center,
-              style: context.text.titleLarge!.copyWith(fontWeight: FontWeight.w800, color: powerupColor(context, gift)),
+              style: context.text.titleLarge!.copyWith(color: powerupColor(context, gift)),
             ),
           ),
         // Premium doubled the box itself: said under the amount, with its badge.

@@ -174,7 +174,6 @@ class _LevelCard extends StatelessWidget {
                   style: context.text.titleLarge!.copyWith(
                     color: p.tileInk,
                     fontSize: 26,
-                    fontWeight: FontWeight.w800,
                     height: 1,
                   ),
                 ),
@@ -184,7 +183,7 @@ class _LevelCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l.levelN(level), style: context.text.titleLarge!.copyWith(fontWeight: FontWeight.w800)),
+                    Text(l.levelN(level), style: context.text.titleLarge!),
                     const SizedBox(height: 2),
                     Text(l.xpToNext(needed - into), style: context.text.bodySmall!.copyWith(color: p.inkMuted)),
                   ],

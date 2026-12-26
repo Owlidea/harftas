@@ -4,7 +4,6 @@ import 'package:material_ui/material_ui.dart';
 
 import '../config/app_info.dart';
 import '../l10n/app_localizations.dart';
-import '../progress/profile.dart';
 import '../ui/screens/home_screen.dart';
 import '../ui/theme/app_theme.dart';
 import '../ui/theme/tokens.dart';
@@ -56,11 +55,8 @@ class HarfBlokApp extends StatelessWidget {
             localizationsDelegates: const [L10n.delegate, ...GlobalMaterialLocalizations.delegates],
             theme: build(Brightness.light),
             darkTheme: build(Brightness.dark),
-            themeMode: switch (s.themeMode) {
-              AppThemeMode.system => ThemeMode.system,
-              AppThemeMode.light => ThemeMode.light,
-              AppThemeMode.dark => ThemeMode.dark,
-            },
+            // Game look prototype: always the emerald palette.
+            themeMode: ThemeMode.dark,
             // Respect system text size, within a range the layout supports.
             builder: (context, child) {
               final mq = MediaQuery.of(context);

@@ -73,6 +73,14 @@ class L10nEn extends L10n {
   String get best => 'Best';
 
   @override
+  String get lastWordLabel => 'Last word';
+
+  @override
+  String a11yLastWord(String word, int points) {
+    return 'Last word: $word, +$points';
+  }
+
+  @override
   String streakMultiplier(String mult) {
     return 'Streak ×$mult';
   }
@@ -123,6 +131,29 @@ class L10nEn extends L10n {
 
   @override
   String get stuckBody => 'Use a power-up to keep going.';
+
+  @override
+  String stuckStakeNew(int score) {
+    return 'Your new record is at stake: $score';
+  }
+
+  @override
+  String stuckStakeScore(int score) {
+    return '$score points at stake';
+  }
+
+  @override
+  String stuckUse(String name) {
+    return 'Use $name';
+  }
+
+  @override
+  String get stuckOr => 'or';
+
+  @override
+  String stuckScoreLine(int score, int best) {
+    return 'Score $score / Best $best';
+  }
 
   @override
   String get endGame => 'End game';

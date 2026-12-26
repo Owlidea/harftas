@@ -134,8 +134,14 @@ class _BoardPainter extends CustomPainter {
     for (var i = 0; i < 64; i++) {
       final rect = g.cellRectIndex(i);
       // On a textured surface the wells let the grain show through.
-      _paint.color = textured ? p.cellEmpty.withValues(alpha: 0.7) : p.cellEmpty;
+      // A recessed well: a dark band along its top edge.
+      _paint.color = const Color(0x8C000000);
       canvas.drawRRect(RRect.fromRectAndRadius(rect, cellRadius), _paint);
+      _paint.color = textured ? p.cellEmpty.withValues(alpha: 0.7) : p.cellEmpty;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(Rect.fromLTRB(rect.left, rect.top + g.cell * 0.05, rect.right, rect.bottom), cellRadius),
+        _paint,
+      );
     }
     final grid = c.displayGrid;
     // Landing ring: a soft outline squeezed out from under a freshly placed tile.

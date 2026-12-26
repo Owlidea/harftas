@@ -213,6 +213,18 @@ abstract class L10n {
   /// **'En iyi'**
   String get best;
 
+  /// Last word shown beside the power-ups: the longest word the last word-building move popped.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son kelime'**
+  String get lastWordLabel;
+
+  /// No description provided for @a11yLastWord.
+  ///
+  /// In tr, this message translates to:
+  /// **'Son kelime: {word}, +{points}'**
+  String a11yLastWord(String word, int points);
+
   /// No description provided for @streakMultiplier.
   ///
   /// In tr, this message translates to:
@@ -308,6 +320,36 @@ abstract class L10n {
   /// In tr, this message translates to:
   /// **'Bir güçlendirici kullanarak devam edebilirsin.'**
   String get stuckBody;
+
+  /// Stuck screen: the player is past their record; ending now keeps it but the run is at stake.
+  ///
+  /// In tr, this message translates to:
+  /// **'Yeni rekorun tehlikede: {score} puan'**
+  String stuckStakeNew(int score);
+
+  /// No description provided for @stuckStakeScore.
+  ///
+  /// In tr, this message translates to:
+  /// **'{score} puanın tehlikede'**
+  String stuckStakeScore(int score);
+
+  /// Stuck screen main button: use the named power-up now.
+  ///
+  /// In tr, this message translates to:
+  /// **'{name} kullan'**
+  String stuckUse(String name);
+
+  /// Stuck screen: separates the main rescue from the other power-ups.
+  ///
+  /// In tr, this message translates to:
+  /// **'ya da'**
+  String get stuckOr;
+
+  /// No description provided for @stuckScoreLine.
+  ///
+  /// In tr, this message translates to:
+  /// **'Skor {score} / Rekor {best}'**
+  String stuckScoreLine(int score, int best);
 
   /// No description provided for @endGame.
   ///

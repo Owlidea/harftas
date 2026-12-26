@@ -9,6 +9,7 @@ import '../../core/core.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ads_service.dart';
 import '../../services/analytics.dart';
+import '../components/game_look.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
 import '../components/packs.dart';
@@ -262,7 +263,7 @@ class _Header extends StatelessWidget {
           child: Text(
             t == null ? l.packsTitle : l.refillTitle(powerupName(l, t)),
             textAlign: TextAlign.center,
-            style: context.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+            style: context.text.headlineSmall!.copyWith(letterSpacing: -0.3),
           ),
         ),
         if (t != null) ...[
@@ -431,7 +432,7 @@ class PowerupRow extends StatelessWidget {
           color: p.surface,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(Radii.lg),
-            side: BorderSide(color: p.divider, width: 1.5),
+            side: BorderSide(color: GameLook.gold.withValues(alpha: 0.7), width: 2),
           ),
           child: InkWell(
             borderRadius: BorderRadius.circular(Radii.lg),

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/app_model.dart';
 import '../../config/asset_paths.dart';
 import '../../l10n/app_localizations.dart';
+import '../components/game_look.dart';
 import '../components/app_icon.dart';
 import '../../core/config/balance_config.dart';
 import '../../progress/calendar.dart';
@@ -210,6 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: p.background,
       body: Stack(
         children: [
+          const Positioned.fill(child: GameBackdrop()),
           const Positioned.fill(child: _HomeBackground()),
           SafeArea(
             child: Center(
@@ -265,7 +267,10 @@ class _HomeScreenState extends State<HomeScreen> {
                             Text(
                               l.homeTagline,
                               textAlign: TextAlign.center,
-                              style: context.text.bodyLarge!.copyWith(color: p.inkMuted, letterSpacing: 0.2),
+                              textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+                              style: GameLook.display(18, color: GameLook.goldPale, letterSpacing: 0.3).copyWith(
+                                shadows: const [Shadow(color: GameLook.ink, offset: Offset(0, 2), blurRadius: 2)],
+                              ),
                             ),
                             const SizedBox(height: Space.s4),
                             if (app.profileLoaded)
@@ -449,7 +454,7 @@ class _BackgroundPainter extends CustomPainter {
         canvas,
         Rect.fromCenter(center: Offset.zero, width: s, height: s),
         letter: letter,
-        opacity: dark ? 0.10 : 0.16,
+        opacity: 0.28,
       );
       canvas.restore();
     }
@@ -467,7 +472,7 @@ class _RoundIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    return IconBtn(icon: icon, label: label, onPressed: onTap, color: p.ink);
+    return IconBtn(icon: icon, label: label, onPressed: onTap, color: p.ink, plate: true);
   }
 }
 
@@ -496,47 +501,51 @@ class _DailyCard extends StatelessWidget {
       button: true,
       label: '${l.daily}. $subtitle',
       excludeSemantics: true,
-      child: Material(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        child: InkWell(
+      child: DecoratedBox(
+        decoration: GiltPanel.decoration(radius: Radii.xl),
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.xl),
-          onTap: () {
-            tapFeedback(context);
-            onTap();
-          },
-          child: Container(
-            padding: const EdgeInsets.all(Space.s3),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(Radii.xl),
-              border: Border.all(color: p.divider),
-            ),
-            child: Row(
-              children: [
-                CalendarLeaf(day: day),
-                const SizedBox(width: Space.s3),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // One line: with large text beside the streak chip a long
-                      // name (Günlük Bulmaca) shrinks a little instead of wrapping.
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(l.daily, maxLines: 1, style: context.text.headlineSmall!.copyWith(fontSize: 18)),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(subtitle, style: context.text.bodySmall),
-                    ],
+          child: InkWell(
+            borderRadius: BorderRadius.circular(Radii.xl),
+            onTap: () {
+              tapFeedback(context);
+              onTap();
+            },
+            child: Container(
+              padding: const EdgeInsets.all(Space.s3),
+              child: Row(
+                children: [
+                  CalendarLeaf(day: day),
+                  const SizedBox(width: Space.s3),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        // One line: with large text beside the streak chip a long
+                        // name (Günlük Bulmaca) shrinks a little instead of wrapping.
+                        FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            l.daily,
+                            maxLines: 1,
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.15),
+                            style: GameLook.display(21, color: p.ink),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(subtitle, style: context.text.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
-                if (done)
-                  AppIcon(AppIconName.check, size: 24, color: p.accent)
-                else if (streak > 0)
-                  InfoChip(icon: AppIconName.streak, text: '$streak', highlight: atRisk)
-                else
-                  Transform.flip(flipX: true, child: AppIcon(AppIconName.back, color: p.inkMuted, size: 20)),
-              ],
+                  if (done)
+                    AppIcon(AppIconName.check, size: 24, color: p.accent)
+                  else if (streak > 0)
+                    InfoChip(icon: AppIconName.streak, text: '$streak', highlight: atRisk)
+                  else
+                    Transform.flip(flipX: true, child: AppIcon(AppIconName.back, color: p.inkMuted, size: 20)),
+                ],
+              ),
             ),
           ),
         ),
@@ -554,11 +563,7 @@ class _BottomNav extends StatelessWidget {
     final p = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: Space.s1),
-      decoration: BoxDecoration(
-        color: p.surface,
-        borderRadius: BorderRadius.circular(Radii.xl),
-        border: Border.all(color: p.divider),
-      ),
+      decoration: GiltPanel.decoration(radius: Radii.xl, fill: const Color(0xFF0B3F3A)),
       child: Row(
         children: [
           for (final (icon, label, onTap) in items)
@@ -577,7 +582,7 @@ class _BottomNav extends StatelessWidget {
                     padding: const EdgeInsets.symmetric(vertical: Space.s2),
                     child: Column(
                       children: [
-                        AppIcon(icon, color: p.ink, size: 24),
+                        AppIcon(icon, color: GameLook.goldPale, size: 26),
                         const SizedBox(height: 4),
                         // One line; long translations (Einstellungen) shrink a little.
                         FittedBox(
@@ -585,7 +590,8 @@ class _BottomNav extends StatelessWidget {
                           child: Text(
                             label,
                             maxLines: 1,
-                            style: context.text.bodySmall!.copyWith(color: p.ink, fontWeight: FontWeight.w600),
+                            textScaler: MediaQuery.textScalerOf(context).clamp(maxScaleFactor: 1.2),
+                            style: GameLook.display(14, color: p.ink),
                           ),
                         ),
                       ],

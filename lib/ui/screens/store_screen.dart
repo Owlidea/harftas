@@ -8,6 +8,7 @@ import '../../config/asset_paths.dart';
 import '../../core/model/game_state.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/ads_service.dart';
+import '../components/game_look.dart';
 import '../components/app_icon.dart';
 import '../components/overlays.dart';
 import '../components/packs.dart';
@@ -181,12 +182,14 @@ class _MobileOnlyNote extends StatelessWidget {
   }
 }
 
-/// Flat surface with a hairline border (no shadow).
-BoxDecoration _flat(Palette p, {Color? border, double width = 1, Color? color}) => BoxDecoration(
-  color: color ?? p.surface,
-  borderRadius: BorderRadius.circular(Radii.xl),
-  border: Border.all(color: border ?? p.divider, width: width),
-);
+/// A store card: the game's gilt panel, or a plain surface with [border].
+BoxDecoration _flat(Palette p, {Color? border, double width = 1, Color? color}) => border == null
+    ? GiltPanel.decoration(radius: Radii.xl, fill: color)
+    : BoxDecoration(
+        color: color ?? p.surface,
+        borderRadius: BorderRadius.circular(Radii.xl),
+        border: Border.all(color: border, width: width),
+      );
 
 /// What the player has: each power-up's 3D artwork, its name, what it does
 /// and how many. A count that changes (a purchase, a free one) pops in.
@@ -296,7 +299,7 @@ class _PremiumCard extends StatelessWidget {
             colors: [PremiumColors.navy, PremiumColors.navyDeep],
           ),
           borderRadius: BorderRadius.circular(Radii.xl),
-          border: Border.all(color: PremiumColors.gold.withValues(alpha: 0.45)),
+          border: Border.all(color: PremiumColors.gold, width: 2.2),
         ),
         child: Stack(
           children: [

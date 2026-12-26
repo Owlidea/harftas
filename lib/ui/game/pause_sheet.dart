@@ -7,6 +7,7 @@ import '../../config/asset_paths.dart';
 import '../../core/core.dart';
 import '../../l10n/app_localizations.dart';
 import '../components/app_icon.dart';
+import '../components/game_look.dart';
 import '../components/overlays.dart';
 import '../components/widgets.dart';
 import '../theme/app_theme.dart';
@@ -143,7 +144,7 @@ class _Header extends StatelessWidget {
         Text(
           title,
           textAlign: TextAlign.center,
-          style: context.text.headlineSmall!.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.3),
+          style: context.text.headlineSmall!.copyWith(letterSpacing: -0.3),
         ),
       ],
     );
@@ -179,7 +180,6 @@ class _StatsCard extends StatelessWidget {
                       Text(
                         '${items[i].$2}',
                         style: context.text.headlineSmall!.copyWith(
-                          fontWeight: FontWeight.w800,
                           color: i == 0 ? p.accent : p.ink,
                           fontFeatures: const [FontFeature.tabularFigures()],
                         ),
@@ -210,38 +210,24 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    return Semantics(
-      button: true,
-      label: label,
-      excludeSemantics: true,
-      child: _Press(
-        onTap: () {
-          tapFeedback(context);
-          onTap();
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: Space.s3),
-          decoration: BoxDecoration(
-            color: p.surfaceAlt,
-            borderRadius: BorderRadius.circular(Radii.lg),
-            border: Border.all(color: p.divider),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AppIcon(icon, size: 20, color: p.ink),
-              const SizedBox(height: Space.s1 + 2),
-              Text(
-                label,
-                textAlign: TextAlign.center,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: context.text.labelLarge,
-              ),
-            ],
-          ),
-        ),
+    return GlossyButton(
+      face: GameLook.teal,
+      lip: GameLook.tealLip,
+      radius: Radii.lg + 2,
+      minHeight: 64,
+      semanticsLabel: label,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: Space.s2),
+      onTap: () {
+        tapFeedback(context);
+        onTap();
+      },
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          AppIcon(icon, size: 20, color: Colors.white),
+          const SizedBox(height: Space.s1),
+          FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(label, size: 17)),
+        ],
       ),
     );
   }
