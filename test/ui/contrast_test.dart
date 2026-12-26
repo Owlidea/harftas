@@ -105,10 +105,9 @@ void main() {
                 child: Column(
                   children: [
                     HeroButton(title: 'Oyna', subtitle: 'Yeni oyun', onTap: () {}),
-                    // Unfilled: on a surface (sheets, outlined buttons) or on
-                    // an accent fill (the shop's CTA pill).
+                    // The ad medal on a surface, and on a coloured game button.
                     const AdBadge(key: ValueKey('ad')),
-                    const AdBadge(key: ValueKey('adOnAccent'), onAccent: true),
+                    const AdBadge(key: ValueKey('adOnButton'), onButton: true),
                     const PremiumBadge(key: ValueKey('premium')),
                     // Premium's perks, on: a check in a gold disc, on the
                     // app's surface (the Premium sheet) and on the navy card.
@@ -165,8 +164,6 @@ void main() {
                     .widget<OutlinedText>(find.ancestor(of: find.text(word), matching: find.byType(OutlinedText)))
                     .stroke,
               ),
-            'AdBadge/surface': (badge('ad'), p.surface),
-            'AdBadge on accent/accent': (badge('adOnAccent'), p.accent),
             'PremiumBadge/its fill': (badge('premium'), navy),
             for (final (i, end) in refillNavy.indexed) 'refill Premium line/navy $i': (refillLine, end),
             'refill Premium price/its button': (refillBuy.ink, refillBuy.color),
@@ -177,6 +174,14 @@ void main() {
           // Crowns and check marks carry no text of their own: 3:1 (WCAG
           // 1.4.11). The light gold is too weak for small text.
           expect(contrast(gold, p.surface), greaterThanOrEqualTo(3), reason: '$at gold mark/surface');
+          // The ad medal has no words (1.3): its play mark on the disc it
+          // is drawn on.
+          for (final key in ['ad', 'adOnButton']) {
+            final medal = tester.widget<AdBadge>(find.byKey(ValueKey(key)));
+            final disc = (tester.widget<Container>(inBadge(key, Container)).decoration! as BoxDecoration).color!;
+            expect(disc, medal.disc);
+            expect(contrast(medal.mark, disc), greaterThanOrEqualTo(3), reason: '$at $key mark/disc');
+          }
           for (final key in ['perks', 'perksOnNavy']) {
             final (check, disc) = perkMark(key);
             expect(

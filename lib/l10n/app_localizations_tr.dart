@@ -147,14 +147,6 @@ class L10nTr extends L10n {
   }
 
   @override
-  String get stuckOr => 'ya da';
-
-  @override
-  String stuckScoreLine(int score, int best) {
-    return 'Skor $score / Rekor $best';
-  }
-
-  @override
   String get endGame => 'Oyunu bitir';
 
   @override

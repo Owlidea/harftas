@@ -22,17 +22,16 @@ import 'game_controller.dart';
 import 'refill_sheet.dart';
 
 /// No piece fits, but a power-up can help (spec 14): the game's hardest
-/// moment, so everything that can save the run is right here, one tap
-/// away (1.3, after Passenger Pop's "one more chance").
+/// moment, so the way out is right here, one tap away (1.3, after Passenger
+/// Pop's "one more chance"). One clear order, top to bottom:
 ///
-/// - A red ribbon says what happened; a pill says what is at stake (the
-///   record within reach, or the new record the run is carrying).
-/// - The rescue: Yenile, the surest way out, large on golden rays. One the
-///   player has is used with one tap. With none left, "+1 Yenile" with the
-///   ad badge starts an opt-in ad on that tap only (at once with Premium's
-///   crown) and uses the power-up it gives; the two packs sit under it.
-/// - "or" the other two power-ups, used from here; an empty one opens the
-///   refill sheet, as its slot does.
+/// - A red ribbon says what happened; one line says what is at stake.
+/// - The rescue: Yenile, the surest way out, on a parchment card.
+/// - One main button: use it (owned), or "+1" with the ad medal (an opt-in
+///   ad on that tap only; at once with Premium's crown), used as soon as it
+///   is given. Under it, one pack with its price.
+/// - The other two power-ups as small pills; an empty one opens the refill
+///   sheet, as its slot does.
 /// - "Oyunu bitir" ends the game; nothing here ever opens by itself.
 class StuckPanel extends StatefulWidget {
   const StuckPanel({super.key, required this.controller, required this.host});
@@ -56,7 +55,7 @@ class _StuckPanelState extends State<StuckPanel> {
   void initState() {
     super.initState();
     final app = AppScope.read(context);
-    // Fresh prices for the packs; the ones fetched before show meanwhile.
+    // Fresh prices for the pack; the ones fetched before show meanwhile.
     if (app.services.purchases.supported) unawaited(app.refreshProducts());
     final hero = _heroOf(app, c.state);
     if (c.state.powerup(hero) == 0) {
@@ -73,6 +72,15 @@ class _StuckPanelState extends State<StuckPanel> {
       return PowerupType.refresh;
     }
     return order.firstWhere((t) => s.powerup(t) > 0, orElse: () => PowerupType.refresh);
+  }
+
+  /// The pack the panel offers: the small one (the easier yes in a hard
+  /// moment), or the large one when only that is on sale.
+  static String? _packOf(AppModel app) {
+    for (final id in const [AppInfo.productPowerupsSmall, AppInfo.productPowerupsLarge]) {
+      if (PackRow.offered(app, id)) return id;
+    }
+    return null;
   }
 
   void _toast(String text, AppIconName icon) {
@@ -105,10 +113,10 @@ class _StuckPanelState extends State<StuckPanel> {
     }
   }
 
-  /// The other power-ups' tiles: one owned is used; an empty one is given
+  /// The other power-ups' pills: one owned is used; an empty one is given
   /// at once to a Premium owner with free ones left, or opens the refill
   /// sheet (the controller asks the screen, as for an empty slot).
-  VoidCallback? _tileTap(AppModel app, PowerupType t) {
+  VoidCallback? _otherTap(AppModel app, PowerupType t) {
     if (c.state.powerup(t) > 0) return () => c.tapPowerup(t);
     if (app.profile.adsRemoved && app.freePowerupOffered(inGame: true)) return () => unawaited(_claim(t));
     if (refillOffered(app, type: t)) return () => c.tapPowerup(t);
@@ -136,37 +144,25 @@ class _StuckPanelState extends State<StuckPanel> {
         : l.stuckStakeNew(s.score);
 
     final free = heroCount == 0 && app.freePowerupOffered(inGame: true);
-    final packs = heroCount == 0 && app.services.purchases.supported && PackRow.hasPacks(app);
+    final pack = heroCount == 0 && app.services.purchases.supported ? _packOf(app) : null;
 
     final content = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        RibbonBanner(l.stuckTitle, size: 30),
+        RibbonBanner(l.stuckTitle, size: 28),
         const SizedBox(height: Space.s2),
-        _StakePill(stake),
-        const SizedBox(height: Space.s3),
-        _HeroCard(type: hero, count: heroCount, name: heroName, description: powerupDescription(l, hero)),
-        if (best > 0 && s.score < best) ...[const SizedBox(height: Space.s3), _RecordBar(score: s.score, best: best)],
-        const SizedBox(height: Space.s4),
+        _Stake(stake),
+        const SizedBox(height: Space.s5),
+        _HeroCard(type: hero, name: heroName, description: powerupDescription(l, hero)),
+        const SizedBox(height: Space.s5),
         if (heroCount > 0)
           GlossyButton(
-            minHeight: 66,
+            minHeight: 64,
             radius: 22,
             shine: true,
             semanticsLabel: '${l.stuckUse(heroName)}. ${l.a11yPowerup(heroName, heroCount)}',
             onTap: () => c.tapPowerup(hero),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                PowerupArt(hero, size: 34),
-                const SizedBox(width: Space.s2),
-                Flexible(
-                  child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(l.stuckUse(heroName), size: 24)),
-                ),
-                const SizedBox(width: Space.s2),
-                CountBadge('×$heroCount', color: GameLook.ink.withValues(alpha: 0.55), size: 30),
-              ],
-            ),
+            child: _ButtonWords(type: hero, text: l.stuckUse(heroName)),
           )
         else if (free)
           _FreeButton(
@@ -175,27 +171,27 @@ class _StuckPanelState extends State<StuckPanel> {
             busy: _claiming,
             onTap: app.purchasing != null ? null : () => unawaited(_claim(hero)),
           ),
-        if (packs) ...[SizedBox(height: free ? Space.s3 : 0), _PackStrip(host: widget.host, enabled: !_claiming)],
-        const SizedBox(height: Space.s4),
-        _OrDivider(l.stuckOr),
-        const SizedBox(height: Space.s3),
+        if (pack != null) ...[
+          SizedBox(height: free ? Space.s3 : 0),
+          _PackButton(id: pack, host: widget.host, enabled: !_claiming),
+        ],
+        const SizedBox(height: Space.s5),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             for (final (i, t) in others.indexed) ...[
               if (i > 0) const SizedBox(width: Space.s3),
               Expanded(
-                child: _PowerupTile(
+                child: _OtherPill(
                   type: t,
                   count: s.powerup(t),
                   premiumFree: s.powerup(t) == 0 && app.profile.adsRemoved && app.freePowerupOffered(inGame: true),
-                  onTap: _claiming ? null : _tileTap(app, t),
+                  onTap: _claiming ? null : _otherTap(app, t),
                 ),
               ),
             ],
           ],
         ),
-        const SizedBox(height: Space.s2),
+        const SizedBox(height: Space.s3),
         QuietButton(label: l.endGame, onPressed: c.endGame),
       ],
     );
@@ -210,14 +206,14 @@ class _StuckPanelState extends State<StuckPanel> {
             Positioned.fill(
               child: ClipRect(
                 child: BackdropFilter(
-                  filter: ImageFilter.blur(sigmaX: 6 * t, sigmaY: 6 * t),
-                  child: ColoredBox(color: GameLook.emeraldDeep.withValues(alpha: 0.74 * t)),
+                  filter: ImageFilter.blur(sigmaX: 8 * t, sigmaY: 8 * t),
+                  child: ColoredBox(color: GameLook.emeraldDeep.withValues(alpha: 0.82 * t)),
                 ),
               ),
             ),
             Opacity(
               opacity: t,
-              child: Transform.scale(scale: context.reduceMotion ? 1 : 0.94 + 0.06 * t, child: child),
+              child: Transform.scale(scale: context.reduceMotion ? 1 : 0.96 + 0.04 * t, child: child),
             ),
           ],
         ),
@@ -229,7 +225,7 @@ class _StuckPanelState extends State<StuckPanel> {
                 constraints: BoxConstraints(minHeight: box.maxHeight),
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: Space.maxContentWidth),
+                    constraints: const BoxConstraints(maxWidth: 400),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(horizontal: Space.s5, vertical: Space.s4),
                       child: content,
@@ -245,50 +241,41 @@ class _StuckPanelState extends State<StuckPanel> {
   }
 }
 
-/// What ending now would cost: a dark capsule with a flame and gold rim.
-class _StakePill extends StatelessWidget {
-  const _StakePill(this.text);
+/// What ending now would cost, in one quiet gold line with a flame.
+class _Stake extends StatelessWidget {
+  const _Stake(this.text);
   final String text;
 
   @override
-  Widget build(BuildContext context) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
-    decoration: BoxDecoration(
-      color: const Color(0x80000000),
-      borderRadius: BorderRadius.circular(Radii.pill),
-      border: Border.all(color: GameLook.gold.withValues(alpha: 0.75), width: 1.6),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const AppIcon(AppIconName.streak, size: 18, color: Color(0xFFFF9F43)),
-        const SizedBox(width: Space.s2),
-        Flexible(
-          child: Text(
-            text,
-            textAlign: TextAlign.center,
-            style: GameLook.display(16, color: GameLook.goldPale),
-          ),
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const AppIcon(AppIconName.streak, size: 18, color: Color(0xFFFF9F43)),
+      const SizedBox(width: Space.s2),
+      Flexible(
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: GameLook.display(17, color: GameLook.goldPale),
         ),
-      ],
-    ),
+      ),
+    ],
   );
 }
 
-/// The rescue, large: the power-up's 3D art on a gilt parchment card over
-/// slowly turning rays, how many are left, its name and what it does.
+/// The rescue: the power-up's 3D art on a gilt parchment card, its name and
+/// what it does.
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.type, required this.count, required this.name, required this.description});
+  const _HeroCard({required this.type, required this.name, required this.description});
   final PowerupType type;
-  final int count;
   final String name;
   final String description;
 
   @override
   Widget build(BuildContext context) {
     final card = Container(
-      width: 132,
-      height: 132,
+      width: 120,
+      height: 120,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
@@ -299,108 +286,62 @@ class _HeroCard extends StatelessWidget {
         border: Border.all(color: GameLook.gold, width: 3),
         boxShadow: const [
           BoxShadow(color: GameLook.ink, spreadRadius: 2.4),
-          BoxShadow(color: Color(0x80000000), offset: Offset(0, 10), blurRadius: 16),
+          BoxShadow(color: Color(0x66000000), offset: Offset(0, 10), blurRadius: 18),
         ],
       ),
       alignment: Alignment.center,
-      child: PowerupArt(type, size: 92),
+      child: PowerupArt(type, size: 84),
     );
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        SizedBox(
-          width: 320,
-          height: 172,
-          child: Stack(
-            alignment: Alignment.center,
-            clipBehavior: Clip.none,
-            children: [
-              const Positioned.fill(child: SunburstRays()),
-              context.reduceMotion
-                  ? card
-                  : TweenAnimationBuilder<double>(
-                      tween: Tween(begin: 0.7, end: 1),
-                      duration: const Duration(milliseconds: 520),
-                      curve: Curves.easeOutBack,
-                      builder: (_, k, child) => Transform.scale(scale: k, child: child),
-                      child: card,
-                    ),
-              Positioned(
-                right: 84,
-                top: 10,
-                child: CountBadge(
-                  count > 0 ? '×$count' : '0',
-                  color: count > 0 ? GameLook.red : const Color(0xFF3B4A47),
-                  size: 34,
-                ),
-              ),
-            ],
+        if (context.reduceMotion)
+          card
+        else
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0.8, end: 1),
+            duration: const Duration(milliseconds: 480),
+            curve: Curves.easeOutBack,
+            builder: (_, k, child) => Transform.scale(scale: k, child: child),
+            child: card,
           ),
-        ),
+        const SizedBox(height: Space.s4),
         OutlinedText(name, size: 26),
         const SizedBox(height: 2),
         Text(
           description,
           textAlign: TextAlign.center,
-          style: context.text.bodyMedium!.copyWith(color: Colors.white.withValues(alpha: 0.85)),
+          style: context.text.bodyMedium!.copyWith(color: Colors.white.withValues(alpha: 0.8)),
         ),
       ],
     );
   }
 }
 
-/// How close the record is: "Skor 33 / Rekor 45" over a gold bar.
-class _RecordBar extends StatelessWidget {
-  const _RecordBar({required this.score, required this.best});
-  final int score;
-  final int best;
+/// A main button's words: the power-up's art and an outlined label, and
+/// what follows the label ([trailing], e.g. the ad medal).
+class _ButtonWords extends StatelessWidget {
+  const _ButtonWords({required this.type, required this.text, this.trailing});
+  final PowerupType type;
+  final String text;
+  final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) {
-    final f = (score / best).clamp(0.04, 1.0);
-    return Semantics(
-      container: true,
-      child: Column(
-        children: [
-          Text(L10n.of(context).stuckScoreLine(score, best), style: GameLook.display(14, color: GameLook.goldPale)),
-          const SizedBox(height: Space.s1),
-          ExcludeSemantics(
-            child: Container(
-              height: 16,
-              constraints: const BoxConstraints(maxWidth: 300),
-              padding: const EdgeInsets.all(2.5),
-              decoration: BoxDecoration(
-                color: const Color(0x73000000),
-                borderRadius: BorderRadius.circular(Radii.pill),
-                border: Border.all(color: GameLook.ink, width: 1.6),
-              ),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: FractionallySizedBox(
-                  widthFactor: f,
-                  heightFactor: 1,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [GameLook.goldPale, GameLook.gold, GameLook.goldDeep],
-                      ),
-                      borderRadius: BorderRadius.circular(Radii.pill),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ],
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      PowerupArt(type, size: 32),
+      const SizedBox(width: Space.s2),
+      Flexible(
+        child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(text, size: 24)),
       ),
-    );
-  }
+      if (trailing != null) ...[const SizedBox(width: Space.s2), trailing!],
+    ],
+  );
 }
 
-/// "+1 Yenile" with its badge: a red glossy button that starts an opt-in ad
-/// on its own tap (gold, with the crown and no ad, for a Premium owner),
+/// "+1 Yenile" with the ad medal: a red glossy button that starts an opt-in
+/// ad on its own tap (gold, with the crown and no ad, for a Premium owner),
 /// and how many of today's free power-ups are [left].
 class _FreeButton extends StatelessWidget {
   const _FreeButton({required this.type, required this.left, required this.busy, required this.onTap});
@@ -418,7 +359,7 @@ class _FreeButton extends StatelessWidget {
     return GlossyButton(
       face: owner ? GameLook.gold : GameLook.red,
       lip: owner ? GameLook.goldDeep : GameLook.redLip,
-      minHeight: 70,
+      minHeight: 68,
       radius: 22,
       shine: !busy,
       semanticsLabel: '${rewardSemantics(l, app, title)}. ${l.refillFreeLeft(left)}',
@@ -428,23 +369,16 @@ class _FreeButton extends StatelessWidget {
           : Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    PowerupArt(type, size: 30),
-                    const SizedBox(width: Space.s2),
-                    Flexible(
-                      child: FittedBox(fit: BoxFit.scaleDown, child: OutlinedText(title, size: 24)),
-                    ),
-                    const SizedBox(width: Space.s2),
-                    rewardTag(app, ink: Colors.white),
-                  ],
+                _ButtonWords(
+                  type: type,
+                  text: title,
+                  trailing: rewardTag(app, ink: Colors.white),
                 ),
                 const SizedBox(height: 2),
                 Text(
                   l.refillFreeLeft(left),
                   style: context.text.bodySmall!.copyWith(
-                    color: Colors.white.withValues(alpha: 0.92),
+                    color: Colors.white.withValues(alpha: 0.9),
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -454,11 +388,11 @@ class _FreeButton extends StatelessWidget {
   }
 }
 
-/// The two packs as slim glossy buttons: the three power-ups, how many of
-/// each, and the store's price; the large one tagged when it is truly the
-/// better buy ([PackValue.largeIsBetter]).
-class _PackStrip extends StatelessWidget {
-  const _PackStrip({required this.host, required this.enabled});
+/// One pack, plainly: the three power-ups, how many in all, and the store's
+/// price, on a teal glossy button.
+class _PackButton extends StatelessWidget {
+  const _PackButton({required this.id, required this.host, required this.enabled});
+  final String id;
   final BuildContext host;
   final bool enabled;
 
@@ -466,113 +400,45 @@ class _PackStrip extends StatelessWidget {
   Widget build(BuildContext context) {
     final l = L10n.of(context);
     final app = AppScope.of(context);
-    final small = app.productFor(AppInfo.productPowerupsSmall);
-    final large = app.productFor(AppInfo.productPowerupsLarge);
-    final best = PackValue.largeIsBetter(small, large);
-    Widget chip(String id) {
-      final product = app.productFor(id);
-      final isLarge = id == AppInfo.productPowerupsLarge;
-      final each = AppInfo.packEach(id)!;
-      final total = each * PowerupType.values.length;
-      final name = isLarge ? l.packLargeShort : l.packSmallShort;
-      final price = product?.price;
-      final button = GlossyButton(
-        face: isLarge ? GameLook.purple : GameLook.teal,
-        lip: isLarge ? GameLook.purpleLip : GameLook.tealLip,
-        radius: 18,
-        minHeight: 62,
-        padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: Space.s1),
-        semanticsLabel: [name, l.packEachShort(each), ?price, if (isLarge && best) l.packBestValue].join(', '),
-        onTap: !enabled || product == null || app.purchasing != null
-            ? null
-            : () => unawaited(buyWithFeedback(host, id, entry: 'stuck_panel')),
-        child: app.purchasing == id
-            ? const SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white),
-              )
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [for (final t in PowerupType.values) PowerupArt(t, size: 20)],
+    final product = app.productFor(id);
+    final each = AppInfo.packEach(id)!;
+    final total = each * PowerupType.values.length;
+    final name = id == AppInfo.productPowerupsLarge ? l.packLargeShort : l.packSmallShort;
+    final price = product?.price;
+    return GlossyButton(
+      face: GameLook.teal,
+      lip: GameLook.tealLip,
+      radius: 20,
+      minHeight: 56,
+      padding: const EdgeInsets.symmetric(horizontal: Space.s4, vertical: Space.s2),
+      semanticsLabel: [name, l.packEachShort(each), ?price].join(', '),
+      onTap: !enabled || product == null || app.purchasing != null
+          ? null
+          : () => unawaited(buyWithFeedback(host, id, entry: 'stuck_panel')),
+      child: app.purchasing == id
+          ? const SizedBox.square(dimension: 24, child: CircularProgressIndicator(strokeWidth: 3, color: Colors.white))
+          : Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (final t in PowerupType.values) PowerupArt(t, size: 22),
+                const SizedBox(width: Space.s2),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: OutlinedText('${l.packTotal(total)} · ${price ?? '…'}', size: 19),
                   ),
-                  FittedBox(fit: BoxFit.scaleDown, child: OutlinedText('×$total  ${price ?? '…'}', size: 18)),
-                ],
-              ),
-      );
-      if (!(isLarge && best)) return button;
-      return Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.topCenter,
-        children: [
-          button,
-          Positioned(
-            top: -11,
-            child: ExcludeSemantics(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: Space.s2, vertical: 2),
-                decoration: BoxDecoration(
-                  color: GameLook.gold,
-                  borderRadius: BorderRadius.circular(Radii.pill),
-                  border: Border.all(color: GameLook.ink, width: 1.6),
                 ),
-                child: Text(
-                  upperUi(context, l.packBestValue),
-                  style: GameLook.display(11, color: GameLook.brownInk, letterSpacing: 0.8),
-                ),
-              ),
+              ],
             ),
-          ),
-        ],
-      );
-    }
-
-    final ids = [
-      for (final id in const [AppInfo.productPowerupsSmall, AppInfo.productPowerupsLarge])
-        if (PackRow.offered(app, id)) id,
-    ];
-    return Padding(
-      padding: EdgeInsets.only(top: best ? Space.s2 : 0),
-      child: Row(
-        children: [
-          for (final (i, id) in ids.indexed) ...[if (i > 0) const SizedBox(width: Space.s3), Expanded(child: chip(id))],
-        ],
-      ),
     );
   }
 }
 
-/// A thin gold line with a word in the middle ("ya da").
-class _OrDivider extends StatelessWidget {
-  const _OrDivider(this.text);
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    final line = Expanded(child: Container(height: 1.4, color: GameLook.gold.withValues(alpha: 0.45)));
-    return Row(
-      children: [
-        line,
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.s3),
-          child: Text(
-            upperUi(context, text),
-            style: GameLook.display(13, color: GameLook.goldPale, letterSpacing: 1.2),
-          ),
-        ),
-        line,
-      ],
-    );
-  }
-}
-
-/// Another power-up, on a teal plate: its art, name and count badge (green
-/// "+" when the store or a free one can refill it, the crown's "+1" for a
+/// Another power-up as a quiet pill: its art, name and how many are left
+/// ("+" when the refill sheet can bring more, the crown's "+1" for a
 /// Premium owner).
-class _PowerupTile extends StatelessWidget {
-  const _PowerupTile({required this.type, required this.count, required this.premiumFree, required this.onTap});
+class _OtherPill extends StatelessWidget {
+  const _OtherPill({required this.type, required this.count, required this.premiumFree, required this.onTap});
   final PowerupType type;
   final int count;
   final bool premiumFree;
@@ -589,42 +455,54 @@ class _PowerupTile extends StatelessWidget {
         : premiumFree
         ? '${rewardSemantics(l, app, l.earnedPowerup(name))}. $desc'
         : '${l.a11yPowerupEmpty(name)} $desc';
-    final badge = count > 0
-        ? CountBadge('×$count', size: 28)
+    final (mark, markColor) = count > 0
+        ? ('×$count', GameLook.goldPale)
         : onTap != null
-        ? CountBadge(premiumFree ? '+1' : '+', color: premiumFree ? PremiumColors.navy : GameLook.green, size: 28)
-        : const CountBadge('0', color: Color(0xFF3B4A47), size: 28);
-    return Stack(
-      clipBehavior: Clip.none,
-      children: [
-        AnimatedOpacity(
+        ? (premiumFree ? '+1' : '+', const Color(0xFF8BE0A4))
+        : ('0', Colors.white54);
+    void tap() {
+      tapFeedback(context);
+      onTap!();
+    }
+
+    return Semantics(
+      button: true,
+      enabled: onTap != null,
+      label: label,
+      excludeSemantics: true,
+      onTap: onTap == null ? null : tap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap == null ? null : tap,
+        child: AnimatedOpacity(
           duration: Motion.pick,
           opacity: onTap == null ? 0.5 : 1,
-          child: GlossyButton(
-            face: const Color(0xFF1C7A71),
-            lip: const Color(0xFF0B3D38),
-            radius: 18,
-            minHeight: 60,
-            padding: const EdgeInsets.symmetric(horizontal: Space.s3, vertical: Space.s1),
-            semanticsLabel: label,
-            onTap: onTap,
+          child: Container(
+            height: 52,
+            padding: const EdgeInsets.symmetric(horizontal: Space.s3),
+            decoration: BoxDecoration(
+              color: const Color(0x4D000000),
+              borderRadius: BorderRadius.circular(Radii.pill),
+              border: Border.all(color: GameLook.gold.withValues(alpha: 0.45), width: 1.4),
+            ),
             child: Row(
               children: [
-                Opacity(opacity: count > 0 ? 1 : 0.6, child: PowerupArt(type, size: 36)),
+                PowerupArt(type, size: 30),
                 const SizedBox(width: Space.s2),
                 Expanded(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     alignment: Alignment.centerLeft,
-                    child: OutlinedText(name, size: 19),
+                    child: Text(name, style: GameLook.display(16)),
                   ),
                 ),
+                const SizedBox(width: Space.s1),
+                Text(mark, style: GameLook.display(15, color: markColor)),
               ],
             ),
           ),
         ),
-        Positioned(right: -6, top: -8, child: badge),
-      ],
+      ),
     );
   }
 }

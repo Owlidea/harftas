@@ -1,5 +1,5 @@
 // Every rewarded control names its reward and carries the ad badge (karar 34):
-// a free player sees "Devam Et" with REKLAM and a screen reader hears
+// a free player sees "Devam Et" with the ad medal and a screen reader hears
 // "Devam Et, reklam gösterilir"; only the "2× XP" pill starts an ad, never
 // the "+NN" figure next to it; a Premium owner sees the Premium badge
 // instead, hears "Premium ile anında" and never gets an ad.
@@ -69,14 +69,15 @@ void main() {
       find.descendant(of: find.widgetWithText(T, label), matching: find.byType(badge));
 
   group('game over', () {
-    testWidgets('free player: Devam Et and 2× XP carry REKLAM; only the pill starts an ad', (tester) async {
+    testWidgets('free player: Devam Et and 2× XP carry the ad medal; only the pill starts an ad', (tester) async {
       final semantics = tester.ensureSemantics();
       final ads = FakeAdsService();
       final m = await home(tester, ads);
       await push(tester, GameScreen.route(finishedClassicGame(m)));
 
       expect(find.text('Devam Et'), findsOneWidget);
-      expect(find.text('REKLAM'), findsNWidgets(2), reason: 'one badge on Devam Et, one under 2× XP');
+      expect(find.byType(AdBadge), findsNWidgets(2), reason: 'one medal on Devam Et, one under 2× XP');
+      expect(find.text('REKLAM'), findsNothing, reason: 'no words on the ad mark (1.3)');
       expect(find.byType(PremiumBadge), findsNothing);
       expect(find.bySemanticsLabel(RegExp(r'^Devam Et, reklam gösterilir\. ')), findsOneWidget);
       expect(find.bySemanticsLabel("XP'yi ikiye katla, reklam gösterilir"), findsOneWidget);
@@ -92,14 +93,14 @@ void main() {
       expect(ads.rewardedShown, 1);
       expect(find.text('2× XP'), findsNothing, reason: 'XP doubles once a game');
       expect(find.text(_l.xpDoubledLabel), findsOneWidget);
-      expect(find.text('REKLAM'), findsOneWidget, reason: 'Devam Et keeps its badge');
+      expect(find.byType(AdBadge), findsOneWidget, reason: 'Devam Et keeps its medal');
 
       expect(tester.takeException(), isNull);
       semantics.dispose();
       m.dispose();
     });
 
-    testWidgets('Premium owner: the Premium badge replaces REKLAM and no ad plays', (tester) async {
+    testWidgets('Premium owner: the Premium badge replaces the ad medal and no ad plays', (tester) async {
       final semantics = tester.ensureSemantics();
       final ads = FakeAdsService();
       final m = await home(tester, ads, owner: true);
@@ -229,7 +230,7 @@ void main() {
       final row = find.bySemanticsLabel('Ücretsiz güçlendirici. +1 Joker · bugün 3 hak kaldı, reklam gösterilir');
       expect(row, findsOneWidget);
       expect(find.text('+1 Joker · bugün 3 hak kaldı'), findsOneWidget);
-      expect(find.text('REKLAM'), findsOneWidget);
+      expect(find.byType(AdBadge), findsOneWidget);
 
       await tester.ensureVisible(find.text('+1 Joker · bugün 3 hak kaldı'));
       await tester.tap(find.text('+1 Joker · bugün 3 hak kaldı'));

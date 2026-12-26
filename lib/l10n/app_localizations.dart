@@ -339,18 +339,6 @@ abstract class L10n {
   /// **'{name} kullan'**
   String stuckUse(String name);
 
-  /// Stuck screen: separates the main rescue from the other power-ups.
-  ///
-  /// In tr, this message translates to:
-  /// **'ya da'**
-  String get stuckOr;
-
-  /// No description provided for @stuckScoreLine.
-  ///
-  /// In tr, this message translates to:
-  /// **'Skor {score} / Rekor {best}'**
-  String stuckScoreLine(int score, int best);
-
   /// No description provided for @endGame.
   ///
   /// In tr, this message translates to:

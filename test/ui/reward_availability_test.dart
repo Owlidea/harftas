@@ -1,5 +1,5 @@
 // Rewarded controls never fail silently (karar 34). While no ad is loaded
-// (airplane mode, a slow network) every REKLAM badge turns its glyph into a
+// (airplane mode, a slow network) every ad medal turns its mark into a
 // spinner and keeps the noun; a tap waits a few seconds, then says
 // "Şu an hazır değil. Birazdan tekrar dene.", grants nothing and leaves the
 // game playable. An ad that arrives only after the player has moved on never
@@ -132,7 +132,8 @@ void main() {
 
       expect(_spinners, findsNWidgets(2), reason: 'Devam Et and 2× XP');
       expect(tester.widgetList<CircularProgressIndicator>(_spinners).map((s) => s.value), everyElement(isNull));
-      expect(find.text('REKLAM'), findsNWidgets(2), reason: 'the noun stays');
+      expect(find.byType(AdBadge), findsNWidgets(2), reason: 'the medals stay');
+      expect(find.text('REKLAM'), findsNothing, reason: 'no words on the ad mark (1.3)');
 
       await tester.tap(find.text('Devam Et'));
       await tester.pump(const Duration(seconds: 1));
@@ -227,7 +228,7 @@ void main() {
       final rings = tester.widgetList<CircularProgressIndicator>(_spinners);
       expect(rings, hasLength(2));
       expect(rings.map((s) => s.value), everyElement(isNotNull), reason: 'a determinate ring does not move');
-      expect(find.text('REKLAM'), findsNWidgets(2));
+      expect(find.byType(AdBadge), findsNWidgets(2));
       expect(tester.takeException(), isNull);
       m.dispose();
     });
@@ -246,7 +247,7 @@ void main() {
       expect(find.text(_l.xpDoubledLabel), findsOneWidget);
       expect(find.text(_l.rewardNotReady), findsNothing);
       expect(_spinners, findsNothing, reason: 'Devam Et keeps its badge, with the glyph again');
-      expect(find.text('REKLAM'), findsOneWidget);
+      expect(find.byType(AdBadge), findsOneWidget);
       expect(tester.takeException(), isNull);
       m.dispose();
     });

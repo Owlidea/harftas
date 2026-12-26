@@ -6,14 +6,16 @@ import '../../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import '../theme/tokens.dart';
 import 'app_icon.dart';
+import 'game_look.dart';
 import 'widgets.dart';
 
 // Disclosure on every rewarded control (karar 34). The control's own label
-// names the reward ("Devam Et", "2× XP", "+1 Çekiç"); the badge beside it
-// names what comes with it: an ad (REKLAM / AD / WERBUNG), or nothing for
-// Premium owners (PREMIUM). Never a verb such as 'izle / watch / ansehen'
-// (test/ui/ad_wording_test.dart). Both badges are hidden from screen
-// readers: the control reads [rewardSemantics] instead.
+// names the reward ("Devam Et", "2× XP", "+1 Çekiç"); the mark beside it
+// says what comes with it: a short ad (1.3: a round play medal and no words,
+// as in Passenger Pop), or nothing for Premium owners (PREMIUM). Never a
+// verb such as 'izle / watch / ansehen' (test/ui/ad_wording_test.dart).
+// Both marks are hidden from screen readers: the control reads
+// [rewardSemantics] instead ('…, reklam gösterilir').
 
 /// Navy and champagne gold of Harf Kombo Premium, the same in light and dark.
 abstract final class PremiumColors {
@@ -37,13 +39,13 @@ abstract final class PremiumColors {
 
 /// The badge of a rewarded control: [PremiumBadge] for Premium owners, who
 /// get the reward at once, otherwise [AdBadge], whose glyph turns into a
-/// spinner while no ad is loaded ([AppModel.rewardedReady]). [onAccent]:
-/// the control is accent-filled.
-Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false, Color? ink}) => app.profile.adsRemoved
+/// spinner while no ad is loaded ([AppModel.rewardedReady]). [ink]: the
+/// control is a coloured game button (the medal turns white there).
+Widget rewardTag(AppModel app, {bool compact = false, Color? ink}) => app.profile.adsRemoved
     ? PremiumBadge(compact: compact)
     : ValueListenableBuilder<bool>(
         valueListenable: app.rewardedReady,
-        builder: (_, ready, _) => AdBadge(onAccent: onAccent, compact: compact, loading: !ready, ink: ink),
+        builder: (_, ready, _) => AdBadge(compact: compact, loading: !ready, onButton: ink != null),
       );
 
 /// What a screen reader says for a rewarded control: its [label] plus how
@@ -52,44 +54,55 @@ Widget rewardTag(AppModel app, {bool onAccent = false, bool compact = false, Col
 String rewardSemantics(L10n l, AppModel app, String label) =>
     '$label, ${app.profile.adsRemoved ? l.premiumA11y : l.adA11y}';
 
-/// "Tapping this shows an ad": an unfilled capsule with a small
-/// screen-and-play glyph and the noun REKLAM / AD / WERBUNG. Unfilled, so its
-/// contrast is the palette's own inkMuted/surface or onAccent/accent pair
-/// (test/ui/contrast_test.dart). The glyph never appears without the noun.
+/// "Tapping this shows an ad", with no words: a round medal with a play
+/// mark. A red medal with a white mark on surfaces; on a coloured game
+/// button ([onButton]) a white one with a red mark. Its mark keeps 3:1 on
+/// its disc (WCAG 1.4.11; test/ui/contrast_test.dart).
 class AdBadge extends StatelessWidget {
-  const AdBadge({super.key, this.onAccent = false, this.compact = false, this.loading = false, this.ink});
+  const AdBadge({super.key, this.compact = false, this.loading = false, this.onButton = false});
 
-  /// On an accent-filled control instead of a surface.
-  final bool onAccent;
+  /// On a coloured game button (white on red) instead of a surface.
+  final bool onButton;
 
-  /// Its ink on a coloured game button (white on red); null: the palette's.
-  final Color? ink;
-
-  /// 16 pt tall instead of 18.
+  /// 18 pt across instead of 22.
   final bool compact;
 
-  /// No ad is loaded yet: a 9 pt spinner in the glyph's place, same ink,
-  /// while the noun stays (a still, open ring with reduce motion: offline
-  /// it may stay for long). A tap then waits a few seconds for the ad.
+  /// No ad is loaded yet: a small spinner in the mark's place (a still,
+  /// open ring with reduce motion: offline it may stay for long). A tap
+  /// then waits a few seconds for the ad.
   final bool loading;
+
+  /// The medal's disc.
+  Color get disc => onButton ? Colors.white : GameLook.red;
+
+  /// Its play mark (or spinner).
+  Color get mark => onButton ? GameLook.red : Colors.white;
 
   @override
   Widget build(BuildContext context) {
-    final p = context.palette;
-    final ink = this.ink ?? (onAccent ? p.onAccent : p.inkMuted);
-    return _Capsule(
-      compact: compact,
-      border: ink.withValues(alpha: onAccent ? 0.6 : 0.5),
-      // Both marks are 9 pt wide: the capsule keeps its size as one becomes
-      // the other.
-      mark: loading
-          ? SizedBox.square(
-              dimension: 9,
-              child: CircularProgressIndicator(value: context.reduceMotion ? 0.75 : null, strokeWidth: 1.4, color: ink),
-            )
-          : CustomPaint(size: const Size(9, 7), painter: _AdGlyph(ink)),
-      text: upperUi(context, L10n.of(context).adTag),
-      color: ink,
+    final d = compact ? 18.0 : 22.0;
+    return ExcludeSemantics(
+      child: Container(
+        width: d,
+        height: d,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: disc,
+          shape: BoxShape.circle,
+          border: Border.all(color: GameLook.ink, width: 1.5),
+          boxShadow: const [BoxShadow(color: Color(0x4D000000), offset: Offset(0, 1.5), blurRadius: 2)],
+        ),
+        child: loading
+            ? SizedBox.square(
+                dimension: d * 0.46,
+                child: CircularProgressIndicator(
+                  value: context.reduceMotion ? 0.75 : null,
+                  strokeWidth: 1.6,
+                  color: mark,
+                ),
+              )
+            : CustomPaint(size: Size.square(d * 0.5), painter: _PlayMark(mark)),
+      ),
     );
   }
 }
@@ -176,32 +189,28 @@ class _Capsule extends StatelessWidget {
   }
 }
 
-/// A 9×7 rounded screen outline with a play mark inside.
-class _AdGlyph extends CustomPainter {
-  _AdGlyph(this.color);
+/// A rounded play triangle, a touch right of centre (it looks centred so).
+class _PlayMark extends CustomPainter {
+  _PlayMark(this.color);
   final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
-    const stroke = 1.2;
     final w = size.width, h = size.height;
-    canvas.drawRRect(
-      RRect.fromLTRBR(stroke / 2, stroke / 2, w - stroke / 2, h - stroke / 2, const Radius.circular(1.8)),
-      Paint()
-        ..color = color
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = stroke,
-    );
     canvas.drawPath(
       Path()
-        ..moveTo(w * 0.39, h * 0.29)
-        ..lineTo(w * 0.68, h * 0.5)
-        ..lineTo(w * 0.39, h * 0.71)
+        ..moveTo(w * 0.3, h * 0.16)
+        ..lineTo(w * 0.86, h * 0.5)
+        ..lineTo(w * 0.3, h * 0.84)
         ..close(),
-      Paint()..color = color,
+      Paint()
+        ..color = color
+        ..strokeJoin = StrokeJoin.round
+        ..strokeWidth = w * 0.1
+        ..style = PaintingStyle.fill,
     );
   }
 
   @override
-  bool shouldRepaint(_AdGlyph old) => old.color != color;
+  bool shouldRepaint(_PlayMark old) => old.color != color;
 }

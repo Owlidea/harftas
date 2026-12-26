@@ -148,14 +148,6 @@ class L10nDe extends L10n {
   }
 
   @override
-  String get stuckOr => 'oder';
-
-  @override
-  String stuckScoreLine(int score, int best) {
-    return 'Punkte $score / Rekord $best';
-  }
-
-  @override
   String get endGame => 'Spiel beenden';
 
   @override

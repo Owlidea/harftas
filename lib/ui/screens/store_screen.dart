@@ -508,7 +508,7 @@ class _FreeRow extends StatelessWidget {
                                     style: context.text.labelLarge!.copyWith(color: p.onAccent, fontSize: 13),
                                   ),
                                   const SizedBox(width: Space.s2),
-                                  rewardTag(app, onAccent: true),
+                                  rewardTag(app),
                                 ],
                               ),
                             ),
