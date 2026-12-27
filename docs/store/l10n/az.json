@@ -1,0 +1,43 @@
+{
+  "lang": "az",
+  "name": "Harf Kombo: Söz Tapmacası",
+  "subtitle": "Blokları düz, sözləri partlat",
+  "promotionalText": "İndi ingilis və alman dillərində də! Hərfli blokları lövhəyə düz, üfüqi və şaquli sözlər qur, kombo et və hər gün yeni Gündəlik Tapmacanı həll et.",
+  "keywords": "hərf,oyun,blok,kəlmə,lüğət,gündəlik,oflayn,beyin,zəka,anaqram,krossvord,məntiq,ingilis",
+  "description": "Hərfli blokları 8×8 lövhəyə sürüşdür. Soldan sağa və ya yuxarıdan aşağı bir söz yarandığı an hərflər partlayır, xallar yağır.\n\nNECƏ OYNANIR\n• Hər blokun üzərində hərflər var. Onu elə yerləşdir ki, 3 və ya daha çox hərfli bir söz tamamlansın.\n• Qısa sözü indi götürəsən, yoxsa uzun bir söz hazırlayasan? 8 hərfli söz hərflərinin 6 qatı xal gətirir.\n• Bir gedişdə iki söz – kombo deməkdir; ardıcıl sözlər seriya əmsalını artırır.\n• Lövhədə boş yer saxla: növbəti blokun sığdıqca oyun davam edir.\n\nXÜSUSİYYƏTLƏR\n• İngilis, alman və ya türk dilində oyna: hər dilin öz lüğəti və hərf qarışığı var. Dili Ayarlardan dəyiş.\n• Hər gün yeni Gündəlik Tapmaca: hamı eyni blokları alır, nəticəni spoyler vermədən paylaş.\n• Gündəlik tapşırıqlar, həftəlik hədəf və nailiyyətlər; səviyyən qalxdıqca temalar, xana dizaynları və lövhələr aç.\n• Söz Kitabı: qurduğun hər söz, neçə dəfə və ilk dəfə nə vaxt qurduğun.\n• Çətin anlar üçün Yeniləmə, Joker və Çəkic gücləndiriciləri.\n• İnternetsiz oynanır, hesab tələb olunmur.\n• Məcburi reklam yoxdur.\n• Rəng korluğu palitrası, solaxaylar üçün düzülüş, azaldılmış animasiya və dinamik mətn ölçüsü.\n\nSöz dilləri: ingilis, alman və türk.\n\nHarf Kombo pulsuzdur. Reklam heç vaxt öz-özünə başlamır: reklam yalnız sən istəyə bağlı bonusu seçəndə göstərilir. İstəyə bağlı tətbiqdaxili alışlar: Harf Kombo Premium və gücləndirici paketləri.",
+  "playShort": "Hərfli blokları düz, sözlər qur, kombo et! İngilis, alman və türk dillərində.",
+  "whatsNew": "Tamamilə yeni görünüş: parlaq düymələr, qızılı çərçivələr və daha qalın şrift. Artıq məcburi reklam yoxdur: reklam yalnız sən bonus seçəndə göstərilir. Yeni: Harf Kombo Premium və gücləndirici paketləri birbaşa oyunun içində.",
+  "captions": {
+    "tagline": "Blokları düz, sözləri partlat",
+    "cards": [
+      [
+        "Blok düz, söz partlat",
+        "Üfüqi də, şaquli də, hər söz xal verir"
+      ],
+      [
+        "Kombo! Eyni anda iki söz",
+        "Sözləri ardıcıl qur, əmsalı artır"
+      ],
+      [
+        "Hər gün yeni tapmaca",
+        "Hamı üçün eyni bloklar"
+      ],
+      [
+        "Tapşırıq və mükafatlar",
+        "Səviyyə qaldır, hər gün yeni hədəf"
+      ],
+      [
+        "Sənin Söz Kitabın",
+        "Qurduğun bütün sözlər bir yerdə"
+      ],
+      [
+        "Hər zövqə uyğun tema",
+        "Rəng korluğu və solaxay rejimləri"
+      ],
+      [
+        "3 dildə oyna",
+        "İngilis, alman, türk · oflayn"
+      ]
+    ]
+  }
+}

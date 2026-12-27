@@ -1,0 +1,43 @@
+{
+  "lang": "ca",
+  "name": "Harf Kombo: Joc de paraules",
+  "subtitle": "Posa blocs, rebenta paraules",
+  "promotionalText": "Ara també en anglès i alemany! Posa blocs de lletres al tauler, forma paraules en horitzontal i vertical, encadena combos i resol cada dia un nou Trencaclosques del dia.",
+  "keywords": "lletres,blocs,mots,ortografia,vocabulari,diari,offline,encreuats,anagrama,trencaclosques,cervell",
+  "description": "Deixa caure blocs de lletres en una quadrícula de 8×8. Quan es forma una paraula d'esquerra a dreta o de dalt a baix, les seves lletres esclaten i els punts no paren d'arribar.\n\nCOM ES JUGA\n• Cada bloc porta lletres. Col·loca'l de manera que completi una paraula de 3 lletres o més.\n• Agafes ara la paraula curta o en prepares una de llarga? Una paraula de 8 lletres puntua 6 vegades les seves lletres.\n• Dues paraules en una sola jugada és un combo; les paraules seguides fan créixer el multiplicador de ratxa.\n• Deixa espai lliure a la quadrícula: la partida dura mentre el teu bloc següent hi càpiga.\n\nCARACTERÍSTIQUES\n• Juga en anglès, alemany o turc: cada idioma té el seu propi diccionari i la seva combinació de lletres. Canvia-ho a Configuració.\n• Trencaclosques del dia, nou cada dia: tothom rep els mateixos blocs; comparteix el resultat sense espòilers.\n• Missions diàries, un objectiu setmanal i assoliments; desbloqueja temes, estils de fitxa i taulers a mesura que puges de nivell.\n• Llibre de paraules: cada paraula que has format, quantes vegades i quan la vas formar per primer cop.\n• Potenciadors per als moments complicats: Renovar, Comodí i Martell.\n• Es juga sense connexió i no cal cap compte.\n• Sense anuncis obligatoris.\n• Paleta per a daltonisme, disposició per a esquerrans, moviment reduït i mida de text dinàmica.\n\nIdiomes de les paraules: anglès, alemany i turc.\n\nJugar a Harf Kombo és gratuït. Els anuncis no comencen mai sols: només se'n reprodueix un quan tries un bonus opcional. Compres opcionals dins l'app: Harf Kombo Premium i paquets de potenciadors.",
+  "playShort": "Deixa caure blocs, forma paraules, encadena combos! En anglès, alemany i turc.",
+  "whatsNew": "Un aspecte totalment nou: botons brillants, marcs daurats i una tipografia més potent. Prou anuncis obligatoris: un anunci només es reprodueix quan tries un bonus. Novetat: Harf Kombo Premium i paquets de potenciadors dins del joc.",
+  "captions": {
+    "tagline": "Fes esclatar paraules",
+    "cards": [
+      [
+        "Fes esclatar paraules",
+        "En horitzontal o vertical, tot puntua"
+      ],
+      [
+        "Combo! 2 paraules alhora",
+        "Encadena-les i puja el multiplicador"
+      ],
+      [
+        "Un repte nou cada dia",
+        "Els mateixos blocs per a tothom"
+      ],
+      [
+        "Missions i premis",
+        "Objectius nous cada dia"
+      ],
+      [
+        "Llibre de paraules",
+        "Totes les paraules que has format"
+      ],
+      [
+        "Un tema per a cada gust",
+        "Modes per a daltònics i esquerrans"
+      ],
+      [
+        "Juga en 3 idiomes",
+        "Anglès, alemany, turc · sense connexió"
+      ]
+    ]
+  }
+}

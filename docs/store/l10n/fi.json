@@ -1,0 +1,43 @@
+{
+  "lang": "fi",
+  "name": "Harf Kombo: Sanapeli",
+  "subtitle": "Aseta palikat, räjäytä sanat",
+  "promotionalText": "Nyt myös englanniksi ja saksaksi! Pudota kirjainpalikoita ruudukkoon, muodosta sanoja vaaka- ja pystysuunnassa, ketjuta komboja ja ratkaise joka päivä uusi Päivän pulma.",
+  "keywords": "sanat,kirjaimet,palikat,sanaristikko,ristisanat,pulma,aivopeli,anagrammi,offline,päivittäinen",
+  "description": "Pudota kirjainpalikoita 8×8-ruudukkoon. Heti kun sana muodostuu vasemmalta oikealle tai ylhäältä alas, sen kirjaimet poksahtavat ja pisteitä sataa.\n\nNÄIN PELAAT\n• Jokaisessa palikassa on kirjaimia. Aseta se niin, että se täydentää vähintään 3-kirjaimisen sanan.\n• Otatko lyhyen sanan heti vai pohjustatko pitkää? 8-kirjaimisesta sanasta saat kirjainten pisteet kuusinkertaisina.\n• Kaksi sanaa yhdellä siirrolla on kombo; peräkkäiset sanat kasvattavat putkikerrointasi.\n• Pidä ruudukossa tilaa: peli jatkuu niin kauan kuin seuraava palikkasi mahtuu.\n\nOMINAISUUDET\n• Pelaa englanniksi, saksaksi tai turkiksi: jokaisella kielellä on oma sanakirjansa ja kirjainjakaumansa. Vaihda kieli Asetuksista.\n• Päivän pulma, uusi joka päivä: kaikki saavat samat palikat, ja voit jakaa tuloksesi paljastamatta ratkaisua.\n• Päivittäiset tehtävät, viikkotavoite ja saavutukset; avaa teemoja, laattatyylejä ja pelilautoja tasojen noustessa.\n• Sanavihko: jokainen rakentamasi sana, kuinka usein ja milloin rakensit sen ensimmäisen kerran.\n• Tehosteet tiukkoihin paikkoihin: Uudista, Jokeri ja Vasara.\n• Pelattavissa offline-tilassa, tiliä ei tarvita.\n• Ei pakotettuja mainoksia.\n• Värisokeille sopiva paletti, vasenkätinen asettelu, vähennetty liike ja dynaaminen tekstikoko.\n\nSanojen kielet: englanti, saksa ja turkki.\n\nHarf Kombon pelaaminen on ilmaista. Mainokset eivät koskaan käynnisty itsestään: mainos näytetään vain, kun valitset vapaaehtoisen bonuksen. Vapaaehtoiset sovelluksen sisäiset ostot: Harf Kombo Premium ja tehostepaketit.",
+  "playShort": "Pudota palikoita, tee sanoja, ketjuta komboja! Englanniksi, saksaksi, turkiksi.",
+  "whatsNew": "Täysin uusi ilme: kiiltävät painikkeet, kultaiset kehykset ja vahvempi fontti. Ei enää pakotettuja mainoksia: mainos näytetään vain, kun valitset bonuksen. Uutta: Harf Kombo Premium ja tehostepaketit suoraan pelissä.",
+  "captions": {
+    "tagline": "Aseta ja räjäytä sanat",
+    "cards": [
+      [
+        "Aseta ja räjäytä sanat",
+        "Pisteitä joka sanasta, vaaka tai pysty"
+      ],
+      [
+        "Kombo! 2 sanaa kerralla",
+        "Ketjuta sanoja, kasvata kerrointa"
+      ],
+      [
+        "Uusi pulma joka päivä",
+        "Samat palikat kaikille"
+      ],
+      [
+        "Tehtäviä ja palkintoja",
+        "Uusia tavoitteita joka päivä"
+      ],
+      [
+        "Oma sanavihkosi",
+        "Jokainen koskaan rakentamasi sana"
+      ],
+      [
+        "Teema joka makuun",
+        "Tilat värisokeille ja vasenkätisille"
+      ],
+      [
+        "Pelaa 3 kielellä",
+        "Englanti, saksa, turkki · offline"
+      ]
+    ]
+  }
+}

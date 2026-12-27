@@ -1,0 +1,43 @@
+{
+  "lang": "fil",
+  "name": "Harf Kombo: Palaisipang Salita",
+  "subtitle": "Ilapag at pasabugin ang salita",
+  "promotionalText": "May Ingles at Aleman na rin! Ilapag ang mga block ng letra sa grid, bumuo ng salita pahalang at pababa, mag-combo, at lutasin ang bagong Daily Puzzle araw-araw.",
+  "keywords": "word,game,puzzle,letra,titik,block,spelling,laro,offline,utak,vocabulary,anagram,daily,crossword",
+  "description": "Ilapag ang mga block ng letra sa 8×8 na grid. Sa sandaling may mabuong salita mula kaliwa pakanan o mula itaas pababa, puputok ang mga letra nito at bubuhos ang puntos.\n\nPAANO MAGLARO\n• May mga letra ang bawat block. Ilagay ito para makumpleto ang salitang may 3 o higit pang letra.\n• Kunin na ang maikling salita, o maghanda ng mahaba? Ang salitang may 8 letra ay may 6 na beses na puntos ng mga letra nito.\n• Dalawang salita sa isang galaw ay combo; ang sunod-sunod na salita ay nagpapalaki sa iyong streak multiplier.\n• Mag-iwan ng espasyo sa grid: tuloy ang laro hangga't kasya pa ang susunod mong block.\n\nMGA FEATURE\n• Maglaro sa Ingles, Aleman o Turko: may sariling diksiyonaryo at halo ng letra ang bawat isa. Palitan sa Settings.\n• Bagong Daily Puzzle araw-araw: pare-pareho ang mga block ng lahat, at maibabahagi mo ang resulta nang walang spoiler.\n• Mga daily mission, lingguhang layunin at achievement; mag-unlock ng mga tema, istilo ng tile at board habang tumataas ang level mo.\n• Word Book: bawat salitang nabuo mo, kung ilang beses, at kung kailan mo ito unang nabuo.\n• Mga power-up na Refresh, Joker at Martilyo para sa masisikip na sitwasyon.\n• Puwedeng laruin offline, walang kailangang account.\n• Walang sapilitang ad.\n• Palette para sa color-blind, layout para sa kaliwete, reduced motion at dynamic na laki ng teksto.\n\nMga wika ng salita: Ingles, Aleman at Turko.\n\nLibreng laruin ang Harf Kombo. Hindi kusang nagsisimula ang mga ad: may ad lang kapag pinili mo ang isang opsyonal na bonus. Mga opsyonal na in-app purchase: Harf Kombo Premium at mga power-up pack.",
+  "playShort": "Ilapag ang letter block, bumuo ng salita, mag-combo! Sa Ingles, Aleman at Turko.",
+  "whatsNew": "Bagong-bagong itsura: makikintab na button, gintong frame at mas matapang na font. Wala nang sapilitang ad: may ad lang kapag pumili ka ng bonus. Bago: Harf Kombo Premium at mga power-up pack mismo sa loob ng laro.",
+  "captions": {
+    "tagline": "Ilapag, buuin, pasabugin",
+    "cards": [
+      [
+        "Ilapag, buuin, pasabugin",
+        "Pahalang o pababa, may puntos lahat"
+      ],
+      [
+        "Combo! Dalawang salita",
+        "Sunod-sunod, palakihin ang multiplier"
+      ],
+      [
+        "Bagong puzzle araw-araw",
+        "Parehong block para sa lahat"
+      ],
+      [
+        "Misyon, level, premyo",
+        "Bagong layunin araw-araw"
+      ],
+      [
+        "Ang Word Book mo",
+        "Lahat ng salitang nabuo mo"
+      ],
+      [
+        "Tema para sa bawat gusto",
+        "Mode para sa color-blind at kaliwete"
+      ],
+      [
+        "Maglaro sa 3 wika",
+        "Ingles, Aleman, Turko · offline"
+      ]
+    ]
+  }
+}

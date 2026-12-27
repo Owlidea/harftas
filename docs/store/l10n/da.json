@@ -1,0 +1,43 @@
+{
+  "lang": "da",
+  "name": "Harf Kombo: Ordspil",
+  "subtitle": "Læg blokke, spræng ord",
+  "promotionalText": "Nu også på engelsk og tysk! Læg bogstavblokke på pladen, dan ord vandret og lodret, lav kombos og løs et nyt Dagens puslespil hver dag.",
+  "keywords": "bogstaver,blokke,stavning,ordforråd,dagligt,offline,hjerne,krydsord,anagram,puslespil,ordleg,gåde",
+  "description": "Slip bogstavblokke ned på en 8×8-plade. Så snart et ord dannes fra venstre mod højre eller oppefra og ned, springer bogstaverne, og pointene strømmer ind.\n\nSÅDAN SPILLER DU\n• Hver blok har bogstaver. Placér den, så den fuldender et ord på 3 eller flere bogstaver.\n• Tag det korte ord nu, eller gør klar til et langt? Et ord på 8 bogstaver giver 6 gange bogstavernes point.\n• To ord i ét træk er en kombo; ord efter hinanden bygger din seriemultiplikator op.\n• Hold plads fri på pladen: spillet varer, så længe din næste blok kan være der.\n\nFUNKTIONER\n• Spil på engelsk, tysk eller tyrkisk: hvert sprog har sin egen ordbog og bogstavfordeling. Skift under Indstillinger.\n• Dagens puslespil, nyt hver dag: alle får de samme blokke, og du deler dit resultat uden spoilere.\n• Daglige missioner, et ugentligt mål og præstationer; lås temaer, brikstile og spilleplader op, efterhånden som du stiger i niveau.\n• Ordsamlingen: hvert ord, du har bygget, hvor ofte og hvornår du byggede det første gang.\n• Power-ups til trange situationer: Forny, Joker og Hammer.\n• Kan spilles offline, ingen konto nødvendig.\n• Ingen tvungne reklamer.\n• Farveblind-palet, venstrehåndet layout, reduceret bevægelse og dynamisk tekststørrelse.\n\nSprog for ordene: engelsk, tysk og tyrkisk.\n\nHarf Kombo er gratis at spille. Reklamer starter aldrig af sig selv: en reklame vises kun, når du vælger en valgfri bonus. Valgfrie køb i appen: Harf Kombo Premium og power-up-pakker.",
+  "playShort": "Læg bogstavblokke, dan ord, lav kombos! På engelsk, tysk og tyrkisk.",
+  "whatsNew": "Et helt nyt look: skinnende knapper, guldrammer og en kraftigere skrifttype. Slut med tvungne reklamer: en reklame vises kun, når du vælger en bonus. Nyt: Harf Kombo Premium og power-up-pakker direkte i spillet.",
+  "captions": {
+    "tagline": "Læg blokke, spræng ord",
+    "cards": [
+      [
+        "Læg blokke, spræng ord",
+        "Vandret som lodret – hvert ord tæller"
+      ],
+      [
+        "Kombo! To ord på én gang",
+        "Kæd ord sammen, øg multiplikatoren"
+      ],
+      [
+        "Nyt puslespil hver dag",
+        "De samme blokke til alle"
+      ],
+      [
+        "Missioner og præmier",
+        "Nye mål hver dag"
+      ],
+      [
+        "Din ordsamling",
+        "Hvert ord, du nogensinde har bygget"
+      ],
+      [
+        "Temaer til enhver smag",
+        "Farveblind- og venstrehåndstilstand"
+      ],
+      [
+        "Spil på 3 sprog",
+        "Engelsk, tysk, tyrkisk · offline"
+      ]
+    ]
+  }
+}

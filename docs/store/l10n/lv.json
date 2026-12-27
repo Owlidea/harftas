@@ -1,0 +1,43 @@
+{
+  "lang": "lv",
+  "name": "Harf Kombo: Vārdu spēle",
+  "subtitle": "Liec blokus, spridzini vārdus",
+  "promotionalText": "Tagad arī angļu un vācu valodā! Liec burtu blokus režģī, veido vārdus horizontāli un vertikāli, krāj kombo un katru dienu atrisini jaunu Dienas mīklu.",
+  "keywords": "burti,bloki,pareizrakstība,vārdnīca,ikdienas,bezsaistē,smadzenes,krustvārdu,anagramma,mīkla",
+  "description": "Nomet burtu blokus 8×8 režģī. Tiklīdz no kreisās uz labo vai no augšas uz leju izveidojas vārds, tā burti uzsprāgst un birst punkti.\n\nKĀ SPĒLĒT\n• Katrā blokā ir burti. Novieto to tā, lai tas pabeigtu vārdu no 3 vai vairāk burtiem.\n• Ņemsi īso vārdu tagad vai gatavosi garu? 8 burtu vārds dod seškāršus punktus par saviem burtiem.\n• Divi vārdi vienā gājienā ir kombo; vārdi pēc kārtas palielina tavu sērijas reizinātāju.\n• Atstāj režģī brīvu vietu: spēle turpinās, kamēr nākamais bloks ietilpst.\n\nIESPĒJAS\n• Spēlē angļu, vācu vai turku valodā: katrai valodai ir sava vārdnīca un burtu sadalījums. Pārslēdz iestatījumos.\n• Dienas mīkla, katru dienu jauna: visi saņem vienādus blokus, dalies ar rezultātu bez spoileriem.\n• Ikdienas misijas, nedēļas mērķis un sasniegumi; paaugstinot līmeni, atbloķē tēmas, flīžu stilus un laukumus.\n• Vārdu grāmata: katrs tevis izveidotais vārds, cik bieži un kad tu to izveidoji pirmo reizi.\n• Palīgrīki sarežģītos brīžos: Atjaunot, Džokers un Āmurs.\n• Spēlē bezsaistē, konts nav vajadzīgs.\n• Nav uzspiestu reklāmu.\n• Daltoniķiem piemērota palete, kreiļu izkārtojums, samazināta kustība un dinamisks teksta izmērs.\n\nVārdu valodas: angļu, vācu un turku.\n\nHarf Kombo var spēlēt bez maksas. Reklāmas nekad nesākas pašas: reklāma tiek rādīta tikai tad, ja izvēlies neobligātu bonusu. Neobligāti pirkumi lietotnē: Harf Kombo Premium un palīgrīku komplekti.",
+  "playShort": "Liec burtu blokus, veido vārdus, krāj kombo! Angļu, vācu un turku valodā.",
+  "whatsNew": "Pilnīgi jauns izskats: spīdīgas pogas, zelta rāmji un izteiksmīgāks fonts. Vairs nekādu uzspiestu reklāmu: reklāma tiek rādīta tikai tad, ja izvēlies bonusu. Jaunums: Harf Kombo Premium un palīgrīku komplekti tieši spēlē.",
+  "captions": {
+    "tagline": "Spridzini vārdus!",
+    "cards": [
+      [
+        "Spridzini vārdus!",
+        "Abos virzienos katrs vārds nes punktus"
+      ],
+      [
+        "Kombo! Divi vārdi reizē",
+        "Krāj vārdus, audzē reizinātāju"
+      ],
+      [
+        "Jauna mīkla katru dienu",
+        "Vienādi bloki visiem"
+      ],
+      [
+        "Misijas, līmeņi, balvas",
+        "Jauni mērķi katru dienu"
+      ],
+      [
+        "Tava vārdu grāmata",
+        "Katrs vārds, ko jebkad esi izveidojis"
+      ],
+      [
+        "Tēmas katrai gaumei",
+        "Režīmi daltoniķiem un kreiļiem"
+      ],
+      [
+        "Spēlē 3 valodās",
+        "Angļu, vācu, turku · bezsaistē"
+      ]
+    ]
+  }
+}

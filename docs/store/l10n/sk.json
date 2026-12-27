@@ -1,0 +1,22 @@
+{
+  "lang": "sk",
+  "name": "Harf Kombo: Slovný hlavolam",
+  "subtitle": "Ukladaj kocky, tvor slová",
+  "promotionalText": "Teraz aj v angličtine a nemčine! Ukladaj kocky s písmenami na mriežku, skladaj slová vodorovne aj zvislo, zbieraj kombá a každý deň rieš nový Denný hlavolam.",
+  "keywords": "slová,hra,písmená,kocky,krížovka,pravopis,slovíčka,denná,offline,mozog,anagram,hádanky",
+  "description": "Ukladaj kocky s písmenami na mriežku 8×8. Hneď ako zľava doprava alebo zhora nadol vznikne slovo, jeho písmená prasknú a body sa len sypú.\n\nAKO HRAŤ\n• Každá kocka nesie písmená. Polož ju tak, aby dokončila slovo s 3 a viac písmenami.\n• Vziať krátke slovo hneď, alebo si pripraviť dlhé? Slovo s 8 písmenami má šesťnásobnú hodnotu svojich písmen.\n• Dve slová jedným ťahom sú kombo; slová za sebou zvyšujú násobič série.\n• Nechaj si na mriežke voľné miesto: hra trvá, kým sa zmestí ďalšia kocka.\n\nFUNKCIE\n• Hraj po anglicky, po nemecky alebo po turecky: každý jazyk má vlastný slovník a sadu písmen. Prepnúť môžeš v Nastaveniach.\n• Každý deň nový Denný hlavolam: všetci dostanú rovnaké kocky a výsledok môžeš zdieľať bez spoilerov.\n• Denné misie, týždenný cieľ a úspechy; s každou úrovňou odomykáš motívy, štýly dlaždíc a hracie plochy.\n• Kniha slov: každé slovo, ktoré zložíš, koľkokrát a kedy prvýkrát.\n• Posilňovače Obnoviť, Žolík a Kladivo na ťažké chvíle.\n• Hrá sa offline, účet nepotrebuješ.\n• Žiadne vynútené reklamy.\n• Paleta pre farboslepých, rozloženie pre ľavákov, obmedzenie pohybu a dynamická veľkosť písma.\n\nJazyky slov: angličtina, nemčina a turečtina.\n\nHarf Kombo hráš zadarmo. Reklama sa nikdy nespustí sama: prehrá sa len vtedy, keď si vyberieš voliteľný bonus. Voliteľné nákupy v aplikácii: Harf Kombo Premium a balíčky posilňovačov.",
+  "playShort": "Ukladaj kocky, tvor slová, zbieraj kombá! V angličtine, nemčine aj turečtine.",
+  "whatsNew": "Úplne nový vzhľad: lesklé tlačidlá, zlaté rámy a výraznejšie písmo. Koniec vynútených reklám: reklama sa prehrá len vtedy, keď si vyberieš bonus. Novinka: Harf Kombo Premium a balíčky posilňovačov priamo v hre.",
+  "captions": {
+    "tagline": "Ukladaj kocky, tvor slová",
+    "cards": [
+      ["Polož kocky, tvor slová", "Vodorovne, zvislo: každé slovo boduje"],
+      ["Kombo! Dve slová naraz", "Spájaj slová, zvyšuj násobič"],
+      ["Každý deň nový hlavolam", "Rovnaké kocky pre všetkých"],
+      ["Misie, úrovne, odmeny", "Každý deň nové ciele"],
+      ["Tvoja Kniha slov", "Všetky tvoje slová na jednom mieste"],
+      ["Motívy pre každý vkus", "Režim pre farboslepých aj ľavákov"],
+      ["Hraj v troch jazykoch", "Anglicky, nemecky, turecky · offline"]
+    ]
+  }
+}

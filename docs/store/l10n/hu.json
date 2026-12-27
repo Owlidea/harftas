@@ -1,0 +1,22 @@
+{
+  "lang": "hu",
+  "name": "Harf Kombo: Szókirakó játék",
+  "subtitle": "Rakj blokkot, robbants szót",
+  "promotionalText": "Már angolul és németül is! Rakj betűs blokkokat a táblára, alkoss szavakat vízszintesen és függőlegesen, láncolj kombókat, és oldd meg minden nap az új Napi rejtvényt.",
+  "keywords": "szó,szavak,betű,blokk,helyesírás,szókincs,napi,offline,agytorna,keresztrejtvény,anagramma",
+  "description": "Húzd a betűs blokkokat a 8×8-as táblára. Amint balról jobbra vagy fentről lefelé kirajzolódik egy szó, a betűi kipukkannak, és záporoznak a pontok.\n\nHOGYAN KELL JÁTSZANI\n• Minden blokkon betűk vannak. Úgy tedd le, hogy kiegészítsen egy legalább 3 betűs szót.\n• Most viszed el a rövid szót, vagy egy hosszút készítesz elő? Egy 8 betűs szó a betűi értékének hatszorosát éri.\n• Két szó egy lépésben: ez a kombó; az egymás utáni szavak növelik a sorozatszorzót.\n• Hagyj szabad helyet a táblán: a játék addig tart, amíg a következő blokk elfér.\n\nJELLEMZŐK\n• Játssz angolul, németül vagy törökül: mindegyik nyelvnek saját szótára és betűkészlete van. Váltani a Beállításokban tudsz.\n• Minden nap új Napi rejtvény: mindenki ugyanazokat a blokkokat kapja, az eredményedet pedig spoiler nélkül oszthatod meg.\n• Napi küldetések, heti cél és teljesítmények; szintlépéskor témákat, lapkastílusokat és táblákat nyitsz meg.\n• Szókönyv: minden kirakott szavad, hogy hányszor és mikor raktad ki először.\n• Frissítés, Joker és Kalapács erősítők a szorult helyzetekre.\n• Internet nélkül is játszható, fiók nem kell.\n• Nincsenek kényszerített reklámok.\n• Színtévesztőbarát paletta, balkezes elrendezés, csökkentett mozgás és dinamikus szövegméret.\n\nA szavak nyelve: angol, német és török.\n\nA Harf Kombo ingyenesen játszható. A reklámok soha nem indulnak el maguktól: csak akkor jelenik meg egy, ha te választasz egy opcionális bónuszt. Opcionális, alkalmazáson belüli vásárlások: Harf Kombo Premium és erősítőcsomagok.",
+  "playShort": "Rakj blokkokat, alkoss szavakat, láncolj kombókat! Angolul, németül és törökül.",
+  "whatsNew": "Vadonatúj megjelenés: fényes gombok, arany keretek és merészebb betűtípus. Nincs több kényszerített reklám: reklám csak akkor jelenik meg, ha te választasz bónuszt. Újdonság: Harf Kombo Premium és erősítőcsomagok közvetlenül a játékban.",
+  "captions": {
+    "tagline": "Rakj blokkot, robbants szót",
+    "cards": [
+      ["Rakd le, robbantsd szét!", "Minden szó pontot ér, bármerre áll"],
+      ["Kombó! Két szó egyszerre", "Láncolj szavakat, nőjön a szorzó"],
+      ["Minden nap új rejtvény", "Ugyanazok a blokkok mindenkinek"],
+      ["Küldetés, szint, jutalom", "Minden nap új célok"],
+      ["Saját Szókönyved", "Minden szó, amit valaha kiraktál"],
+      ["Témák minden ízlésre", "Színtévesztő és balkezes mód"],
+      ["Játssz 3 nyelven", "Angol, német, török · offline"]
+    ]
+  }
+}

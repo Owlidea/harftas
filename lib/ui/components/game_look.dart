@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -356,18 +357,91 @@ class _GleamPainter extends CustomPainter {
 /// The emerald ground every screen stands on: deep at the foot, lighter at
 /// the head, a warm light from above, faint letter tiles drifting in it and
 /// darker corners.
+///
+/// The ground is painted once into an image and then only that image is
+/// drawn: its full-screen gradients and see-through tiles cost several
+/// milliseconds a frame on low-end GPUs, and anything moving on top (a
+/// button's gleam, a dragged block) would otherwise repaint them every frame.
 class GameBackdrop extends StatelessWidget {
-  const GameBackdrop({super.key, this.child});
+  const GameBackdrop({super.key, this.child, this.extra});
   final Widget? child;
+
+  /// Painted over the ground into the same image (a screen's own still
+  /// decoration). Repainted only when its [CustomPainter.shouldRepaint] says.
+  final CustomPainter? extra;
 
   @override
   Widget build(BuildContext context) => Stack(
     fit: StackFit.expand,
     children: [
-      const RepaintBoundary(child: CustomPaint(painter: _BackdropPainter())),
+      RepaintBoundary(child: _BakedGround(extra: extra)),
       ?child,
     ],
   );
+}
+
+class _BakedGround extends StatefulWidget {
+  const _BakedGround({this.extra});
+  final CustomPainter? extra;
+
+  @override
+  State<_BakedGround> createState() => _BakedGroundState();
+}
+
+class _BakedGroundState extends State<_BakedGround> {
+  ui.Image? _image;
+  Size _size = Size.zero;
+  double _ratio = 0;
+  CustomPainter? _extra;
+
+  ui.Image? _bake(Size size, double ratio) {
+    final extra = widget.extra;
+    final stale = _image == null ||
+        size != _size ||
+        ratio != _ratio ||
+        (extra == null) != (_extra == null) ||
+        (extra != null && _extra != null && extra.shouldRepaint(_extra!));
+    if (!stale) return _image;
+    _image?.dispose();
+    _image = null;
+    _size = size;
+    _ratio = ratio;
+    _extra = extra;
+    final w = (size.width * ratio).ceil(), h = (size.height * ratio).ceil();
+    if (w <= 0 || h <= 0) return null;
+    final recorder = ui.PictureRecorder();
+    final canvas = Canvas(recorder)..scale(ratio);
+    const _BackdropPainter().paint(canvas, size);
+    extra?.paint(canvas, size);
+    final picture = recorder.endRecording();
+    _image = picture.toImageSync(w, h);
+    picture.dispose();
+    return _image;
+  }
+
+  @override
+  void dispose() {
+    _image?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ratio = MediaQuery.devicePixelRatioOf(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final image = _bake(box.biggest, ratio);
+        if (image == null) return const SizedBox.expand();
+        return RawImage(
+          image: image,
+          width: box.maxWidth,
+          height: box.maxHeight,
+          fit: BoxFit.fill,
+          filterQuality: FilterQuality.low,
+        );
+      },
+    );
+  }
 }
 
 class _BackdropPainter extends CustomPainter {

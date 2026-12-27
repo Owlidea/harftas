@@ -1,0 +1,43 @@
+{
+  "lang": "sv",
+  "name": "Harf Kombo: Ordpussel",
+  "subtitle": "Lägg block, spräng ord",
+  "promotionalText": "Nu även på engelska och tyska! Lägg bokstavsblock på brädet, bilda ord vågrätt och lodrätt, kedja kombos och lös ett nytt Dagens pussel varje dag.",
+  "keywords": "ordspel,bokstäver,block,stavning,ordförråd,dagligt,offline,hjärngympa,korsord,anagram,ordlek",
+  "description": "Släpp bokstavsblock på ett 8×8-bräde. Så fort ett ord bildas från vänster till höger eller uppifrån och ned spricker bokstäverna och poängen rullar in.\n\nSÅ HÄR SPELAR DU\n• Varje block bär bokstäver. Placera det så att det fullbordar ett ord på 3 eller fler bokstäver.\n• Ta det korta ordet nu eller bygga upp till ett långt? Ett ord med 8 bokstäver ger 6 gånger bokstävernas poäng.\n• Två ord i ett drag är en kombo; ord i följd bygger upp din seriemultiplikator.\n• Håll fritt utrymme på brädet: spelet pågår så länge ditt nästa block får plats.\n\nFUNKTIONER\n• Spela på engelska, tyska eller turkiska: varje språk har sin egen ordlista och bokstavsfördelning. Byt i Inställningar.\n• Dagens pussel, nytt varje dag: alla får samma block, och du delar ditt resultat utan spoilers.\n• Dagliga uppdrag, ett veckomål och prestationer; lås upp teman, brickstilar och spelbräden när du går upp i nivå.\n• Ordsamlingen: varje ord du har byggt, hur ofta och när du byggde det första gången.\n• Power-ups för knepiga lägen: Förnya, Joker och Hammare.\n• Spelas offline, inget konto behövs.\n• Inga påtvingade annonser.\n• Färgblindpalett, vänsterhänt layout, reducerad rörelse och dynamisk textstorlek.\n\nOrdens språk: engelska, tyska och turkiska.\n\nHarf Kombo är gratis att spela. Annonser startar aldrig av sig själva: en annons visas bara när du väljer en valfri bonus. Valfria köp i appen: Harf Kombo Premium och power-up-paket.",
+  "playShort": "Släpp bokstavsblock, bilda ord, kedja kombos! På engelska, tyska och turkiska.",
+  "whatsNew": "En helt ny look: blanka knappar, guldramar och ett kraftfullare typsnitt. Inga fler påtvingade annonser: en annons visas bara när du väljer en bonus. Nytt: Harf Kombo Premium och power-up-paket direkt i spelet.",
+  "captions": {
+    "tagline": "Lägg block, spräng ord",
+    "cards": [
+      [
+        "Lägg block, spräng ord",
+        "Varje ord räknas, vågrätt som lodrätt"
+      ],
+      [
+        "Kombo! Två ord samtidigt",
+        "Kedja ord och höj multiplikatorn"
+      ],
+      [
+        "Nytt pussel varje dag",
+        "Samma block för alla"
+      ],
+      [
+        "Uppdrag och belöningar",
+        "Nya mål varje dag"
+      ],
+      [
+        "Din ordsamling",
+        "Varje ord du någonsin byggt"
+      ],
+      [
+        "Teman för alla smaker",
+        "Lägen för färgblinda och vänsterhänta"
+      ],
+      [
+        "Spela på 3 språk",
+        "Engelska, tyska, turkiska · offline"
+      ]
+    ]
+  }
+}

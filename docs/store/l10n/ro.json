@@ -1,0 +1,22 @@
+{
+  "lang": "ro",
+  "name": "Harf Kombo: Puzzle cu cuvinte",
+  "subtitle": "Așază blocuri, sparge cuvinte",
+  "promotionalText": "Acum și în engleză și germană! Așază blocuri cu litere pe tablă, formează cuvinte pe orizontală și verticală, fă combo-uri și rezolvă zilnic noul Puzzle al zilei.",
+  "keywords": "joc,litere,blocuri,rebus,ortografie,vocabular,zilnic,offline,minte,combo,anagrame,careu,integrame",
+  "description": "Trage blocuri cu litere pe o tablă de 8×8. În clipa în care se formează un cuvânt de la stânga la dreapta sau de sus în jos, literele lui se sparg și punctele curg.\n\nCUM SE JOACĂ\n• Fiecare bloc are litere. Așază-l astfel încât să completeze un cuvânt de 3 sau mai multe litere.\n• Iei acum cuvântul scurt sau pregătești unul lung? Un cuvânt de 8 litere aduce de 6 ori valoarea literelor sale.\n• Două cuvinte dintr-o singură mutare înseamnă combo; cuvintele la rând îți cresc multiplicatorul de serie.\n• Păstrează loc liber pe tablă: jocul durează cât timp următorul bloc încape.\n\nFUNCȚII\n• Joacă în engleză, germană sau turcă: fiecare limbă are propriul dicționar și propriul set de litere. Schimbi limba din Setări.\n• Un nou Puzzle al zilei în fiecare zi: toată lumea primește aceleași blocuri, iar rezultatul îl poți împărtăși fără spoilere.\n• Misiuni zilnice, un obiectiv săptămânal și realizări; pe măsură ce avansezi în nivel, deblochezi teme, stiluri de piese și table.\n• Cartea cuvintelor: fiecare cuvânt pe care l-ai format, de câte ori și când l-ai format prima dată.\n• Ajutoarele Reîmprospătare, Joker și Ciocan pentru momentele grele.\n• Se joacă offline, fără cont.\n• Fără reclame forțate.\n• Paletă pentru daltoniști, aranjament pentru stângaci, mișcare redusă și dimensiune dinamică a textului.\n\nLimbile cuvintelor: engleză, germană și turcă.\n\nHarf Kombo se joacă gratuit. Reclamele nu pornesc niciodată singure: o reclamă rulează doar când alegi un bonus opțional. Achiziții opționale în aplicație: Harf Kombo Premium și pachete de ajutoare.",
+  "playShort": "Așază blocuri, formează cuvinte, fă combo-uri! În engleză, germană și turcă.",
+  "whatsNew": "Un aspect complet nou: butoane lucioase, rame aurii și un font mai îndrăzneț. Gata cu reclamele forțate: o reclamă rulează doar când alegi un bonus. Nou: Harf Kombo Premium și pachete de ajutoare direct în joc.",
+  "captions": {
+    "tagline": "Așază blocuri, sparge cuvinte",
+    "cards": [
+      ["Așază și sparge cuvinte", "Orizontal sau vertical, iei puncte"],
+      ["Combo! 2 cuvinte odată", "Leagă cuvinte, crește multiplicatorul"],
+      ["Puzzle nou în fiecare zi", "Aceleași blocuri pentru toți"],
+      ["Misiuni, nivele, premii", "Obiective noi în fiecare zi"],
+      ["Cartea ta de cuvinte", "Toate cuvintele pe care le-ai format"],
+      ["Teme pe gustul tuturor", "Moduri pentru daltoniști și stângaci"],
+      ["Joacă în 3 limbi", "Engleză, germană, turcă · offline"]
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "lang": "eu",
+  "name": "Harf Kombo: Hitz-jokoa",
+  "subtitle": "Jarri blokeak, lehertu hitzak",
+  "promotionalText": "Orain ingelesez eta alemanez ere bai! Bota letra-blokeak taulara, osatu hitzak horizontalean eta bertikalean, kateatu konboak eta ebatzi Eguneko puzzle berri bat egunero.",
+  "keywords": "hitzak,letrak,blokeak,ortografia,hiztegia,egunero,offline,gurutzegrama,anagrama,puzzlea,burmuina",
+  "description": "Bota letra-blokeak 8×8ko sare batera. Ezkerretik eskuinera edo goitik behera hitz bat osatu bezain laster, haren letrak lehertu egiten dira eta puntuak pilatzen hasten dira.\n\nNOLA JOKATU\n• Bloke bakoitzak letrak ditu. Jarri 3 letrako edo gehiagoko hitz bat osa dezan.\n• Hitz laburra orain hartu, ala luze bat prestatu? 8 letrako hitz batek bere letren puntuak halako 6 ematen ditu.\n• Mugimendu bakarrean bi hitz osatzea konboa da; jarraian osatutako hitzek zure segida-biderkatzailea handitzen dute.\n• Utzi lekua sarean: partidak hurrengo blokea sartzen den bitartean irauten du.\n\nEZAUGARRIAK\n• Jokatu ingelesez, alemanez edo turkieraz: hizkuntza bakoitzak bere hiztegia eta letra-nahasketa ditu. Aldatu Ezarpenetan.\n• Eguneko puzzlea, egunero berria: denek bloke berberak jasotzen dituzte; partekatu zure emaitza spoilerrik gabe.\n• Eguneroko misioak, asteko helburua eta lorpenak; desblokeatu gaiak, fitxa-estiloak eta taulak mailaz igo ahala.\n• Hitz-liburua: osatu duzun hitz bakoitza, zenbat aldiz eta noiz osatu zenuen lehen aldiz.\n• Indargarriak egoera estuetarako: Berritu, Jokerra eta Mailua.\n• Konexiorik gabe jokatzen da, ez da konturik behar.\n• Ez dago derrigorrezko iragarkirik.\n• Kolore-itsuentzako paleta, ezkertientzako diseinua, mugimendu murriztua eta testu-tamaina dinamikoa.\n\nHitzen hizkuntzak: ingelesa, alemana eta turkiera.\n\nHarf Kombo doan jokatzen da. Iragarkiak ez dira inoiz berez hasten: aukerako bonus bat aukeratzen duzunean bakarrik ikusten da bat. Aukerako erosketak aplikazioan: Harf Kombo Premium eta indargarri-paketeak.",
+  "playShort": "Bota blokeak, osatu hitzak, kateatu konboak! Ingelesez, alemanez, turkieraz.",
+  "whatsNew": "Itxura guztiz berria: botoi distiratsuak, urrezko markoak eta letra-tipo indartsuagoa. Ez dago derrigorrezko iragarki gehiago: iragarki bat bonus bat aukeratzen duzunean bakarrik ikusten da. Berria: Harf Kombo Premium eta indargarri-paketeak jokoaren barruan bertan.",
+  "captions": {
+    "tagline": "Lehertu hitzak!",
+    "cards": [
+      [
+        "Lehertu hitzak!",
+        "Alboz edo behera, hitz orok balio du"
+      ],
+      [
+        "Konboa! Bi hitz batera",
+        "Kateatu hitzak, handitu biderkatzailea"
+      ],
+      [
+        "Puzzle berria egunero",
+        "Bloke berberak denentzat"
+      ],
+      [
+        "Misioak, mailak, sariak",
+        "Helburu berriak egunero"
+      ],
+      [
+        "Zure hitz-liburua",
+        "Inoiz osatu dituzun hitz guztiak"
+      ],
+      [
+        "Gai bat gustu bakoitzeko",
+        "Kolore-itsuentzat eta ezkertientzat"
+      ],
+      [
+        "Jokatu 3 hizkuntzatan",
+        "Ingelesa, alemana, turkiera · offline"
+      ]
+    ]
+  }
+}

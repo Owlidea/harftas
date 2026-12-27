@@ -1,0 +1,43 @@
+{
+  "lang": "lt",
+  "name": "Harf Kombo: Žodžių galvosūkis",
+  "subtitle": "Dėk blokus, sprogdink žodžius",
+  "promotionalText": "Dabar ir anglų bei vokiečių kalbomis! Dėk raidžių blokus į tinklelį, kurk žodžius horizontaliai ir vertikaliai, rink kombo ir kasdien spręsk naują Dienos galvosūkį.",
+  "keywords": "raidės,blokai,rašyba,žodynas,kasdien,offline,kryžiažodis,anagrama,protmūšis,dėlionė",
+  "description": "Mesk raidžių blokus į 8×8 tinklelį. Vos tik iš kairės į dešinę arba iš viršaus į apačią susidaro žodis, jo raidės sprogsta, o taškai pasipila.\n\nKAIP ŽAISTI\n• Kiekviename bloke yra raidžių. Padėk jį taip, kad užbaigtum bent 3 raidžių žodį.\n• Imti trumpą žodį dabar ar ruošti ilgą? Už 8 raidžių žodį gauni 6 kartus daugiau taškų už jo raides.\n• Du žodžiai vienu ėjimu – tai kombo; žodžiai iš eilės didina tavo serijos daugiklį.\n• Palik tinklelyje laisvos vietos: žaidimas tęsiasi tol, kol telpa kitas tavo blokas.\n\nFUNKCIJOS\n• Žaisk anglų, vokiečių arba turkų kalba: kiekviena kalba turi savo žodyną ir raidžių rinkinį. Keisk nustatymuose.\n• Dienos galvosūkis, kasdien naujas: visi gauna tuos pačius blokus, o rezultatu gali dalintis neatskleisdamas sprendimo.\n• Kasdienės misijos, savaitės tikslas ir pasiekimai; kildamas lygiais atrakink temas, plytelių stilius ir lentas.\n• Žodžių knyga: kiekvienas tavo sukurtas žodis, kaip dažnai ir kada pirmą kartą jį sukūrei.\n• Pagalbinės priemonės keblioms situacijoms: Atnaujinti, Džokeris ir Plaktukas.\n• Žaisk be interneto, paskyros nereikia.\n• Jokių priverstinių reklamų.\n• Paletė daltonikams, kairiarankių išdėstymas, sumažintas judėjimas ir dinaminis teksto dydis.\n\nŽodžių kalbos: anglų, vokiečių ir turkų.\n\nHarf Kombo žaisti nemokama. Reklamos niekada neprasideda pačios: reklama rodoma tik tada, kai pasirenki neprivalomą premiją. Neprivalomi pirkimai programėlėje: Harf Kombo Premium ir pagalbinių priemonių paketai.",
+  "playShort": "Dėk raidžių blokus, kurk žodžius, rink kombo! Anglų, vokiečių ir turkų kalbomis.",
+  "whatsNew": "Visiškai nauja išvaizda: blizgūs mygtukai, auksiniai rėmeliai ir ryškesnis šriftas. Jokių priverstinių reklamų: reklama rodoma tik tada, kai pasirenki premiją. Nauja: Harf Kombo Premium ir pagalbinių priemonių paketai tiesiai žaidime.",
+  "captions": {
+    "tagline": "Sprogdink žodžius!",
+    "cards": [
+      [
+        "Sprogdink žodžius!",
+        "Horizontaliai ar vertikaliai – taškai!"
+      ],
+      [
+        "Kombo! Du žodžiai kartu",
+        "Junk žodžius, didink daugiklį"
+      ],
+      [
+        "Kasdien naujas iššūkis",
+        "Visiems tie patys blokai"
+      ],
+      [
+        "Misijos, lygiai, prizai",
+        "Nauji tikslai kasdien"
+      ],
+      [
+        "Tavo žodžių knyga",
+        "Kiekvienas kada nors sukurtas žodis"
+      ],
+      [
+        "Temos kiekvienam skoniui",
+        "Režimai daltonikams ir kairiarankiams"
+      ],
+      [
+        "Žaisk 3 kalbomis",
+        "Anglų, vokiečių, turkų · be interneto"
+      ]
+    ]
+  }
+}

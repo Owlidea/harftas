@@ -1,0 +1,43 @@
+{
+  "lang": "et",
+  "name": "Harf Kombo: Sõnamäng",
+  "subtitle": "Aseta klotse, lõhu sõnu",
+  "promotionalText": "Nüüd ka inglise ja saksa keeles! Aseta tähtedega klotse ruudustikule, moodusta sõnu rõhtsalt ja püstiselt, tee kombosid ja lahenda iga päev uus Päevamõistatus.",
+  "keywords": "sõnad,tähed,klotsid,õigekiri,sõnavara,igapäevane,offline,ristsõna,anagramm,mõistatus,ajutrenn",
+  "description": "Lohista tähtedega klotsid 8×8 ruudustikule. Niipea kui vasakult paremale või ülevalt alla tekib sõna, selle tähed lõhkevad ja punkte sajab.\n\nKUIDAS MÄNGIDA\n• Igal klotsil on tähed. Aseta see nii, et moodustuks vähemalt 3-täheline sõna.\n• Võtad lühikese sõna kohe või valmistad ette pika? 8-täheline sõna annab oma tähtede eest 6-kordsed punktid.\n• Kaks sõna ühe käiguga on kombo; järjestikused sõnad kasvatavad su seeriakordajat.\n• Hoia ruudustikul vaba ruumi: mäng kestab seni, kuni su järgmine klots mahub.\n\nFUNKTSIOONID\n• Mängi inglise, saksa või türgi keeles: igal keelel on oma sõnastik ja tähtede jaotus. Vaheta seadetes.\n• Päevamõistatus, iga päev uus: kõik saavad samad klotsid, jaga oma tulemust ilma spoilerita.\n• Igapäevased missioonid, nädala eesmärk ja saavutused; taset tõstes ava uusi teemasid, plaadistiile ja mängulaudu.\n• Sõnakogu: iga sinu loodud sõna, kui sageli ja millal sa selle esimest korda lõid.\n• Võimendid kitsasteks hetkedeks: Värskenda, Joker ja Haamer.\n• Mängi võrguühenduseta, kontot pole vaja.\n• Sunnitud reklaame pole.\n• Värvipimedatele sobiv palett, vasakukäelistele paigutus, vähendatud liikumine ja dünaamiline tekstisuurus.\n\nSõnade keeled: inglise, saksa ja türgi keel.\n\nHarf Kombo on tasuta mängitav. Reklaamid ei käivitu kunagi iseenesest: reklaam mängib ainult siis, kui valid vabatahtliku boonuse. Valikulised rakendusesisesed ostud: Harf Kombo Premium ja võimendipaketid.",
+  "playShort": "Aseta tähtedega klotse, loo sõnu, tee kombosid! Inglise, saksa ja türgi keeles.",
+  "whatsNew": "Täiesti uus välimus: läikivad nupud, kuldsed raamid ja jõulisem kirjatüüp. Enam pole sunnitud reklaame: reklaam mängib ainult siis, kui valid boonuse. Uus: Harf Kombo Premium ja võimendipaketid otse mängus.",
+  "captions": {
+    "tagline": "Aseta klotse, lõhu sõnu",
+    "cards": [
+      [
+        "Aseta klotse, lõhu sõnu",
+        "Rõhtsalt või püstiselt – iga sõna loeb"
+      ],
+      [
+        "Kombo! Kaks sõna korraga",
+        "Ühenda sõnu, kasvata kordajat"
+      ],
+      [
+        "Uus mõistatus iga päev",
+        "Kõigile samad klotsid"
+      ],
+      [
+        "Missioonid ja auhinnad",
+        "Uued eesmärgid iga päev"
+      ],
+      [
+        "Sinu sõnakogu",
+        "Iga sõna, mille oled kunagi loonud"
+      ],
+      [
+        "Teemad igale maitsele",
+        "Värvipimedate ja vasakukäeliste režiim"
+      ],
+      [
+        "Mängi 3 keeles",
+        "Inglise, saksa, türgi · võrguta"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "lang": "cs",
+  "name": "Harf Kombo: Slovní hlavolam",
+  "subtitle": "Skládej kostky, tvoř slova",
+  "promotionalText": "Nově i v angličtině a němčině! Pokládej kostky s písmeny na mřížku, skládej slova vodorovně i svisle, sbírej komba a každý den řeš nový Denní hlavolam.",
+  "keywords": "slova,hra,písmena,kostky,křížovka,pravopis,slovíčka,denní,offline,mozek,anagram,hádanky",
+  "description": "Pokládej kostky s písmeny na mřížku 8×8. Jakmile zleva doprava nebo shora dolů vznikne slovo, jeho písmena prasknou a body se jen sypou.\n\nJAK HRÁT\n• Každá kostka nese písmena. Polož ji tak, aby dokončila slovo ze 3 a více písmen.\n• Vzít krátké slovo hned, nebo si připravit dlouhé? Slovo z 8 písmen má šestinásobnou hodnotu svých písmen.\n• Dvě slova jedním tahem jsou kombo; slova po sobě zvyšují násobič série.\n• Nech si na mřížce volné místo: hra trvá, dokud se vejde další kostka.\n\nFUNKCE\n• Hraj anglicky, německy nebo turecky: každý jazyk má vlastní slovník a sadu písmen. Přepnout můžeš v Nastavení.\n• Každý den nový Denní hlavolam: všichni dostanou stejné kostky a výsledek můžeš sdílet bez spoilerů.\n• Denní mise, týdenní cíl a úspěchy; s každou úrovní odemykáš motivy, styly dlaždic a hrací plochy.\n• Kniha slov: každé slovo, které složíš, kolikrát a kdy poprvé.\n• Posilovače Obnovit, Žolík a Kladivo pro těžké chvíle.\n• Hraje se offline, účet nepotřebuješ.\n• Žádné vynucené reklamy.\n• Paleta pro barvoslepé, rozložení pro leváky, omezení pohybu a dynamická velikost písma.\n\nJazyky slov: angličtina, němčina a turečtina.\n\nHarf Kombo hraješ zdarma. Reklama se nikdy nespustí sama: přehraje se jen tehdy, když si vybereš volitelný bonus. Volitelné nákupy v aplikaci: Harf Kombo Premium a balíčky posilovačů.",
+  "playShort": "Pokládej kostky, tvoř slova, sbírej komba! V angličtině, němčině i turečtině.",
+  "whatsNew": "Zcela nový vzhled: lesklá tlačítka, zlaté rámečky a výraznější písmo. Konec vynucených reklam: reklama se přehraje jen tehdy, když si vybereš bonus. Novinka: Harf Kombo Premium a balíčky posilovačů přímo ve hře.",
+  "captions": {
+    "tagline": "Skládej kostky, tvoř slova",
+    "cards": [
+      ["Polož kostky, tvoř slova", "Vodorovně i svisle, každé slovo boduje"],
+      ["Kombo! Dvě slova naráz", "Spojuj slova, zvyšuj násobič"],
+      ["Každý den nový hlavolam", "Stejné kostky pro všechny"],
+      ["Mise, úrovně, odměny", "Každý den nové cíle"],
+      ["Tvoje Kniha slov", "Všechna tvá slova na jednom místě"],
+      ["Motivy pro každý vkus", "Režim pro barvoslepé i leváky"],
+      ["Hraj ve 3 jazycích", "Anglicky, německy, turecky · offline"]
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+ "lang": "pt-PT",
+ "name": "Harf Kombo: Jogo de palavras",
+ "subtitle": "Encaixa blocos, forma palavras",
+ "promotionalText": "Joga em inglês, alemão ou turco! Coloca blocos de letras na grelha, forma palavras na horizontal e na vertical, faz combos e resolve o Desafio Diário todos os dias.",
+ "keywords": "letras,quebra-cabeças,ortografia,vocabulário,diário,offline,cérebro,combo,anagrama,cruzadas",
+ "description": "Coloca blocos de letras numa grelha de 8×8. Assim que se forma uma palavra da esquerda para a direita ou de cima para baixo, as letras rebentam e os pontos chovem.\n\nCOMO JOGAR\n• Cada bloco tem letras. Coloca-o de forma a completar uma palavra de 3 ou mais letras.\n• Ficas já com a palavra curta ou preparas uma longa? Uma palavra de 8 letras vale 6 vezes as suas letras.\n• Duas palavras numa só jogada são um combo; palavras seguidas fazem crescer o teu multiplicador de sequência.\n• Mantém espaço livre na grelha: o jogo dura enquanto o teu próximo bloco couber.\n\nFUNCIONALIDADES\n• Joga em inglês, alemão ou turco: cada idioma tem o seu próprio dicionário e a sua própria mistura de letras. Muda nas Definições.\n• Um novo Desafio Diário todos os dias: todos recebem os mesmos blocos; partilha o teu resultado sem spoilers.\n• Missões diárias, um objetivo semanal e conquistas; desbloqueia temas, estilos de peças e tabuleiros à medida que sobes de nível.\n• Livro de Palavras: cada palavra que formaste, quantas vezes e quando a formaste pela primeira vez.\n• Power-ups Renovar, Joker e Martelo para os momentos mais apertados.\n• Joga offline, sem precisares de conta.\n• Sem anúncios obrigatórios.\n• Paleta para daltónicos, disposição para canhotos, movimento reduzido e tamanho de texto dinâmico.\n\nIdiomas das palavras: inglês, alemão e turco.\n\nO Harf Kombo é gratuito. Os anúncios nunca começam sozinhos: só aparece um quando escolhes um bónus opcional. Compras integradas opcionais: Harf Kombo Premium e pacotes de power-ups.",
+ "playShort": "Encaixa blocos de letras, forma palavras, faz combos! Em inglês, alemão e turco.",
+ "whatsNew": "Um aspeto totalmente novo: botões brilhantes, molduras douradas e um tipo de letra mais marcante. Acabaram-se os anúncios obrigatórios: só aparece um anúncio quando escolhes um bónus. Novidade: Harf Kombo Premium e pacotes de power-ups diretamente no jogo.",
+ "captions": {
+  "tagline": "Encaixa blocos, forma palavras",
+  "cards": [
+   [
+    "Encaixa, forma, rebenta!",
+    "Na horizontal ou vertical, tudo pontua"
+   ],
+   [
+    "Combo! Duas palavras",
+    "Em sequência, o multiplicador dispara"
+   ],
+   [
+    "Um desafio novo por dia",
+    "Os mesmos blocos para todos"
+   ],
+   [
+    "Missões, níveis, prémios",
+    "Novos objetivos todos os dias"
+   ],
+   [
+    "O teu Livro de Palavras",
+    "Todas as palavras que já formaste"
+   ],
+   [
+    "Um tema para cada gosto",
+    "Modos para daltónicos e canhotos"
+   ],
+   [
+    "Joga em 3 idiomas",
+    "Inglês, alemão, turco · sem internet"
+   ]
+  ]
+ }
+}

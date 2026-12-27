@@ -115,19 +115,8 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(l.appearance, style: context.text.labelLarge),
-                const SizedBox(height: Space.s3),
-                Segmented<AppThemeMode>(
-                  values: AppThemeMode.values,
-                  current: s.themeMode,
-                  label: (m) => switch (m) {
-                    AppThemeMode.system => l.themeModeSystem,
-                    AppThemeMode.light => l.themeModeLight,
-                    AppThemeMode.dark => l.themeModeDark,
-                  },
-                  onChanged: (m) => set(s.copyWith(themeMode: m), 'themeMode'),
-                ),
-                const SizedBox(height: Space.s5),
+                // No light/dark switch: the 1.3 game look has one ground, the
+                // emerald one (the app runs in dark mode).
                 Text(l.theme, style: context.text.labelLarge),
                 const SizedBox(height: Space.s3),
                 _OptionSlider(

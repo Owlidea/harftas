@@ -489,25 +489,25 @@ Harf Kombo مجانية. لا يبدأ أي إعلان من تلقاء نفسه:
 
 # "What's New" for 1.2.0 (limit 4000; kept short). 1.1.0's text is in git history (8c33889).
 # Mention the 1.2 P1 features (rescue offers, the word pop, the record moment...) only once they ship.
-WHATS_NEW_EN = "No more forced ads: an ad only plays when you choose a bonus. New: Harf Kombo Premium and power-up packs right inside the game."
+WHATS_NEW_EN = "A brand-new look: glossy buttons, gold frames and a bolder font. No more forced ads: an ad only plays when you choose a bonus. New: Harf Kombo Premium and power-up packs right inside the game."
 WHATS_NEW = {
     "en-US": WHATS_NEW_EN, "en-GB": WHATS_NEW_EN, "en-CA": WHATS_NEW_EN, "en-AU": WHATS_NEW_EN,
-    "tr": "Artık zorunlu reklam yok: reklam yalnızca bir bonusu sen seçtiğinde açılır. Yeni: Harf Kombo Premium ve oyunun içinden güçlendirici paketleri.",
-    "de-DE": "Keine Zwangswerbung mehr: Werbung läuft nur, wenn du einen Bonus wählst. Neu: Harf Kombo Premium und Power-up-Pakete direkt im Spiel.",
-    "fr-FR": "Fini les pubs imposées : une pub ne s'affiche que si tu choisis un bonus. Nouveau : Harf Kombo Premium et des packs de bonus directement dans le jeu.",
-    "es-ES": "Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y packs de potenciadores dentro del juego.",
-    "es-MX": "Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y paquetes de potenciadores dentro del juego.",
-    "it": "Basta pubblicità forzata: compare solo quando scegli un bonus. Novità: Harf Kombo Premium e pacchetti di potenziamenti direttamente nel gioco.",
-    "pt-BR": "Chega de anúncios obrigatórios: um anúncio só aparece quando você escolhe um bônus. Novo: Harf Kombo Premium e pacotes de power-ups direto no jogo.",
-    "nl-NL": "Geen verplichte advertenties meer: er verschijnt er alleen een als je een bonus kiest. Nieuw: Harf Kombo Premium en power-up-pakketten direct in het spel.",
-    "ja": "強制広告はなくなりました。広告はボーナスを選んだときにだけ表示されます。新機能：Harf Kombo Premium と、ゲーム内ですぐ買えるパワーアップパック。",
-    "ko": "이제 강제 광고가 없습니다. 광고는 보너스를 고를 때만 나옵니다. 새 기능: Harf Kombo Premium, 그리고 게임 안에서 바로 사는 아이템 팩.",
-    "id": "Tak ada lagi iklan paksa: iklan hanya diputar saat kamu memilih bonus. Baru: Harf Kombo Premium dan paket power-up langsung di dalam permainan.",
-    "th": "ไม่มีโฆษณาบังคับอีกต่อไป โฆษณาจะแสดงเฉพาะเมื่อคุณเลือกโบนัสเท่านั้น ใหม่: Harf Kombo Premium และแพ็กพาวเวอร์อัปที่ซื้อได้ในเกมทันที",
-    "vi": "Không còn quảng cáo bắt buộc: quảng cáo chỉ phát khi bạn chọn một phần thưởng. Mới: Harf Kombo Premium và gói vật phẩm hỗ trợ ngay trong trò chơi.",
-    "ru": "Больше никакой навязанной рекламы: она показывается, только когда ты выбираешь бонус. Новое: Harf Kombo Premium и наборы усилителей прямо в игре.",
-    "uk": "Більше жодної нав'язаної реклами: вона з'являється, лише коли ти обираєш бонус. Нове: Harf Kombo Premium і набори підсилювачів просто в грі.",
-    "ar-SA": "لا مزيد من الإعلانات الإجبارية: يظهر الإعلان فقط عندما تختار مكافأة. جديد: Harf Kombo Premium وحزم المعززات داخل اللعبة مباشرة.",
+    "tr": "Yepyeni görünüm: parlak düğmeler, altın çerçeveler ve yeni yazı tipi. Artık zorunlu reklam yok: reklam yalnızca bir bonusu sen seçtiğinde açılır. Yeni: Harf Kombo Premium ve oyunun içinden güçlendirici paketleri.",
+    "de-DE": "Ganz neuer Look: glänzende Knöpfe, goldene Rahmen und eine kräftigere Schrift. Keine Zwangswerbung mehr: Werbung läuft nur, wenn du einen Bonus wählst. Neu: Harf Kombo Premium und Power-up-Pakete direkt im Spiel.",
+    "fr-FR": "Un tout nouveau look : boutons brillants, cadres dorés et une police plus affirmée. Fini les pubs imposées : une pub ne s'affiche que si tu choisis un bonus. Nouveau : Harf Kombo Premium et des packs de bonus directement dans le jeu.",
+    "es-ES": "Un aspecto totalmente nuevo: botones brillantes, marcos dorados y una tipografía más marcada. Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y packs de potenciadores dentro del juego.",
+    "es-MX": "Un aspecto totalmente nuevo: botones brillantes, marcos dorados y una tipografía más marcada. Se acabaron los anuncios obligatorios: solo aparece uno cuando eliges un bonus. Novedad: Harf Kombo Premium y paquetes de potenciadores dentro del juego.",
+    "it": "Un look tutto nuovo: pulsanti lucidi, cornici dorate e un carattere più deciso. Basta pubblicità forzata: compare solo quando scegli un bonus. Novità: Harf Kombo Premium e pacchetti di potenziamenti direttamente nel gioco.",
+    "pt-BR": "Visual totalmente novo: botões brilhantes, molduras douradas e uma fonte mais marcante. Chega de anúncios obrigatórios: um anúncio só aparece quando você escolhe um bônus. Novo: Harf Kombo Premium e pacotes de power-ups direto no jogo.",
+    "nl-NL": "Een gloednieuwe look: glanzende knoppen, gouden kaders en een krachtiger lettertype. Geen verplichte advertenties meer: er verschijnt er alleen een als je een bonus kiest. Nieuw: Harf Kombo Premium en power-up-pakketten direct in het spel.",
+    "ja": "見た目を一新：つやのあるボタン、金色のフレーム、力強いフォント。強制広告はなくなりました。広告はボーナスを選んだときにだけ表示されます。新機能：Harf Kombo Premium と、ゲーム内ですぐ買えるパワーアップパック。",
+    "ko": "완전히 새로워진 디자인: 반짝이는 버튼, 금색 테두리, 더 굵은 글꼴. 이제 강제 광고가 없습니다. 광고는 보너스를 고를 때만 나옵니다. 새 기능: Harf Kombo Premium, 그리고 게임 안에서 바로 사는 아이템 팩.",
+    "id": "Tampilan baru sepenuhnya: tombol mengilap, bingkai emas, dan huruf yang lebih tegas. Tak ada lagi iklan paksa: iklan hanya diputar saat kamu memilih bonus. Baru: Harf Kombo Premium dan paket power-up langsung di dalam permainan.",
+    "th": "โฉมใหม่ทั้งหมด: ปุ่มเงางาม กรอบสีทอง และฟอนต์ที่ชัดเจนขึ้น ไม่มีโฆษณาบังคับอีกต่อไป โฆษณาจะแสดงเฉพาะเมื่อคุณเลือกโบนัสเท่านั้น ใหม่: Harf Kombo Premium และแพ็กพาวเวอร์อัปที่ซื้อได้ในเกมทันที",
+    "vi": "Giao diện hoàn toàn mới: nút bóng bẩy, khung viền vàng và phông chữ đậm nét hơn. Không còn quảng cáo bắt buộc: quảng cáo chỉ phát khi bạn chọn một phần thưởng. Mới: Harf Kombo Premium và gói vật phẩm hỗ trợ ngay trong trò chơi.",
+    "ru": "Совершенно новый вид: глянцевые кнопки, золотые рамки и более выразительный шрифт. Больше никакой навязанной рекламы: она показывается, только когда ты выбираешь бонус. Новое: Harf Kombo Premium и наборы усилителей прямо в игре.",
+    "uk": "Зовсім новий вигляд: глянцеві кнопки, золоті рамки та виразніший шрифт. Більше жодної нав'язаної реклами: вона з'являється, лише коли ти обираєш бонус. Нове: Harf Kombo Premium і набори підсилювачів просто в грі.",
+    "ar-SA": "مظهر جديد كليًا: أزرار لامعة وإطارات ذهبية وخط أوضح. لا مزيد من الإعلانات الإجبارية: يظهر الإعلان فقط عندما تختار مكافأة. جديد: Harf Kombo Premium وحزم المعززات داخل اللعبة مباشرة.",
 }
 
 LIMITS = dict(name=30, subtitle=30, promotionalText=170, keywords=100, description=4000)
@@ -557,7 +557,7 @@ def main():
     for loc, v in T.items():
         errors += check(loc, v)
         shots = "tr" if loc == "tr" else "de" if loc.startswith("de") else "en"
-        listing["locales"][loc] = dict(v, whatsNew=WHATS_NEW[loc], screenshots=f"docs/magaza-ham/{shots}/iphone-6.9 (+ iphone-6.3)")
+        listing["locales"][loc] = dict(v, whatsNew=WHATS_NEW[loc], screenshots=f"docs/magaza-1.2/{shots}/iphone-6.3 (+ iphone-6.9, play-telefon)")
     for loc in T:
         lang = loc[:2]
         if LANGUAGES_NOTE[lang] not in T[loc]["description"]:

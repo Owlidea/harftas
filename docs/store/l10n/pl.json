@@ -1,0 +1,22 @@
+{
+  "lang": "pl",
+  "name": "Harf Kombo: Łamigłówka słowna",
+  "subtitle": "Układaj klocki, twórz słowa",
+  "promotionalText": "Teraz także po angielsku i niemiecku! Układaj klocki z literami na planszy, twórz słowa poziomo i pionowo, łap komba i rozwiązuj codziennie nową Łamigłówkę Dnia.",
+  "keywords": "gra,słowa,litery,krzyżówki,klocki,anagramy,offline,mózg,ortografia,słownictwo,codzienne,puzzle",
+  "description": "Przeciągaj klocki z literami na planszę 8×8. Gdy tylko od lewej do prawej lub z góry na dół powstanie słowo, jego litery pękają, a punkty same wpadają.\n\nJAK GRAĆ\n• Każdy klocek ma litery. Ułóż go tak, by dokończyć słowo z co najmniej 3 liter.\n• Brać krótkie słowo od razu czy szykować długie? Słowo z 8 liter daje 6 razy tyle punktów, ile warte są jego litery.\n• Dwa słowa w jednym ruchu to kombo; słowa raz za razem podbijają mnożnik serii.\n• Zostawiaj wolne miejsce na planszy: gra trwa, dopóki mieści się następny klocek.\n\nFUNKCJE\n• Graj po angielsku, niemiecku lub turecku: każdy język ma własny słownik i zestaw liter. Zmienisz go w Ustawieniach.\n• Codziennie nowa Łamigłówka Dnia: wszyscy dostają te same klocki, a wynikiem podzielisz się bez spoilerów.\n• Codzienne misje, cel tygodniowy i osiągnięcia; z kolejnymi poziomami odblokowujesz motywy, style płytek i plansze.\n• Księga Słów: każde ułożone słowo, ile razy i kiedy pojawiło się po raz pierwszy.\n• Wzmocnienia Odśwież, Joker i Młotek na trudne chwile.\n• Grasz offline, bez zakładania konta.\n• Żadnych wymuszonych reklam.\n• Paleta dla daltonistów, układ dla leworęcznych, ograniczenie ruchu i dynamiczny rozmiar tekstu.\n\nJęzyki słów: angielski, niemiecki i turecki.\n\nW Harf Kombo zagrasz za darmo. Reklamy nigdy nie włączają się same: reklama pojawia się tylko wtedy, gdy wybierzesz opcjonalny bonus. Opcjonalne zakupy w aplikacji: Harf Kombo Premium i pakiety wzmocnień.",
+  "playShort": "Układaj klocki, twórz słowa, łap komba! Po angielsku, niemiecku i turecku.",
+  "whatsNew": "Zupełnie nowy wygląd: błyszczące przyciski, złote ramki i wyrazistsza czcionka. Koniec z wymuszonymi reklamami: reklama pojawia się tylko wtedy, gdy wybierzesz bonus. Nowość: Harf Kombo Premium i pakiety wzmocnień prosto w grze.",
+  "captions": {
+    "tagline": "Ułóż klocki, twórz słowa",
+    "cards": [
+      ["Ułóż klocki, twórz słowa", "Poziomo, pionowo: każde słowo punktuje"],
+      ["Kombo! Dwa słowa naraz", "Łącz słowa, zwiększaj mnożnik"],
+      ["Nowa łamigłówka co dzień", "Te same klocki dla wszystkich"],
+      ["Misje, poziomy, nagrody", "Codziennie nowe cele"],
+      ["Twoja Księga Słów", "Wszystkie Twoje słowa w jednym miejscu"],
+      ["Motywy na każdy gust", "Tryb dla daltonistów i leworęcznych"],
+      ["3 języki, także offline", "Angielski · niemiecki · turecki"]
+    ]
+  }
+}

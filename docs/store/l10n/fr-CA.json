@@ -1,0 +1,43 @@
+{
+ "lang": "fr-CA",
+ "name": "Harf Kombo: Casse-tête de mots",
+ "subtitle": "Pose tes blocs, forme des mots",
+ "promotionalText": "Joue en anglais, en allemand ou en turc! Pose des blocs de lettres, forme des mots à l'horizontale et à la verticale, enchaîne les combos et relève le Défi du jour.",
+ "keywords": "lettres,orthographe,vocabulaire,quotidien,hors ligne,cerveau,anagramme,réflexion,croisés,jeu,combo",
+ "description": "Place des blocs de lettres sur une grille de 8×8. Dès qu'un mot se forme de gauche à droite ou de haut en bas, ses lettres éclatent et les points s'accumulent.\n\nCOMMENT JOUER\n• Chaque bloc porte des lettres. Place-le pour compléter un mot de 3 lettres ou plus.\n• Prendre le mot court tout de suite ou viser un mot long? Un mot de 8 lettres rapporte 6 fois ses lettres.\n• Deux mots en un seul coup, c'est un combo; des mots à la suite font grimper ton multiplicateur de série.\n• Garde de l'espace libre sur la grille : la partie continue tant que ton prochain bloc trouve sa place.\n\nFONCTIONNALITÉS\n• Joue en anglais, en allemand ou en turc : chaque langue a son propre dictionnaire et sa propre répartition de lettres. Change-la dans les Réglages.\n• Un nouveau Défi du jour chaque jour : tout le monde reçoit les mêmes blocs; partage ton résultat sans divulgâcher.\n• Missions quotidiennes, objectif hebdomadaire et succès; débloque des thèmes, des styles de tuiles et des plateaux en montant de niveau.\n• Carnet de mots : chaque mot que tu as formé, combien de fois et quand tu l'as formé pour la première fois.\n• Atouts Mélange, Joker et Marteau pour te sortir du pétrin.\n• Se joue hors ligne, sans compte.\n• Aucune pub imposée.\n• Palette pour daltoniens, disposition pour gauchers, animations réduites et taille de texte dynamique.\n\nLangues des mots : anglais, allemand et turc.\n\nHarf Kombo est gratuit. Une pub ne démarre jamais toute seule : elle joue seulement si tu choisis un bonus facultatif. Achats intégrés facultatifs : Harf Kombo Premium et paquets d'atouts.",
+ "playShort": "Pose tes blocs, forme des mots, fais des combos! En anglais, allemand et turc.",
+ "whatsNew": "Un tout nouveau look : boutons lustrés, cadres dorés et une police plus affirmée. Fini les pubs imposées : une pub joue seulement si tu choisis un bonus. Nouveau : Harf Kombo Premium et des paquets d'atouts directement dans le jeu.",
+ "captions": {
+  "tagline": "Pose tes blocs, forme des mots",
+  "cards": [
+   [
+    "Pose, forme, éclate!",
+    "Chaque mot compte, dans les deux sens"
+   ],
+   [
+    "Deux mots? C'est combo!",
+    "Enchaîne, ton multiplicateur grimpe"
+   ],
+   [
+    "Un nouveau défi par jour",
+    "Les mêmes blocs pour tout le monde"
+   ],
+   [
+    "Missions, niveaux, prix",
+    "De nouveaux objectifs chaque jour"
+   ],
+   [
+    "Ton carnet de mots",
+    "Tous les mots que tu as formés"
+   ],
+   [
+    "Un thème à ton goût",
+    "Modes daltonien et gaucher"
+   ],
+   [
+    "Joue en 3 langues",
+    "Anglais, allemand, turc · hors ligne"
+   ]
+  ]
+ }
+}

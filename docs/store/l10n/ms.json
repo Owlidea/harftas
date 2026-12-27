@@ -1,0 +1,43 @@
+{
+  "lang": "ms",
+  "name": "Harf Kombo: Teka-Teki Kata",
+  "subtitle": "Susun blok, letupkan kata",
+  "promotionalText": "Kini dalam bahasa Inggeris dan Jerman juga! Susun blok huruf, bina kata mendatar dan menegak, cipta kombo dan selesaikan Teka-Teki Harian baharu setiap hari.",
+  "keywords": "perkataan,huruf,ejaan,permainan,otak,minda,harian,offline,grid,anagram,abjad,cabaran,inggeris",
+  "description": "Letakkan blok huruf pada grid 8×8. Sebaik sahaja perkataan terbentuk dari kiri ke kanan atau dari atas ke bawah, hurufnya meletup dan mata pun mencurah-curah masuk.\n\nCARA BERMAIN\n• Setiap blok membawa huruf. Letakkan blok supaya ia melengkapkan perkataan 3 huruf atau lebih.\n• Ambil perkataan pendek sekarang, atau atur perkataan panjang? Perkataan 8 huruf memberi 6 kali ganda mata hurufnya.\n• Dua perkataan dalam satu langkah ialah kombo; perkataan berturut-turut menaikkan pengganda rentetan anda.\n• Biarkan ruang kosong pada grid: permainan berterusan selagi blok seterusnya masih muat.\n\nCIRI-CIRI\n• Main dalam bahasa Inggeris, Jerman atau Turki: setiap bahasa ada kamus dan campuran hurufnya sendiri. Tukar dalam Tetapan.\n• Teka-Teki Harian baharu setiap hari: semua orang mendapat blok yang sama, kongsi keputusan anda tanpa membocorkan jawapan.\n• Misi harian, matlamat mingguan dan pencapaian; buka kunci tema, gaya jubin dan papan apabila anda naik tahap.\n• Buku Kata: setiap perkataan yang anda bina, berapa kerap dan bila anda mula-mula membinanya.\n• Kuasa tambahan Segar Semula, Joker dan Tukul untuk saat-saat genting.\n• Boleh dimainkan di luar talian, tanpa akaun.\n• Tiada iklan paksa.\n• Palet mesra buta warna, susun atur kidal, kurangkan gerakan dan saiz teks dinamik.\n\nBahasa perkataan: bahasa Inggeris, Jerman dan Turki.\n\nHarf Kombo percuma untuk dimainkan. Iklan tidak akan bermula dengan sendirinya: iklan hanya dimainkan apabila anda memilih bonus pilihan. Pembelian dalam aplikasi pilihan: Harf Kombo Premium dan pek kuasa tambahan.",
+  "playShort": "Susun blok huruf, bina perkataan, cipta kombo! Dalam Inggeris, Jerman & Turki.",
+  "whatsNew": "Rupa baharu sepenuhnya: butang berkilat, bingkai emas dan fon yang lebih tebal. Tiada lagi iklan paksa: iklan hanya dimainkan apabila anda memilih bonus. Baharu: Harf Kombo Premium dan pek kuasa tambahan terus dalam permainan.",
+  "captions": {
+    "tagline": "Susun blok, letup kata",
+    "cards": [
+      [
+        "Susun blok, letup kata",
+        "Mendatar, menegak: semua dapat mata"
+      ],
+      [
+        "Kombo! Dua kata serentak",
+        "Rangkai kata, naikkan pengganda"
+      ],
+      [
+        "Teka-teki baru tiap hari",
+        "Blok yang sama untuk semua"
+      ],
+      [
+        "Misi, tahap, ganjaran",
+        "Matlamat baharu setiap hari"
+      ],
+      [
+        "Buku Kata anda",
+        "Semua perkataan yang pernah anda bina"
+      ],
+      [
+        "Tema ikut citarasa anda",
+        "Mod buta warna dan mod kidal"
+      ],
+      [
+        "Main dalam 3 bahasa",
+        "Inggeris, Jerman, Turki · luar talian"
+      ]
+    ]
+  }
+}

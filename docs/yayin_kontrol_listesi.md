@@ -1,6 +1,6 @@
 # Yayın yapılacaklar listesi
 
-Son güncelleme: 25 Aralık 2026 (1.2.0+5)
+Son güncelleme: 27 Aralık 2026 (1.2.0+5)
 
 **Otomatik kontrol:** `dart tool/release_check.dart` (kod kontrolleriyle birlikte: `--tests`).
 Hiçbir şey derlemez, yalnızca okur; `✗` = yayın engeli, `!` = öneri. Aşağıda **[oto]** işaretli
@@ -64,6 +64,7 @@ yaparım · **Birlikte** = sen hesabı açarsın, ben doldururum.
 | C10 | **1.2: Premium ürün bilgisi (App Store)**: `harftas.remove_ads` görünen adı **"Harf Kombo Premium"**, en ve de yerelleştirmeleri eklenir. App Store Connect ürün açıklamasına en çok 45 karakter izin verir, B6'daki uzun metin sığmaz; kısa öneri: "Reklamsız ödüller, ×2 hediye, Kraliyet teması" · "No ads, every bonus instantly, Royal theme" · "Ohne Werbung, Boni sofort, Royal-Design". Yeni inceleme ekran görüntüsü: Mağaza'daki dört ayrıcalıklı Premium kartı (`docs/magaza-gorselleri-v6/iap-inceleme-ios.png` hâlâ 1.1'in eski Mağaza ekranını gösteriyor). Ürün bilgisi 1.2 sürümüyle aynı gönderimde incelemeye gider; App Review notuna Premium ayrıcalıkları eklenir (ödüller reklamsız ve anında, günlük hediye iki kat, Kraliyet teması, bir kerelik hoş geldin hediyesi; iade edilince tema ve reklamsızlık kalkar). Fiyat aynı kalır | Sen | [elle] |
 | C12 | **1.2: Sandbox iade testi (iOS)**: sandbox hesabıyla Premium al, Xcode StoreKit iade testi ya da sandbox hesabının "Refund" isteğiyle iade et; RevenueCat `premium` hakkını etkin değil bildirince Premium ve Kraliyet teması kalkar, görünüm Klasik'e döner; verilmiş güçlendiriciler kalır; izin formu ve ATT oyunun üstünde değil, Ana ekranda bir kez çıkar | Sen | [elle] |
 | C11 | **1.2: App Store metinleri**: 20 dilde açıklama ve "What's New" `docs/store/listing.json`'dan (`python3 tool/store/translations.py` üretir ve Apple sınırlarını denetler). Açıklama yalnızca yeni sürümle değişebildiği için 1.2 gönderiminde girilir. tr, en ve de dışındaki 17 dilin yeni reklam cümlesi ve sürüm notu anadili konuşan birine okutulur (hiçbir dilde "izle / watch / video" fiili yok) | Sen | [elle] |
+| C13 | ✓ **1.2.0 (5) App Store incelemesine gönderildi** (27 Aralık 2026), Harf Kombo Premium ürün bilgisiyle aynı gönderimde; yayın **onaydan sonra otomatik**. 50 dilde metin, dil başına 7 ekran görüntüsü (iPhone çerçeveli, 6,9″) ve bir önizleme videosu (34 dilde kendi dilinde, diğerleri İngilizce; `docs/magaza-video-premium/`) | Claude ✓ | [elle] |
 
 ### C7 · 1.2 App Review notu (İngilizce, App Store Connect → App Review Information → Notes)
 
@@ -74,8 +75,8 @@ No sign-in is needed and the game works offline.
 
 ADS. There are no interstitial, banner, app-open or native ads. The app shows only rewarded ads
 (Google AdMob, mediated with Unity Ads and Meta Audience Network), and an ad starts only after the
-player taps an optional bonus. Every such button names its reward and carries an "Ad" badge
-("Reklam" in Turkish, "Werbung" in German); VoiceOver reads "shows an ad". No ad opens on its own,
+player taps an optional bonus. Every such button names its reward and carries a small red play
+badge (a white triangle in a red disc); VoiceOver reads "shows an ad". No ad opens on its own,
 on a timer, or during a drag or a move. Rewarded bonuses: Continue and 2x XP on the game-over
 screen (each once per game), a second daily gift (once a day), streak repair (at most once a week),
 and +1 free power-up (3 a day in total) from the Shop or from the power-up sheet that opens when the
@@ -106,6 +107,7 @@ consumables. "Restore purchases" is in the Shop and in Settings.
 | D4 | ✓ Play beyanları tamam: içerik derecelendirmesi (IARC: PEGI 3, ESRB Herkes, IARC 3+; iletişim `support@owlidea.com`), **hedef kitle yalnızca 18+** (13–17 seçilince Google bazı ülkelerde Aile politikasını uyguluyor; uygulamada yaş kontrolü ve çocuklara uygun reklam ayarı olmadığı için), satıcı (tacir) durumu onaylandı | Claude ✓ | [elle] |
 | D5 | **Zemberek** sözlük lisansının (Apache 2.0) hukukçuya teyidi; engel listesinin gözden geçirilmesi (`tool/dict/blocklist_tr.txt`) | Sen | [elle] |
 | D6 | ✓ **İngilizce mağaza sayfaları** (26 Kasım 2026, karar 32): App Store English (U.S.) + English (U.K.) — ad "Harf Kombo: Turkish Word Game", alt başlık "Place blocks, pop words", tanıtım metni, açıklama (oyunun Türkçe olduğunu açıkça söyler), anahtar kelimeler, destek/pazarlama/gizlilik URL'leri; Play en-US çevirisi (aynı başlık, kısa ve tam açıklama). Varsayılan/birincil dil Türkçe kaldı. Play üretim kanalında **tüm ülkeler/bölgeler hedeflendi** (iOS: 174 ülke, C6). İsteğe bağlı: App Store English (Australia/Canada) | Claude ✓ | [elle] |
+| D7 | ✓ **1.2 mağaza görselleri, 87 Play dili** (27 Aralık 2026): her dilde metin, 7 çerçevesiz ekran görüntüsü ve öne çıkan görsel (`docs/magaza-premium/`, git dışında; `test_screens/store_premium_test.dart` üretir). Yapay zekâ beyanı "Öğeleri etiketleme"; 93 değişiklik Google incelemesine gönderildi. Play video yüklemeyi kabul etmez, YouTube bağlantısı ister | Claude ✓ | [elle] |
 
 ## E. Son kontrol
 

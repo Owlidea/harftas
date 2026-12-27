@@ -1,0 +1,43 @@
+{
+  "lang": "sq",
+  "name": "Harf Kombo: Lojë me Fjalë",
+  "subtitle": "Vendos blloqet, pëlcit fjalët",
+  "promotionalText": "Tani edhe në anglisht e gjermanisht! Vendos blloqe me shkronja, ndërto fjalë horizontalisht e vertikalisht, bëj kombo dhe zgjidh çdo ditë një Enigmë Ditore të re.",
+  "keywords": "fjalëkryq,shkronja,blloqe,enigmë,ditore,tru,anagram,fjalor,drejtshkrim,logjikë,offline,puzzle",
+  "description": "Tërhiq blloqet me shkronja në fushën 8×8. Sapo formohet një fjalë nga e majta në të djathtë ose nga lart poshtë, shkronjat e saj pëlcasin dhe pikët derdhen.\n\nSI LUHET\n• Çdo bllok mban shkronja. Vendose që të plotësojë një fjalë me 3 ose më shumë shkronja.\n• Merr fjalën e shkurtër tani apo përgatit një të gjatë? Një fjalë me 8 shkronja jep 6 herë pikët e shkronjave të saj.\n• Dy fjalë me një lëvizje janë kombo; fjalët njëra pas tjetrës rrisin shumëzuesin e serisë.\n• Mbaj hapësirë të lirë në fushë: loja vazhdon për sa kohë blloku yt i radhës ka vend.\n\nVEÇORITË\n• Luaj në anglisht, gjermanisht ose turqisht: secila gjuhë ka fjalorin dhe përzierjen e vet të shkronjave. Ndërroje te Cilësimet.\n• Një Enigmë Ditore e re çdo ditë: të gjithë marrin të njëjtat blloqe; ndaj rezultatin pa zbuluar zgjidhjen.\n• Misione ditore, një objektiv javor dhe arritje; zhblloko tema, stile pllakash dhe fusha teksa ngjitesh në nivel.\n• Libri i Fjalëve: çdo fjalë që ke ndërtuar, sa herë dhe kur e ndërtove për herë të parë.\n• Fuqizuesit Rifreskim, Xhoker dhe Çekiç për momentet e vështira.\n• Luhet pa internet, pa nevojë për llogari.\n• Pa reklama të detyruara.\n• Paletë për daltonikët, paraqitje për mëngjarashët, lëvizje e reduktuar dhe madhësi dinamike teksti.\n\nGjuhët e fjalëve: anglisht, gjermanisht dhe turqisht.\n\nHarf Kombo luhet falas. Reklamat nuk nisin kurrë vetë: një reklamë shfaqet vetëm kur zgjedh një bonus opsional. Blerje opsionale brenda aplikacionit: Harf Kombo Premium dhe paketa fuqizuesish.",
+  "playShort": "Vendos blloqe, ndërto fjalë, bëj kombo! Në anglisht, gjermanisht e turqisht.",
+  "whatsNew": "Pamje krejt e re: butona me shkëlqim, korniza të arta dhe një font më i theksuar. Mjaft me reklama të detyruara: një reklamë shfaqet vetëm kur zgjedh një bonus. E re: Harf Kombo Premium dhe paketa fuqizuesish drejt e brenda lojës.",
+  "captions": {
+    "tagline": "Vendos blloqet, pëlcit fjalët",
+    "cards": [
+      [
+        "Vendos, ndërto, pëlcit!",
+        "Në rresht a në kolonë, çdo fjalë vlen"
+      ],
+      [
+        "Dy fjalë, një kombo!",
+        "Lidh fjalët, rrit shumëzuesin"
+      ],
+      [
+        "Një enigmë e re çdo ditë",
+        "Të njëjtat blloqe për të gjithë"
+      ],
+      [
+        "Misione dhe shpërblime",
+        "Nivele dhe objektiva të rinj çdo ditë"
+      ],
+      [
+        "Libri yt i Fjalëve",
+        "Çdo fjalë që ke ndërtuar ndonjëherë"
+      ],
+      [
+        "Tema për çdo shije",
+        "Modalitete për daltonikë e mëngjarashë"
+      ],
+      [
+        "Luaj në 3 gjuhë, offline",
+        "Anglisht · gjermanisht · turqisht"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,43 @@
+{
+  "lang": "gl",
+  "name": "Harf Kombo: Xogo de palabras",
+  "subtitle": "Pon bloques, rebenta palabras",
+  "promotionalText": "Agora tamén en inglés e alemán! Pon bloques de letras no taboleiro, forma palabras en horizontal e vertical, encadea combos e resolve cada día o Crebacabezas diario.",
+  "keywords": "letras,bloques,ortografía,vocabulario,diario,offline,crucigrama,anagrama,crebacabezas,pasatempos",
+  "description": "Deixa caer bloques de letras nunha grella de 8×8. En canto se forma unha palabra de esquerda a dereita ou de arriba abaixo, as súas letras rebentan e os puntos non paran de chegar.\n\nCOMO SE XOGA\n• Cada bloque leva letras. Colócao de xeito que complete unha palabra de 3 ou máis letras.\n• Colles xa a palabra curta ou preparas unha longa? Unha palabra de 8 letras puntúa 6 veces as súas letras.\n• Dúas palabras nunha soa xogada son un combo; as palabras seguidas fan medrar o teu multiplicador de racha.\n• Garda espazo libre na grella: a partida dura mentres o teu seguinte bloque caiba.\n\nCARACTERÍSTICAS\n• Xoga en inglés, alemán ou turco: cada idioma ten o seu propio dicionario e a súa mestura de letras. Cámbiao en Axustes.\n• Crebacabezas diario, novo cada día: todo o mundo recibe os mesmos bloques; comparte o teu resultado sen spoilers.\n• Misións diarias, un obxectivo semanal e logros; desbloquea temas, estilos de ficha e taboleiros a medida que subes de nivel.\n• Libro de palabras: cada palabra que formaches, cantas veces e cando a formaches por primeira vez.\n• Potenciadores para os momentos difíciles: Renovar, Comodín e Martelo.\n• Xógase sen conexión e non precisas conta.\n• Sen anuncios obrigatorios.\n• Paleta para daltonismo, disposición para zurdos, movemento reducido e tamaño de texto dinámico.\n\nIdiomas das palabras: inglés, alemán e turco.\n\nXogar a Harf Kombo é gratuíto. Os anuncios nunca comezan sós: só se reproduce un cando escolles un bonus opcional. Compras opcionais dentro da app: Harf Kombo Premium e paquetes de potenciadores.",
+  "playShort": "Deixa caer bloques, forma palabras, encadea combos! En inglés, alemán e turco.",
+  "whatsNew": "Un aspecto totalmente novo: botóns brillantes, marcos dourados e unha tipografía máis potente. Acabáronse os anuncios obrigatorios: un anuncio só se reproduce cando escolles un bonus. Novidade: Harf Kombo Premium e paquetes de potenciadores dentro do xogo.",
+  "captions": {
+    "tagline": "Rebenta palabras!",
+    "cards": [
+      [
+        "Rebenta palabras!",
+        "En horizontal ou vertical, todo puntúa"
+      ],
+      [
+        "Combo! 2 palabras á vez",
+        "Encadea palabras, sobe o multiplicador"
+      ],
+      [
+        "Un reto novo cada día",
+        "Os mesmos bloques para todos"
+      ],
+      [
+        "Misións, niveis, premios",
+        "Obxectivos novos cada día"
+      ],
+      [
+        "O teu libro de palabras",
+        "Todas as palabras que formaches"
+      ],
+      [
+        "Un tema para cada gusto",
+        "Modos para daltónicos e zurdos"
+      ],
+      [
+        "Xoga en 3 idiomas",
+        "Inglés, alemán, turco · sen conexión"
+      ]
+    ]
+  }
+}

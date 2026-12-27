@@ -1,0 +1,22 @@
+{
+  "lang": "sl",
+  "name": "Harf Kombo: Besedna uganka",
+  "subtitle": "Polagaj bloke, tvori besede",
+  "promotionalText": "Zdaj tudi v angleščini in nemščini! Polagaj bloke s črkami na mrežo, sestavljaj besede vodoravno in navpično, niži kombinacije in vsak dan reši novo Dnevno uganko.",
+  "keywords": "besede,igra,črke,bloki,križanka,pravopis,besedišče,dnevna,offline,možgani,anagram,mreža",
+  "description": "Polagaj bloke s črkami na mrežo 8×8. Ko se od leve proti desni ali od zgoraj navzdol sestavi beseda, njene črke počijo in točke kar dežujejo.\n\nKAKO SE IGRA\n• Vsak blok nosi črke. Postavi ga tako, da dopolni besedo s 3 ali več črkami.\n• Vzameš kratko besedo takoj ali pripraviš dolgo? Beseda z 8 črkami prinese šestkratno vrednost svojih črk.\n• Dve besedi v eni potezi sta kombo; besede zapored večajo množitelj niza.\n• Na mreži ohranjaj prostor: igra traja, dokler gre nanjo naslednji blok.\n\nFUNKCIJE\n• Igraj v angleščini, nemščini ali turščini: vsak jezik ima svoj slovar in nabor črk. Preklopiš v Nastavitvah.\n• Vsak dan nova Dnevna uganka: vsi dobijo enake bloke, rezultat pa deliš brez razkrivanja rešitve.\n• Dnevne misije, tedenski cilj in dosežki; z vsako stopnjo odkleneš nove teme, sloge ploščic in igralne plošče.\n• Knjiga besed: vsaka beseda, ki jo sestaviš, kolikokrat in kdaj prvič.\n• Okrepitve Osveži, Joker in Kladivo za težke trenutke.\n• Igraš brez povezave, račun ni potreben.\n• Brez vsiljenih oglasov.\n• Paleta za barvno slepe, postavitev za levičarje, manj gibanja in dinamična velikost besedila.\n\nJeziki besed: angleščina, nemščina in turščina.\n\nHarf Kombo je brezplačna igra. Oglas se nikoli ne zažene sam: predvaja se le, ko izbereš neobvezen bonus. Neobvezni nakupi v aplikaciji: Harf Kombo Premium in paketi okrepitev.",
+  "playShort": "Polagaj bloke, tvori besede, sproži kombo! V angleščini, nemščini in turščini.",
+  "whatsNew": "Popolnoma nov videz: bleščeči gumbi, zlati okvirji in izrazitejša pisava. Konec vsiljenih oglasov: oglas se predvaja le, ko izbereš bonus. Novo: Harf Kombo Premium in paketi okrepitev kar v igri.",
+  "captions": {
+    "tagline": "Polagaj bloke, tvori besede",
+    "cards": [
+      ["Polagaj bloke s črkami", "Vodoravno ali navpično – vse šteje"],
+      ["Kombo! Dve besedi hkrati", "Niži besede, večaj množitelj"],
+      ["Vsak dan nova uganka", "Enaki bloki za vse"],
+      ["Misije, stopnje, nagrade", "Vsak dan novi cilji"],
+      ["Tvoja Knjiga besed", "Vse tvoje besede na enem mestu"],
+      ["Teme za vsak okus", "Način za barvno slepe in levičarje"],
+      ["Igraj v 3 jezikih", "Angleško, nemško, turško · offline"]
+    ]
+  }
+}

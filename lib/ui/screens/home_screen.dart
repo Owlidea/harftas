@@ -211,8 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: p.background,
       body: Stack(
         children: [
-          const Positioned.fill(child: GameBackdrop()),
-          const Positioned.fill(child: _HomeBackground()),
+          Positioned.fill(child: GameBackdrop(extra: _homeBackground(context))),
           SafeArea(
             child: Center(
               child: ConstrainedBox(
@@ -393,31 +392,23 @@ class _HomeLayout extends MultiChildLayoutDelegate {
 }
 
 /// Soft glow behind the logo + a few faint, tilted letter tiles near the
-/// edges. Static: painted once.
-class _HomeBackground extends StatelessWidget {
-  const _HomeBackground();
-  @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    return RepaintBoundary(
-      child: CustomPaint(
-        painter: _BackgroundPainter(
-          palette: p,
-          dark: Theme.of(context).brightness == Brightness.dark,
-          renderer: TileRenderer(
-            palette: p,
-            style: context.appTheme.tileStyle,
-            scores: BalanceConfig.defaults.letterScores,
-          ),
-          accentRenderer: TileRenderer(
-            palette: p.accentTiles,
-            style: context.appTheme.tileStyle,
-            scores: BalanceConfig.defaults.letterScores,
-          ),
-        ),
-      ),
-    );
-  }
+/// edges. Still: baked into the ground image once (see [GameBackdrop]).
+_BackgroundPainter _homeBackground(BuildContext context) {
+  final p = context.palette;
+  return _BackgroundPainter(
+    palette: p,
+    dark: Theme.of(context).brightness == Brightness.dark,
+    renderer: TileRenderer(
+      palette: p,
+      style: context.appTheme.tileStyle,
+      scores: BalanceConfig.defaults.letterScores,
+    ),
+    accentRenderer: TileRenderer(
+      palette: p.accentTiles,
+      style: context.appTheme.tileStyle,
+      scores: BalanceConfig.defaults.letterScores,
+    ),
+  );
 }
 
 class _BackgroundPainter extends CustomPainter {
@@ -461,7 +452,8 @@ class _BackgroundPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_BackgroundPainter old) => old.palette != palette || old.dark != dark;
+  bool shouldRepaint(_BackgroundPainter old) =>
+      old.palette != palette || old.dark != dark || old.renderer.style.id != renderer.style.id;
 }
 
 class _RoundIcon extends StatelessWidget {
